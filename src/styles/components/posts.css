@@ -50,7 +50,8 @@ h3 mark {
 }
 
 .comments-button,
-.favorite-button {
+.favorite-button,
+.vote-button {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -68,30 +69,35 @@ h3 mark {
 }
 
 .comments-button:hover,
-.favorite-button:hover {
+.favorite-button:hover,
+.vote-button:hover {
   background: var(--chip-hover-background-color, rgba(255, 255, 255, 0.1));
   border-color: var(--chip-hover-border-color, var(--chip-border-color));
 }
 
-.favorite-button.favorited {
+.favorite-button.favorited,
+.vote-button.voted {
   background: var(--accent-color);
   color: var(--button-primary-text-color);
   font-weight: bold;
 }
 
 .comments-button .comment-icon,
-.favorite-button .heart-icon {
+.favorite-button .heart-icon,
+.vote-button .vote-icon {
   width: 12px;
   height: 12px;
   color: var(--secondary-text-color);
 }
 
 .comments-button:hover .comment-icon,
-.favorite-button:hover .heart-icon {
+.favorite-button:hover .heart-icon,
+.vote-button:hover .vote-icon {
   color: var(--text-color);
 }
 
-.favorite-button.favorited .heart-icon {
+.favorite-button.favorited .heart-icon,
+.vote-button.voted .vote-icon {
   color: var(--button-primary-text-color);
 }
 
@@ -99,8 +105,20 @@ h3 mark {
   min-width: 1ch;
 }
 
-.favorite-button.pending {
+.favorite-button.pending,
+.vote-button.pending {
   opacity: 0.4;
+}
+
+.vote-count-readonly {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--chip-border-color);
+  background: var(--chip-background-color);
+  font-size: 12px;
+  color: var(--secondary-text-color);
 }
 
 .comments-count {
