@@ -30,6 +30,9 @@ export function renderToWav(options: ExportOptions): ArrayBuffer {
   const buffer = new ArrayBuffer(headerSize + dataSize);
   const view = new DataView(buffer);
 
+  // The WAV header only supports integer sample rates
+  const headerSampleRate = Math.round(sampleRate);
+
   // WAV header
   const writeString = (offset: number, str: string) => {
     for (let i = 0; i < str.length; i++) {
@@ -44,8 +47,8 @@ export function renderToWav(options: ExportOptions): ArrayBuffer {
   view.setUint32(16, 16, true); // fmt chunk size
   view.setUint16(20, 1, true); // audio format (PCM)
   view.setUint16(22, numChannels, true);
-  view.setUint32(24, sampleRate, true);
-  view.setUint32(28, sampleRate * numChannels * bytesPerSample, true); // byte rate
+  view.setUint32(24, headerSampleRate, true);
+  view.setUint32(28, headerSampleRate * numChannels * bytesPerSample, true); // byte rate
   view.setUint16(32, numChannels * bytesPerSample, true); // block align
   view.setUint16(34, bytesPerSample * 8, true); // bits per sample
   writeString(36, 'data');

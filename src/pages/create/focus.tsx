@@ -4,7 +4,7 @@ import { FocusLayout } from '../../components/FocusLayout';
 import { NextPageWithLayout } from '../_app';
 import { FocusExpressionEditor } from '../../components/FocusExpressionEditor';
 import { PublishPanel } from '../../components/PublishPanel';
-import { MAX_SAMPLE_RATE, MIN_SAMPLE_RATE, ModeOption } from '../../model/expression';
+import { ModeOption, normalizeSampleRate } from '../../model/expression';
 import { usePostEditor } from '../../hooks/usePostEditor';
 import { useEffect } from 'react';
 
@@ -39,9 +39,7 @@ const page: NextPageWithLayout = function FocusCreatePage() {
             title: parsed.title,
             expression: parsed.expr,
             mode: parsed.mode,
-            sampleRate: parsed.sr
-              ? Math.min(Math.max(MIN_SAMPLE_RATE, parsed.sr), MAX_SAMPLE_RATE)
-              : undefined,
+            sampleRate: parsed.sr ? normalizeSampleRate(parsed.sr) : undefined,
           });
         }
       } catch {

@@ -3,7 +3,7 @@ import { useRouter } from 'next/router';
 import { supabase } from '../lib/supabaseClient';
 import { PostEditorFormFields } from '../components/PostEditorFormFields';
 import Head from 'next/head';
-import { ModeOption, MAX_SAMPLE_RATE, MIN_SAMPLE_RATE } from '../model/expression';
+import { ModeOption, normalizeSampleRate } from '../model/expression';
 import Link from 'next/link';
 import { useCurrentWeeklyChallenge } from '../hooks/useCurrentWeeklyChallenge';
 import { TooltipHint } from '../components/TooltipHint';
@@ -72,9 +72,7 @@ export default function CreatePage() {
             title: parsed.title,
             expression: parsed.expr,
             mode: parsed.mode,
-            sampleRate: parsed.sr
-              ? Math.min(Math.max(MIN_SAMPLE_RATE, parsed.sr), MAX_SAMPLE_RATE)
-              : undefined,
+            sampleRate: parsed.sr ? normalizeSampleRate(parsed.sr) : undefined,
           });
         }
       } catch {

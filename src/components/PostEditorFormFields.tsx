@@ -9,6 +9,7 @@ import {
   MAX_SAMPLE_RATE,
   MIN_SAMPLE_RATE,
   formatSampleRate,
+  normalizeSampleRate,
 } from '../model/expression';
 import { ValidationIssue } from '../utils/expression-validator';
 import type { PostMetadataModel } from '../model/postEditor';
@@ -167,12 +168,10 @@ export function PostEditorFormFields(props: Readonly<PostEditorFormFieldsProps>)
   };
 
   const commitSampleRateFromInput = () => {
-    const parsed = parseInt(sampleRateInput, 10);
+    const parsed = parseFloat(sampleRateInput);
     if (Number.isNaN(parsed)) return;
 
-    const rounded = Math.round(parsed / 10) * 10;
-    const clamped = Math.min(MAX_SAMPLE_RATE, Math.max(MIN_SAMPLE_RATE, rounded));
-    onMetaChange({ ...meta, sampleRate: clamped });
+    onMetaChange({ ...meta, sampleRate: normalizeSampleRate(parsed) });
     setSampleRateModalOpen(false);
   };
 
@@ -597,7 +596,9 @@ export function PostEditorFormFields(props: Readonly<PostEditorFormFieldsProps>)
                 />
               </div>
             )}
-            {textmodePreviewError && <p className="error-message smaller">{textmodePreviewError}</p>}
+            {textmodePreviewError && (
+              <p className="error-message smaller">{textmodePreviewError}</p>
+            )}
 
             <button
               type="button"
@@ -702,15 +703,16 @@ export function PostEditorFormFields(props: Readonly<PostEditorFormFieldsProps>)
           >
             <h2>Sample rate</h2>
             <p>
-              Enter a value between {MIN_SAMPLE_RATE} and {MAX_SAMPLE_RATE}.
+              Enter a value between {MIN_SAMPLE_RATE} and {MAX_SAMPLE_RATE}. Decimals are rounded to
+              the nearest thousandth.
             </p>
             <input
               type="number"
               min={MIN_SAMPLE_RATE}
               max={MAX_SAMPLE_RATE}
               value={sampleRateInput}
-              step={1}
-              onChange={(e) => setSampleRateInput(e.target.value.replace(/[^0-9]/g, ''))}
+              step="any"
+              onChange={(e) => setSampleRateInput(e.target.value)}
               className="w-full mb-12"
             />
             <div className="modal-actions">
@@ -721,7 +723,7 @@ export function PostEditorFormFields(props: Readonly<PostEditorFormFieldsProps>)
                 type="button"
                 className="button primary"
                 onClick={commitSampleRateFromInput}
-                disabled={Number.isNaN(parseInt(sampleRateInput, 10))}
+                disabled={Number.isNaN(parseFloat(sampleRateInput))}
               >
                 Apply
               </button>

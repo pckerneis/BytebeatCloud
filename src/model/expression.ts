@@ -10,6 +10,16 @@ export const DEFAULT_SAMPLE_RATE = 8000;
 
 export const SAMPLE_RATE_PRESETS = [8000, 11025, 16000, 22050, 32000, 44100, 48000];
 
+// Sample rates are stored with a precision of 3 decimals
+const SAMPLE_RATE_PRECISION = 1000;
+
+// Rounds to the nearest thousandth and clamps to the allowed range
+export function normalizeSampleRate(sr: number): number {
+  const rounded = Math.round(sr * SAMPLE_RATE_PRECISION) / SAMPLE_RATE_PRECISION;
+  return Math.min(MAX_SAMPLE_RATE, Math.max(MIN_SAMPLE_RATE, rounded));
+}
+
 export function formatSampleRate(sr: number): string {
-  return sr / 1000 + 'kHz';
+  // Rounding to the mHz hides floating point noise introduced by the division
+  return Number((sr / 1000).toFixed(6)) + 'kHz';
 }
