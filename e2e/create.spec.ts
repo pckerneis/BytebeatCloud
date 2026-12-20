@@ -95,6 +95,20 @@ test.describe('Create page - authenticated', () => {
     await expect(page.getByRole('button', { name: 'uint8' })).toBeVisible();
   });
 
+  test('accepts a decimal sample rate on long press', async ({ page }) => {
+    await page.goto('/create');
+
+    await page.getByRole('button', { name: '8kHz' }).click({ delay: 700 });
+    await expect(page.getByRole('heading', { name: 'Sample rate' })).toBeVisible();
+
+    const input = page.locator('.modal input[type="number"]');
+    await input.clear();
+    await input.pressSequentially('35498.66666');
+    await page.getByRole('button', { name: 'Apply' }).click();
+
+    await expect(page.getByRole('button', { name: '35.498667kHz' })).toBeVisible();
+  });
+
   test('sample rate cycles through presets on click', async ({ page }) => {
     await page.goto('/create');
 
