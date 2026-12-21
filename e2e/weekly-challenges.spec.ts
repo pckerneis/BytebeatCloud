@@ -85,7 +85,10 @@ test.describe('Weekly challenges - start_new_weekly_challenge', () => {
     const { data: challenges } = await supabaseAdmin.from('weekly_challenges').select('theme');
     expect(challenges).toEqual([{ theme: 'This week' }]);
 
-    const { data: remaining } = await supabaseAdmin.from('theme_ideas').select('idea').order('idea');
+    const { data: remaining } = await supabaseAdmin
+      .from('theme_ideas')
+      .select('idea')
+      .order('idea');
     expect(remaining!.map((t) => t.idea)).toEqual(['Next week', 'Unscheduled A', 'Unscheduled B']);
   });
 
