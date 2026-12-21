@@ -71,7 +71,8 @@ BEGIN
 END;
 $$;
 
--- Only the weekly cron (postgres) and trusted backend code start a challenge
+-- Only the weekly cron (postgres) and trusted backend code start or finalize a challenge
 REVOKE EXECUTE ON FUNCTION public.start_new_weekly_challenge() FROM PUBLIC, anon, authenticated;
+REVOKE EXECUTE ON FUNCTION public.finalize_current_week() FROM PUBLIC, anon, authenticated;
 
 COMMIT;

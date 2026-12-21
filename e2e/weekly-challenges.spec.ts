@@ -104,7 +104,7 @@ test.describe('Weekly challenges - start_new_weekly_challenge', () => {
     expect(challenges).toEqual([]);
   });
 
-  test('visitors can neither read upcoming themes nor start a challenge', async () => {
+  test('visitors can neither read upcoming themes nor start or finalize a challenge', async () => {
     await supabaseAdmin.from('theme_ideas').insert({ idea: 'Secret' });
     const visitor = createClient(
       process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -116,6 +116,9 @@ test.describe('Weekly challenges - start_new_weekly_challenge', () => {
 
     const { error: rpcError } = await visitor.rpc('start_new_weekly_challenge');
     expect(rpcError?.code).toBe('42501'); // insufficient_privilege
+
+    const { error: finalizeError } = await visitor.rpc('finalize_current_week');
+    expect(finalizeError?.code).toBe('42501');
 
     const { data: challenges } = await supabaseAdmin.from('weekly_challenges').select('theme');
     expect(challenges).toEqual([]);
