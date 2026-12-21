@@ -2,6 +2,21 @@ import { useEffect, useState } from 'react';
 import type { Session, AuthChangeEvent } from '@supabase/supabase-js';
 import { supabase } from '../lib/supabaseClient';
 
+// Supabase emits SIGNED_IN with a new session object each time the tab regains
+// focus. Keep the same user object unless the user really changed, so that effects
+// depending on it do not fetch their data again.
+function keepUserIdentity(previous: Session | null, next: Session | null): Session | null {
+  if (
+    previous &&
+    next &&
+    previous.user.id === next.user.id &&
+    previous.user.updated_at === next.user.updated_at
+  ) {
+    return { ...next, user: previous.user };
+  }
+  return next;
+}
+
 export function useSupabaseAuth() {
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
@@ -20,7 +35,7 @@ export function useSupabaseAuth() {
         data: { subscription },
       } = supabase.auth.onAuthStateChange((_event: AuthChangeEvent, newSession: Session | null) => {
         if (isMounted) {
-          setSession(newSession);
+          setSession((previous) => keepUserIdentity(previous, newSession));
         }
       });
 
