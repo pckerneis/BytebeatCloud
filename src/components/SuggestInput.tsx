@@ -1,4 +1,4 @@
-import { KeyboardEvent, useEffect, useRef, useState } from 'react';
+import { KeyboardEvent, ReactNode, useEffect, useRef, useState } from 'react';
 
 export interface Suggestion {
   value: string;
@@ -9,31 +9,32 @@ interface SuggestInputProps {
   id: string;
   label: string;
   placeholder?: string;
-  /** Text of the current filter, empty when it is not set */
-  value: string;
+  text: string;
+  error?: string;
+  /** Values already picked, shown above the field */
+  children?: ReactNode;
   fetchSuggestions: (text: string) => Promise<Suggestion[]>;
-  onPick: (value: string) => void;
-  /** Called with the typed text on Enter or blur. Returns an error message, if any. */
-  onSubmit: (text: string) => string | undefined;
+  onTextChange: (text: string) => void;
+  onPick: (suggestion: Suggestion) => void;
 }
 
 const DEBOUNCE_MS = 250;
 const MIN_LENGTH = 2;
 
-/** A text field for a single value, with suggestions fetched while typing. */
+/** A text field with suggestions fetched while typing. */
 export function SuggestInput({
   id,
   label,
   placeholder,
-  value,
+  text,
+  error,
+  children,
   fetchSuggestions,
+  onTextChange,
   onPick,
-  onSubmit,
 }: Readonly<SuggestInputProps>) {
-  const [text, setText] = useState(value);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [selectedIndex, setSelectedIndex] = useState(-1);
-  const [error, setError] = useState('');
   const requestRef = useRef(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -44,13 +45,6 @@ export function SuggestInput({
     setSelectedIndex(-1);
   };
 
-  // Follow changes made elsewhere: removed chip, browser history, loaded post title
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setText(value);
-    setError('');
-  }, [value]);
-
   useEffect(
     () => () => {
       if (timerRef.current) clearTimeout(timerRef.current);
@@ -59,8 +53,7 @@ export function SuggestInput({
   );
 
   const handleChange = (newText: string) => {
-    setText(newText);
-    setError('');
+    onTextChange(newText);
     close();
     if (newText.trim().length < MIN_LENGTH) return;
 
@@ -73,22 +66,18 @@ export function SuggestInput({
 
   const pick = (suggestion: Suggestion) => {
     close();
-    setText(suggestion.label);
-    setError('');
-    onPick(suggestion.value);
-  };
-
-  const submit = () => {
-    close();
-    if (text.trim() === value) return;
-    setError(onSubmit(text.trim()) ?? '');
+    onPick(suggestion);
   };
 
   const handleKeyDown = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') {
-      e.preventDefault();
-      if (suggestions[selectedIndex]) pick(suggestions[selectedIndex]);
-      else submit();
+      // Without a selected suggestion, Enter submits the form
+      if (suggestions[selectedIndex]) {
+        e.preventDefault();
+        pick(suggestions[selectedIndex]);
+      } else {
+        close();
+      }
     } else if (e.key === 'Escape') {
       close();
     } else if (suggestions.length > 0 && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
@@ -106,6 +95,7 @@ export function SuggestInput({
   return (
     <div className="search-filter">
       <label htmlFor={id}>{label}</label>
+      {children}
       <div className="autocomplete-input-wrapper">
         <input
           id={id}
@@ -124,7 +114,7 @@ export function SuggestInput({
           value={text}
           onChange={(e) => handleChange(e.target.value)}
           onKeyDown={handleKeyDown}
-          onBlur={submit}
+          onBlur={close}
         />
         {isOpen && (
           // Keep the focus in the field, otherwise its blur event comes before the click

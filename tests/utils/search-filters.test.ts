@@ -31,7 +31,7 @@ describe('parseSearchQuery', () => {
   it('is the opposite of toSearchQuery', () => {
     const filters = {
       terms: 'night bus',
-      by: 'nir',
+      by: ['nir', 'two2fall'],
       forkOf: POST_ID,
       period: 'custom' as const,
       from: '2026-01-01',
@@ -56,9 +56,9 @@ describe('parseSearchQuery', () => {
     ).toEqual(EMPTY_SEARCH_FILTERS);
   });
 
-  it('accepts an author with or without @', () => {
-    expect(parseSearchQuery({ by: '@nir' }).by).toBe('nir');
-    expect(parseSearchQuery({ by: 'nir' }).by).toBe('nir');
+  it('accepts several authors, with or without @, once each', () => {
+    expect(parseSearchQuery({ by: '@nir' }).by).toEqual(['nir']);
+    expect(parseSearchQuery({ by: 'nir, @bob,,NIR' }).by).toEqual(['nir', 'bob']);
   });
 });
 
@@ -72,6 +72,7 @@ describe('active filters', () => {
     expect(countActiveFilters({ ...filters, terms: 'bus' })).toBe(0);
     expect(hasSearchCriteria(filters)).toBe(false);
     expect(hasSearchCriteria({ ...filters, terms: 'bus' })).toBe(true);
+    expect(countActiveFilters({ ...filters, by: ['nir', 'bob'] })).toBe(2);
     expect(hasSearchCriteria({ ...filters, from: '2026-01-01' })).toBe(true);
   });
 
@@ -83,6 +84,11 @@ describe('active filters', () => {
 });
 
 describe('toSearchParams', () => {
+  it('sends every author', () => {
+    const params = toSearchParams({ ...EMPTY_SEARCH_FILTERS, by: ['nir', 'bob'] });
+    expect(params.by_authors).toEqual(['nir', 'bob']);
+  });
+
   it('only sends the query for a search by text', () => {
     expect(toSearchParams({ ...EMPTY_SEARCH_FILTERS, terms: 'bus' })).toEqual({ query: 'bus' });
   });

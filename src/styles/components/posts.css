@@ -91,6 +91,17 @@ h3 mark {
   color: var(--error-text-color);
 }
 
+.search-filter-values {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.search-filters-apply {
+  grid-column: 1 / -1;
+  justify-self: end;
+}
+
 .search-filter-chips,
 .search-links {
   display: flex;

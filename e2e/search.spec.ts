@@ -122,45 +122,85 @@ test.describe('filters', () => {
     await expect(page.locator('.post-title')).toHaveText(['Remix of the remix', 'First remix']);
   });
 
-  test('combines, removes and clears filters', async ({ page }) => {
+  test('applies several filters at once, then removes and clears them', async ({ page }) => {
     await page.goto('/search');
     await page.getByRole('button', { name: 'Filters' }).click();
 
-    await page.getByRole('combobox', { name: 'Author' }).fill('search_fork');
+    await page.getByRole('combobox', { name: 'Authors' }).fill('search_fork');
     await page.getByRole('option', { name: `@${FORKER_USERNAME}` }).click();
-    await expect(page.getByText('2 results')).toBeVisible();
-
     await page.getByLabel('Published', { exact: true }).selectOption('Custom dates…');
     await page.getByLabel('To', { exact: true }).fill('2024-06-01');
+    // Nothing changes before the filters are applied
+    await expect(page).toHaveURL('/search');
+
+    await page.getByRole('button', { name: 'Apply filters' }).click();
     await expect(page.getByText('1 result', { exact: true })).toBeVisible();
     await expect(page.locator('.post-title')).toHaveText(['First remix']);
+    await expect(page.getByRole('button', { name: 'Apply filters' })).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Filters (2)' })).toBeVisible();
 
     await page.getByRole('button', { name: 'Remove filter … to 2024-06-01' }).click();
     await expect(page.getByText('2 results')).toBeVisible();
 
+    await page.getByRole('button', { name: 'Filters (1)' }).click();
     await page.getByLabel('Type', { exact: true }).selectOption('Originals only');
+    await page.getByRole('button', { name: 'Apply filters' }).click();
     await expect(page.getByText('No posts match these filters.')).toBeVisible();
     await page.getByRole('button', { name: 'Clear filters' }).click();
     await expect(page).toHaveURL('/search');
   });
 
-  test('tells when the author does not exist', async ({ page }) => {
+  test('searches the posts of several authors', async ({ page }) => {
+    await page.goto('/search');
+    await page.getByRole('button', { name: 'Filters' }).click();
+
+    const authors = page.getByRole('combobox', { name: 'Authors' });
+    await authors.fill('search_fork');
+    await page.getByRole('option', { name: `@${FORKER_USERNAME}` }).click();
+    // A name can also be typed in full
+    await authors.fill(`@${TEST_USERNAME}`);
+    await authors.press('Enter');
+
+    await expect(page.getByText('6 results')).toBeVisible();
+    await page.getByRole('button', { name: `Remove filter Author: @${TEST_USERNAME}` }).click();
+    await expect(page.getByText('2 results')).toBeVisible();
+  });
+
+  test('tells when an author does not exist', async ({ page }) => {
     await page.goto('/search?by=nobody_here');
     await expect(page.getByText('No user named @nobody_here.')).toBeVisible();
+
+    await page.goto(`/search?by=nobody_here,${FORKER_USERNAME}`);
+    await expect(page.getByText('No user named @nobody_here.')).toBeVisible();
+    await expect(page.getByText('2 results')).toBeVisible();
   });
 
   test('picks a post in the "Fork of" field', async ({ page }) => {
     await page.goto('/search');
     await page.getByRole('button', { name: 'Filters' }).click();
 
-    await page.getByRole('combobox', { name: 'Fork of' }).fill('burhuh');
+    const forkOf = page.getByRole('combobox', { name: 'Fork of' });
+    await forkOf.fill('something else');
+    await page.getByRole('button', { name: 'Apply filters' }).click();
+    await expect(page.getByText('Pick a post from the list')).toBeVisible();
+    await expect(page).toHaveURL('/search');
+
+    await forkOf.fill('burhuh');
     await page.getByRole('option', { name: `burhuhruu by @${TEST_USERNAME}` }).click();
+    await page.getByRole('button', { name: 'Apply filters' }).click();
     await expect(page).toHaveURL(`/search?fork_of=${originalId}`);
     await expect(page.locator('.post-title')).toHaveCount(2);
+  });
 
-    await page.getByRole('combobox', { name: 'Fork of' }).fill('something else');
-    await page.getByRole('combobox', { name: 'Fork of' }).press('Enter');
-    await expect(page.getByText('Pick a post from the list')).toBeVisible();
+  test('opens filtered results from the Explore page', async ({ page }) => {
+    await page.goto('/explore');
+    await page.getByRole('button', { name: 'Filters' }).click();
+    await page.getByLabel('Type', { exact: true }).selectOption('Forks only');
+    await page.getByRole('button', { name: 'Apply filters' }).click();
+
+    await expect(page).toHaveURL('/search?type=fork');
+    await expect(page.locator('.post-title')).toHaveText(['Remix of the remix', 'First remix']);
+    await page.getByRole('button', { name: '← Back' }).click();
+    await expect(page).toHaveURL('/explore');
   });
 });

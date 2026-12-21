@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
 import { supabase } from '../lib/supabaseClient';
@@ -8,7 +8,7 @@ import { useInfiniteScroll } from '../hooks/useInfiniteScroll';
 import { enrichWithTags } from '../utils/tags';
 import { validateExpression } from '../utils/expression-validator';
 import { highlightTerms } from '../utils/highlight';
-import { SearchFiltersPanel } from '../components/SearchFiltersPanel';
+import { SearchForm } from '../components/SearchForm';
 import {
   EMPTY_SEARCH_FILTERS,
   countActiveFilters,
@@ -36,7 +36,6 @@ export default function SearchPage() {
   const activeFilters = countActiveFilters(filters);
   const hasBack = router.query.back === '1';
 
-  const [filtersOpen, setFiltersOpen] = useState(false);
   const [unknownUsername, setUnknownUsername] = useState<string | null>(null);
   const [postLabels, setPostLabels] = useState<Record<string, string>>({});
 
@@ -67,13 +66,6 @@ export default function SearchPage() {
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const initialLoadDoneRef = useRef(false);
   const currentFetchRef = useRef(0);
-
-  const [inputValue, setInputValue] = useState(terms);
-
-  // Sync input with URL terms
-  useEffect(() => {
-    setInputValue(terms);
-  }, [terms]);
 
   const resetPagination = useCallback(() => {
     setLoading(true);
@@ -180,11 +172,12 @@ export default function SearchPage() {
             });
         }
 
-        // A mistyped name is the likely reason for an empty list
-        if (actualPage === 0 && rows.length === 0) {
-          const usernames = [filters.by, filters.forkOf]
-            .filter((name) => name && name !== forkOfPostId)
-            .map((name) => name.replace(/^@/, ''));
+        // A mistyped name is the likely reason for an empty list, and is easy to miss
+        // when there are results for the other authors
+        if (actualPage === 0 && (rows.length === 0 || filters.by.length > 1)) {
+          const usernames = filters.forkOf.startsWith('@')
+            ? [...filters.by, filters.forkOf.slice(1)]
+            : filters.by;
           const unknown = await findUnknownUsername(usernames);
           if (cancelled || fetchId !== currentFetchRef.current) return;
           setUnknownUsername(unknown);
@@ -222,22 +215,26 @@ export default function SearchPage() {
 
   // Filters replace the current address, so that going back leaves the search page
   const updateFilters = (changes: Partial<SearchFilters>) =>
-    search({ ...filters, terms: inputValue.trim(), ...changes }, 'replace');
+    search({ ...filters, ...changes }, 'replace');
 
-  const handleSearch = (e: FormEvent) => {
-    e.preventDefault();
-    const q = inputValue.trim();
-    if (q === terms) {
+  const handleSubmit = (newFilters: SearchFilters) => {
+    const { terms: newTerms } = newFilters;
+    if (JSON.stringify(toSearchQuery(newFilters)) === JSON.stringify(toSearchQuery(filters))) {
       if (isSearching) resetPagination();
       return;
     }
-    search({ ...filters, terms: q }, 'push');
+    search(newFilters, newTerms === terms ? 'replace' : 'push');
   };
 
   const clearFilters = () => updateFilters({ ...EMPTY_SEARCH_FILTERS, terms, sort: filters.sort });
 
   const chips: { label: string; reset: Partial<SearchFilters> }[] = [];
-  if (filters.by) chips.push({ label: `Author: @${filters.by}`, reset: { by: '' } });
+  for (const username of filters.by) {
+    chips.push({
+      label: `Author: @${username}`,
+      reset: { by: filters.by.filter((name) => name !== username) },
+    });
+  }
   if (filters.forkOf) chips.push({ label: `Fork of: ${forkOfLabel}`, reset: { forkOf: '' } });
   if (filters.from || filters.to) {
     chips.push({
@@ -273,37 +270,13 @@ export default function SearchPage() {
         )}
         <h2>Search</h2>
 
-        <form onSubmit={handleSearch} className="search-form">
-          <input
-            type="search"
-            className="search-input"
-            placeholder="Search posts by title or description…"
-            value={inputValue}
-            onChange={(e) => setInputValue(e.target.value)}
-            autoFocus
-          />
-          <button type="submit" className="button primary">
-            Search
-          </button>
-          <button
-            type="button"
-            className="button secondary"
-            aria-expanded={filtersOpen}
-            aria-controls="search-filters"
-            onClick={() => setFiltersOpen(!filtersOpen)}
-          >
-            Filters{activeFilters > 0 && ` (${activeFilters})`}
-          </button>
-        </form>
-
-        {filtersOpen && (
-          <SearchFiltersPanel
-            id="search-filters"
-            filters={filters}
-            forkOfLabel={forkOfLabel}
-            onChange={updateFilters}
-          />
-        )}
+        <SearchForm
+          filters={filters}
+          forkOfLabel={forkOfLabel}
+          placeholder="Search posts by title or description…"
+          autoFocus
+          onSubmit={handleSubmit}
+        />
 
         {chips.length > 0 && (
           <div className="search-filter-chips">
@@ -343,6 +316,9 @@ export default function SearchPage() {
             )}
             {!loading && !error && posts.length > 0 && (
               <>
+                {unknownUsername && (
+                  <p className="error-message">No user named @{unknownUsername}.</p>
+                )}
                 <div className="search-result-header">
                   <p className="search-result-count">
                     {`${hasMore ? 'Showing ' : ''}${resultCount}${forTerms}`}

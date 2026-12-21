@@ -8,8 +8,8 @@ export type SearchSort = 'relevance' | 'newest' | 'favorites';
 /** Filters of the search page. An empty string means that the filter is not set. */
 export interface SearchFilters {
   terms: string;
-  /** Username, without @ */
-  by: string;
+  /** Usernames, without @. Posts by any of them match. */
+  by: string[];
   /** "@username" or the id of a post */
   forkOf: string;
   period: SearchPeriod;
@@ -23,7 +23,7 @@ export interface SearchFilters {
 
 export const EMPTY_SEARCH_FILTERS: SearchFilters = {
   terms: '',
-  by: '',
+  by: [],
   forkOf: '',
   period: '',
   from: '',
@@ -56,6 +56,17 @@ export function parseForkOf(value: string): string | null {
   return POST_LINK_REGEX.exec(text)?.[1].toLowerCase() ?? null;
 }
 
+/** Add the usernames found in a text, separated by commas or spaces, with or without @ */
+export function addUsernames(usernames: string[], text: string): string[] {
+  const result = [...usernames];
+  for (const name of text.split(/[\s,]+/)) {
+    const username = name.replace(/^@/, '');
+    const isKnown = result.some((other) => other.toLowerCase() === username.toLowerCase());
+    if (username && !isKnown) result.push(username);
+  }
+  return result;
+}
+
 export function parseSearchQuery(query: ParsedUrlQuery): SearchFilters {
   const get = (key: string) => {
     const value = query[key];
@@ -67,7 +78,7 @@ export function parseSearchQuery(query: ParsedUrlQuery): SearchFilters {
 
   return {
     terms: get('terms'),
-    by: get('by').replace(/^@/, ''),
+    by: addUsernames([], get('by')),
     forkOf: parseForkOf(get('fork_of')) ?? '',
     period:
       from || to ? 'custom' : oneOf(get('period'), ['week', 'month', 'year', 'custom'] as const),
@@ -83,7 +94,7 @@ export function toSearchQuery(filters: SearchFilters): Record<string, string> {
   const isCustom = filters.period === 'custom';
   const query = {
     terms: filters.terms,
-    by: filters.by,
+    by: filters.by.join(','),
     fork_of: filters.forkOf,
     period: filters.period,
     from: isCustom ? filters.from : '',
@@ -101,7 +112,7 @@ export function hasSearchCriteria(filters: SearchFilters): boolean {
 
 export function countActiveFilters(filters: SearchFilters): number {
   const hasPeriod = filters.period === 'custom' ? filters.from || filters.to : filters.period;
-  return [filters.by, filters.forkOf, hasPeriod, filters.type].filter(Boolean).length;
+  return filters.by.length + [filters.forkOf, hasPeriod, filters.type].filter(Boolean).length;
 }
 
 export function getSort(filters: SearchFilters): SearchSort {
@@ -122,11 +133,11 @@ function startOfDay(date: string, addDays = 0): string {
 export function toSearchParams(
   filters: SearchFilters,
   now: Date = new Date(),
-): Record<string, string | boolean> {
-  const params: Record<string, string | boolean> = { query: filters.terms };
+): Record<string, string | string[] | boolean> {
+  const params: Record<string, string | string[] | boolean> = { query: filters.terms };
   const { by, forkOf, period, from, to, type } = filters;
 
-  if (by) params.by_author = by;
+  if (by.length > 0) params.by_authors = by;
   if (forkOf.startsWith('@')) params.fork_of_author = forkOf.slice(1);
   else if (forkOf) params.fork_of_post = forkOf;
 

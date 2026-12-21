@@ -1,4 +1,4 @@
--- Add filters and sorting to search_posts: author, forks of a post or of an
+-- Add filters and sorting to search_posts: authors, forks of a post or of an
 -- author, publication date, forks or originals only. See issue #73.
 --
 -- The query becomes optional. Without it, posts matching the filters are listed
@@ -15,7 +15,7 @@ CREATE FUNCTION public.search_posts(
   query text DEFAULT '',
   page integer DEFAULT 0,
   page_size integer DEFAULT 20,
-  by_author text DEFAULT NULL,             -- username, any case
+  by_authors text[] DEFAULT NULL,          -- usernames, any case: posts by any of them
   fork_of_author text DEFAULT NULL,        -- username, any case
   fork_of_post uuid DEFAULT NULL,
   published_from timestamptz DEFAULT NULL, -- inclusive
@@ -71,7 +71,11 @@ AS $$
         '%' || regexp_replace(unaccent(trim(q.text)), '([\\%_])', '\\\1', 'g') || '%'
       END AS title_pattern,
       CASE WHEN plain AND length(trim(q.text)) >= 4 THEN unaccent(q.text) END AS fuzzy,
-      (SELECT a.id FROM profiles a WHERE lower(a.username) = lower(by_author)) AS author_id
+      ARRAY(
+        SELECT a.id
+        FROM profiles a
+        WHERE lower(a.username) IN (SELECT lower(name) FROM unnest(by_authors) AS name)
+      ) AS author_ids
     -- Queries with operators ("exact phrase", -excluded, or) only match whole
     -- words: the other tiers would bring back what the operators rule out.
     FROM (
@@ -122,7 +126,7 @@ AS $$
       END)::float8 AS rank
     FROM posts p, params
     WHERE p.is_draft = false
-      AND (by_author IS NULL OR p.profile_id = params.author_id)
+      AND (by_authors IS NULL OR p.profile_id = ANY (params.author_ids))
       AND (published_from IS NULL OR p.published_at >= published_from)
       AND (published_before IS NULL OR p.published_at < published_before)
       -- A fork stays a fork when its original post is deleted

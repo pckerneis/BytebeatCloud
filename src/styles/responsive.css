@@ -169,8 +169,13 @@
   .search-filter input,
   .search-filter select,
   .search-filter-chip,
+  .search-filters-apply,
   .search-links .button {
     min-height: 44px;
+  }
+
+  .search-filters-apply {
+    justify-self: stretch;
   }
 
   .search-links .button {

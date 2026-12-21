@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import { supabase } from '../lib/supabaseClient';
 import { useSupabaseAuth } from '../hooks/useSupabaseAuth';
@@ -14,6 +14,13 @@ import { useSwipeGesture } from '../hooks/useSwipeGesture';
 import { PostDetailView } from '../components/PostDetailView';
 import { PlaylistCard } from '../components/PlaylistCard';
 import { PullToRefreshIndicator } from '../components/PullToRefreshIndicator';
+import { SearchForm } from '../components/SearchForm';
+import {
+  EMPTY_SEARCH_FILTERS,
+  hasSearchCriteria,
+  searchLink,
+  type SearchFilters,
+} from '../model/searchFilters';
 
 const tabs = ['feed', 'recent', 'random', 'weekly'] as const;
 type TabName = (typeof tabs)[number];
@@ -441,14 +448,10 @@ export default function ExplorePage() {
     }
   };
 
-  const [searchInput, setSearchInput] = useState('');
-
-  const handleSearch = (e: FormEvent) => {
-    e.preventDefault();
-    const q = searchInput.trim();
-    if (q) {
-      void router.push({ pathname: '/search', query: { terms: q } });
-    }
+  const handleSearch = (filters: SearchFilters) => {
+    if (!hasSearchCriteria(filters)) return;
+    const { href, as } = searchLink(filters);
+    void router.push(href, as);
   };
 
   const swipeState = useSwipeGesture({
@@ -516,18 +519,11 @@ export default function ExplorePage() {
         </p>
 
         {contentType === 'posts' && (
-          <form onSubmit={handleSearch} className="search-form">
-            <input
-              type="search"
-              className="search-input"
-              placeholder="Search posts…"
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-            />
-            <button type="submit" className="button primary">
-              Search
-            </button>
-          </form>
+          <SearchForm
+            filters={EMPTY_SEARCH_FILTERS}
+            placeholder="Search posts…"
+            onSubmit={handleSearch}
+          />
         )}
 
         {contentType === 'posts' ? (

@@ -892,7 +892,7 @@ export function UserProfileContent({
             <>
               {username && postsQuery.posts.length > 0 && (
                 <div className="search-links">
-                  <Link {...searchLink({ by: username })} className="button small search-link">
+                  <Link {...searchLink({ by: [username] })} className="button small search-link">
                     Search in these posts
                   </Link>
                   <Link
