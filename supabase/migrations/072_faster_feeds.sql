@@ -1,4 +1,4 @@
--- Reduce the disk reads of the feeds.
+-- Make the feeds faster (they were about half of the database execution time).
 --
 -- get_global_feed, get_personalized_feed and get_random_posts used to build the
 -- full posts_with_meta row (origin post, comments count, ...) of every published
