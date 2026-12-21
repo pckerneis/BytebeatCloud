@@ -300,7 +300,12 @@ test.describe('Comment rate limiting - notification emission limit', () => {
     await textarea.fill('Comment that should notify');
     await expect(postButton).toBeEnabled();
     await postButton.click();
-    await expect(page.getByText('Comment that should notify')).toBeVisible({ timeout: 5000 });
+    // Not getByText: it also matches the textarea while the comment is being posted
+    await expect(
+      page.locator('.comment-item').filter({ hasText: 'Comment that should notify' }),
+    ).toBeVisible({
+      timeout: 5000,
+    });
 
     // Check notification was created
     const { data: notifs20 } = await supabaseAdmin
@@ -318,7 +323,11 @@ test.describe('Comment rate limiting - notification emission limit', () => {
     await textarea.fill('Comment that should NOT notify');
     await expect(postButton).toBeEnabled();
     await postButton.click();
-    await expect(page.getByText('Comment that should NOT notify')).toBeVisible({ timeout: 5000 });
+    await expect(
+      page.locator('.comment-item').filter({ hasText: 'Comment that should NOT notify' }),
+    ).toBeVisible({
+      timeout: 5000,
+    });
 
     // No notification should be created for this comment
     const { data: notifs21 } = await supabaseAdmin
