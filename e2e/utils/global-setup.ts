@@ -20,5 +20,6 @@ export default async function globalSetup() {
     throw new Error('Supabase must be running before starting e2e tests.');
   }
 
-  execSync('supabase db reset', { stdio: 'inherit' });
+  // Tests expect an empty database
+  execSync('supabase db reset --no-seed', { stdio: 'inherit' });
 }

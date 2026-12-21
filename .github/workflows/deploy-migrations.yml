@@ -1,0 +1,58 @@
+name: Deploy migrations
+
+# Applies pending Supabase migrations to production. Setup: supabase/README.md
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'supabase/migrations/**'
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: Apply the pending migrations (otherwise only list them)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-migrations
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Production database
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production-db
+    env:
+      DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+    steps:
+      - name: Check configuration
+        id: config
+        run: |
+          if [ -z "$DB_URL" ]; then
+            echo "::warning::SUPABASE_DB_URL is not set, migrations were not applied. See supabase/README.md"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Checkout
+        if: steps.config.outputs.ready
+        uses: actions/checkout@v4
+      - name: Setup Node
+        if: steps.config.outputs.ready
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        if: steps.config.outputs.ready
+        run: npm ci
+      - name: List pending migrations
+        if: steps.config.outputs.ready
+        run: npx supabase db push --db-url "$DB_URL" --dry-run
+      - name: Apply pending migrations
+        if: steps.config.outputs.ready && (inputs.apply || (github.event_name == 'push' && vars.AUTO_APPLY_MIGRATIONS == 'true'))
+        run: npx supabase db push --db-url "$DB_URL" --yes
