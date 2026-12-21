@@ -214,9 +214,11 @@ export default function FooterPlayer() {
 
       playStartTimeRef.current = Date.now();
       const sr = post.sample_rate;
-      await toggle(post.expression, post.mode, sr);
+      const started = await toggle(post.expression, post.mode, sr);
       setCurrentPostById(post.id);
-      startPlayTracking(post.id);
+      if (started) {
+        startPlayTracking(post.id);
+      }
     },
     [cancelAutoTransition, stopPlayTracking, stop, toggle, setCurrentPostById, startPlayTracking],
   );

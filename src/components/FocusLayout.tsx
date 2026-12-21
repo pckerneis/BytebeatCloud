@@ -4,6 +4,7 @@ import { useTheme } from '../hooks/useTheme';
 import { useBytebeatPlayer } from '../hooks/useBytebeatPlayer';
 import { DEFAULT_THEME_ID } from '../theme/themes';
 import { ThemeContext } from '../theme/ThemeContext';
+import { AudioErrorBar } from './AudioErrorBar';
 import useAudioWarmup from '../hooks/useAudioWarmup';
 import { VolumeButton } from './VolumeButton';
 import {
@@ -385,6 +386,7 @@ export function FocusLayout({
             !
           </button>
         )}
+        <AudioErrorBar />
         <FocusFooter
           expression={expression}
           mode={mode}

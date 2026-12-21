@@ -249,7 +249,7 @@ export function PostList({
           ? ModeOption.Uint8
           : ModeOption.Int8;
 
-    await toggle(post.expression, mode, sr);
+    const started = await toggle(post.expression, mode, sr);
     setActivePostId(post.id);
     const postsWithFavoriteState = posts.map((p) => {
       const local = favoriteState[p.id];
@@ -258,7 +258,9 @@ export function PostList({
     });
     setPlaylist(postsWithFavoriteState, post.id);
     setCurrentPostById(post.id);
-    startPlayTracking(post.id);
+    if (started) {
+      startPlayTracking(post.id);
+    }
   };
 
   const handleFavoriteClick = async (post: PostRow) => {

@@ -8,6 +8,7 @@ import { DEFAULT_THEME_ID, getUiTheme, UI_THEMES } from '../theme/themes';
 import { ThemeContext } from '../theme/ThemeContext';
 import { useUserGate } from '../hooks/useUserGate';
 import FooterPlayer from './FooterPlayer';
+import { AudioErrorBar } from './AudioErrorBar';
 import { useTheme } from '../hooks/useTheme';
 import { useCustomThemes } from '../hooks/useCustomThemes';
 import useAudioWarmup from '../hooks/useAudioWarmup';
@@ -215,6 +216,7 @@ export function Layout({ children }: Readonly<PropsWithChildren>) {
           </nav>
           <main>{children}</main>
         </div>
+        <AudioErrorBar />
         <FooterPlayer />
       </div>
     </ThemeContext.Provider>

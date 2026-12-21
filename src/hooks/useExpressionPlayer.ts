@@ -14,7 +14,7 @@ interface UseExpressionPlayerOptions {
     mode: ModeOption,
     sampleRate: number,
     loop?: boolean,
-  ) => void | Promise<void>;
+  ) => void | Promise<unknown>;
   setCurrentPostById: (id: string | null) => void;
   loopPreview?: boolean;
   isPlaying: boolean;

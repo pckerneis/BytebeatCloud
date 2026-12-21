@@ -12,7 +12,8 @@ export default function useAudioWarmup() {
     const handleFirstInteraction = () => {
       if (warmedUp) return;
       warmedUp = true;
-      void warmUpBytebeatEngine();
+      // Ignore failures here: pressing Play tries again and reports the error.
+      void warmUpBytebeatEngine().catch(() => {});
       window.removeEventListener('pointerdown', handleFirstInteraction);
       window.removeEventListener('keydown', handleFirstInteraction);
     };
