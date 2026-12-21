@@ -5,7 +5,7 @@
 Add a file to `migrations/` with the next number, and update `seed.sql` if the new schema needs demo data. Never edit
 or remove a migration that is already on `main`: production will not run it again.
 
-On each pull request that changes this directory, the `Migrations` CI job:
+On each pull request that changes this directory, the `Migrations` check:
 
 1. fails if an existing migration was edited or removed,
 2. builds a database from `main`, with its demo data, and applies the new migrations to it,
