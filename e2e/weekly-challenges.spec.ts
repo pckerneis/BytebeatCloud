@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { createClient } from '@supabase/supabase-js';
 import { supabaseAdmin } from './utils/supabaseAdmin';
 import { ensureTestUser, ensureTestUserProfile } from './utils/supabaseAdmin';
 
@@ -17,6 +18,14 @@ async function clearWeeklyData() {
   await supabaseAdmin.from('weekly_challenges').delete().not('id', 'is', null);
   await supabaseAdmin.from('theme_ideas').delete().not('idea', 'is', null);
   await supabaseAdmin.from('profiles').delete().not('id', 'is', null);
+}
+
+// Same week as start_new_weekly_challenge: Monday to Sunday, in UTC
+function saturdayOfThisWeek(weeksLater = 0) {
+  const date = new Date();
+  const daysSinceMonday = (date.getUTCDay() + 6) % 7;
+  date.setUTCDate(date.getUTCDate() - daysSinceMonday + 5 + weeksLater * 7);
+  return date.toISOString().slice(0, 10);
 }
 
 test.describe('Weekly challenges - start_new_weekly_challenge', () => {
@@ -59,6 +68,60 @@ test.describe('Weekly challenges - start_new_weekly_challenge', () => {
     expect(remainingThemes!.length).toBe(themes.length - 1);
     const remainingIdeas = remainingThemes!.map((t) => t.idea as string);
     expect(remainingIdeas).not.toContain(challenge.theme as string);
+  });
+
+  test('uses the theme scheduled for this week and keeps the others', async () => {
+    const { error: seedError } = await supabaseAdmin.from('theme_ideas').insert([
+      { idea: 'Unscheduled A', scheduled_for: null },
+      { idea: 'Unscheduled B', scheduled_for: null },
+      { idea: 'This week', scheduled_for: saturdayOfThisWeek() },
+      { idea: 'Next week', scheduled_for: saturdayOfThisWeek(1) },
+    ]);
+    expect(seedError).toBeNull();
+
+    const { error: rpcError } = await supabaseAdmin.rpc('start_new_weekly_challenge');
+    expect(rpcError).toBeNull();
+
+    const { data: challenges } = await supabaseAdmin.from('weekly_challenges').select('theme');
+    expect(challenges).toEqual([{ theme: 'This week' }]);
+
+    const { data: remaining } = await supabaseAdmin
+      .from('theme_ideas')
+      .select('idea')
+      .order('idea');
+    expect(remaining!.map((t) => t.idea)).toEqual(['Next week', 'Unscheduled A', 'Unscheduled B']);
+  });
+
+  test('does not draw a theme scheduled for another week', async () => {
+    await supabaseAdmin
+      .from('theme_ideas')
+      .insert({ idea: 'Next week', scheduled_for: saturdayOfThisWeek(1) });
+
+    const { error: rpcError } = await supabaseAdmin.rpc('start_new_weekly_challenge');
+    expect(rpcError).toBeNull();
+
+    const { data: challenges } = await supabaseAdmin.from('weekly_challenges').select('theme');
+    expect(challenges).toEqual([]);
+  });
+
+  test('visitors can neither read upcoming themes nor start or finalize a challenge', async () => {
+    await supabaseAdmin.from('theme_ideas').insert({ idea: 'Secret' });
+    const visitor = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    );
+
+    const { data: themes } = await visitor.from('theme_ideas').select('idea');
+    expect(themes ?? []).toEqual([]);
+
+    const { error: rpcError } = await visitor.rpc('start_new_weekly_challenge');
+    expect(rpcError?.code).toBe('42501'); // insufficient_privilege
+
+    const { error: finalizeError } = await visitor.rpc('finalize_current_week');
+    expect(finalizeError?.code).toBe('42501');
+
+    const { data: challenges } = await supabaseAdmin.from('weekly_challenges').select('theme');
+    expect(challenges).toEqual([]);
   });
 });
 
