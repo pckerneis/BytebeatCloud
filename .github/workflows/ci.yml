@@ -12,6 +12,11 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # The Supabase CLI pulls from public.ecr.aws by default, which can refuse
+  # GitHub runners with "toomanyrequests: Rate exceeded". GHCR has the same images.
+  SUPABASE_INTERNAL_IMAGE_REGISTRY: ghcr.io
+
 jobs:
   lint:
     name: Lint
@@ -86,8 +91,9 @@ jobs:
       - name: Start Supabase (local)
         env:
           COMPOSE_PROJECT_NAME: supabase-${{ github.run_id }}-${{ matrix.group }}
+        # Only start the services that the tests use, to pull fewer images
         run: |
-          npx supabase start
+          npx supabase start -x studio,postgres-meta,logflare,vector,imgproxy,edge-runtime,storage-api,mailpit
       - name: Run E2E tests
         env:
           CI: true
