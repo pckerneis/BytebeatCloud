@@ -18,7 +18,8 @@ function shortenVersion(version: string | undefined): string | undefined {
 }
 
 export default function Home() {
-  const { user } = useSupabaseAuth();
+  const { user, loading: authLoading } = useSupabaseAuth();
+  const userId = user?.id;
   const [trendingPosts, setTrendingPosts] = useState<PostRow[]>([]);
   const [trendingLoading, setTrendingLoading] = useState(true);
   const [trendingError, setTrendingError] = useState('');
@@ -37,6 +38,9 @@ export default function Home() {
   const [activeTopPickId, setActiveTopPickId] = useState<string | null>(null);
 
   useEffect(() => {
+    // Wait for auth, otherwise signed-in users load everything twice
+    if (authLoading) return;
+
     let cancelled = false;
 
     const loadTrending = async () => {
@@ -72,9 +76,12 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [userId, authLoading]);
 
   useEffect(() => {
+    // Wait for auth, otherwise signed-in users load everything twice
+    if (authLoading) return;
+
     let cancelled = false;
 
     const loadWeekly = async () => {
@@ -135,7 +142,7 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, [user]);
+  }, [userId, authLoading]);
 
   const handleTopPickPlay = async (post: PostRow) => {
     if (isPlaying && activeTopPickId === post.id) {
