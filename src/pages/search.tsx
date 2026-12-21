@@ -1,4 +1,4 @@
-import { FormEvent, useCallback, useEffect, useRef, useState } from 'react';
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import Head from 'next/head';
 import { supabase } from '../lib/supabaseClient';
@@ -8,12 +8,53 @@ import { useInfiniteScroll } from '../hooks/useInfiniteScroll';
 import { enrichWithTags } from '../utils/tags';
 import { validateExpression } from '../utils/expression-validator';
 import { highlightTerms } from '../utils/highlight';
+import { SearchFiltersPanel } from '../components/SearchFiltersPanel';
+import {
+  EMPTY_SEARCH_FILTERS,
+  countActiveFilters,
+  getSort,
+  hasSearchCriteria,
+  parseSearchQuery,
+  toSearchParams,
+  toSearchQuery,
+  type SearchFilters,
+  type SearchSort,
+} from '../model/searchFilters';
+import { fetchPostLabel, findUnknownUsername } from '../services/searchClient';
+
+const PERIOD_LABELS = { week: 'Past week', month: 'Past month', year: 'Past year' };
 
 export default function SearchPage() {
   const router = useRouter();
   const { user } = useSupabaseAuth();
 
-  const terms = typeof router.query.terms === 'string' ? router.query.terms.trim() : '';
+  // The address holds the state of the search. searchKey only changes with it, unlike router.query.
+  const searchKey = JSON.stringify(parseSearchQuery(router.query));
+  const filters = useMemo(() => JSON.parse(searchKey) as SearchFilters, [searchKey]);
+  const { terms } = filters;
+  const isSearching = hasSearchCriteria(filters);
+  const activeFilters = countActiveFilters(filters);
+  const hasBack = router.query.back === '1';
+
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [unknownUsername, setUnknownUsername] = useState<string | null>(null);
+  const [postLabels, setPostLabels] = useState<Record<string, string>>({});
+
+  const forkOfPostId = filters.forkOf && !filters.forkOf.startsWith('@') ? filters.forkOf : null;
+  const forkOfLabel = forkOfPostId ? postLabels[forkOfPostId] ?? '…' : filters.forkOf;
+
+  useEffect(() => {
+    if (!forkOfPostId) return;
+    let cancelled = false;
+    void fetchPostLabel(forkOfPostId).then((label) => {
+      if (!cancelled) {
+        setPostLabels((prev) => ({ ...prev, [forkOfPostId]: label ?? 'unknown post' }));
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [forkOfPostId]);
 
   const [posts, setPosts] = useState<PostRow[]>([]);
   const [highlights, setHighlights] = useState<Record<string, PostHighlight>>({});
@@ -42,6 +83,7 @@ export default function SearchPage() {
     setHasMore(true);
     setError('');
     setTotalLoaded(0);
+    setUnknownUsername(null);
     loadingMoreRef.current = false;
     initialLoadDoneRef.current = false;
     currentFetchRef.current += 1;
@@ -53,15 +95,15 @@ export default function SearchPage() {
     }
   }, []);
 
-  // Reset when search terms change
+  // Reset when the search changes
   useEffect(() => {
     if (!router.isReady) return;
     resetPagination();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [terms, router.isReady]);
+  }, [searchKey, router.isReady]);
 
   useEffect(() => {
-    if (!router.isReady || !terms) {
+    if (!router.isReady || !isSearching) {
       setLoading(false);
       return;
     }
@@ -87,7 +129,7 @@ export default function SearchPage() {
       }
 
       const { data, error: rpcError } = await supabase.rpc('search_posts', {
-        query: terms,
+        ...toSearchParams(filters),
         page: actualPage,
         page_size: pageSize,
       });
@@ -109,7 +151,7 @@ export default function SearchPage() {
 
         // Build highlight map using client-side computation so all terms are always marked
         const newHighlights: Record<string, PostHighlight> = {};
-        for (const row of rawRows) {
+        for (const row of terms ? rawRows : []) {
           newHighlights[row.id] = {
             title: row.title ? highlightTerms(row.title, termTokens) : undefined,
             description: row.description ? highlightTerms(row.description, termTokens) : undefined,
@@ -129,13 +171,23 @@ export default function SearchPage() {
         // Security: drop posts with invalid expressions
         rows = rows.filter((r) => validateExpression(r.expression).valid);
 
-        if (actualPage === 0) {
+        if (actualPage === 0 && terms) {
           supabase
             .from('search_audit')
             .insert({ terms, profile_id: user ? (user as any).id : null })
             .then(({ error }) => {
               if (error) console.warn('[search_audit]', error.message);
             });
+        }
+
+        // A mistyped name is the likely reason for an empty list
+        if (actualPage === 0 && rows.length === 0) {
+          const usernames = [filters.by, filters.forkOf]
+            .filter((name) => name && name !== forkOfPostId)
+            .map((name) => name.replace(/^@/, ''));
+          const unknown = await findUnknownUsername(usernames);
+          if (cancelled || fetchId !== currentFetchRef.current) return;
+          setUnknownUsername(unknown);
         }
 
         const newPosts = actualPage === 0 ? rows : [...posts, ...rows];
@@ -156,20 +208,54 @@ export default function SearchPage() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [terms, page, router.isReady]);
+  }, [searchKey, page, router.isReady]);
 
   useInfiniteScroll({ hasMore, loadingMoreRef, sentinelRef, setPage });
+
+  const search = (newFilters: SearchFilters, method: 'push' | 'replace') => {
+    const query = toSearchQuery(newFilters);
+    void router[method](
+      { pathname: '/search', query: hasBack ? { ...query, back: '1' } : query },
+      { pathname: '/search', query },
+    );
+  };
+
+  // Filters replace the current address, so that going back leaves the search page
+  const updateFilters = (changes: Partial<SearchFilters>) =>
+    search({ ...filters, terms: inputValue.trim(), ...changes }, 'replace');
 
   const handleSearch = (e: FormEvent) => {
     e.preventDefault();
     const q = inputValue.trim();
-    if (!q) return;
     if (q === terms) {
-      resetPagination();
+      if (isSearching) resetPagination();
       return;
     }
-    void router.push({ pathname: '/search', query: { terms: q } });
+    search({ ...filters, terms: q }, 'push');
   };
+
+  const clearFilters = () => updateFilters({ ...EMPTY_SEARCH_FILTERS, terms, sort: filters.sort });
+
+  const chips: { label: string; reset: Partial<SearchFilters> }[] = [];
+  if (filters.by) chips.push({ label: `Author: @${filters.by}`, reset: { by: '' } });
+  if (filters.forkOf) chips.push({ label: `Fork of: ${forkOfLabel}`, reset: { forkOf: '' } });
+  if (filters.from || filters.to) {
+    chips.push({
+      label: `${filters.from || '…'} to ${filters.to || 'today'}`,
+      reset: { period: '', from: '', to: '' },
+    });
+  } else if (filters.period && filters.period !== 'custom') {
+    chips.push({ label: PERIOD_LABELS[filters.period], reset: { period: '' } });
+  }
+  if (filters.type) {
+    chips.push({
+      label: filters.type === 'fork' ? 'Forks only' : 'Originals only',
+      reset: { type: '' },
+    });
+  }
+
+  const resultCount = `${posts.length} result${posts.length === 1 ? '' : 's'}`;
+  const forTerms = terms ? ` for "${terms}"` : '';
 
   const headTitle = terms ? `Search: ${terms} - BytebeatCloud` : 'Search - BytebeatCloud';
 
@@ -180,6 +266,11 @@ export default function SearchPage() {
         <meta name="description" content={`Search results for "${terms}" on BytebeatCloud`} />
       </Head>
       <section>
+        {hasBack && (
+          <button type="button" className="button ghost" onClick={() => router.back()}>
+            ← Back
+          </button>
+        )}
         <h2>Search</h2>
 
         <form onSubmit={handleSearch} className="search-form">
@@ -194,22 +285,78 @@ export default function SearchPage() {
           <button type="submit" className="button primary">
             Search
           </button>
+          <button
+            type="button"
+            className="button secondary"
+            aria-expanded={filtersOpen}
+            aria-controls="search-filters"
+            onClick={() => setFiltersOpen(!filtersOpen)}
+          >
+            Filters{activeFilters > 0 && ` (${activeFilters})`}
+          </button>
         </form>
 
-        {terms && (
+        {filtersOpen && (
+          <SearchFiltersPanel
+            id="search-filters"
+            filters={filters}
+            forkOfLabel={forkOfLabel}
+            onChange={updateFilters}
+          />
+        )}
+
+        {chips.length > 0 && (
+          <div className="search-filter-chips">
+            {chips.map(({ label, reset }) => (
+              <button
+                key={label}
+                type="button"
+                className="search-filter-chip"
+                aria-label={`Remove filter ${label}`}
+                onClick={() => updateFilters(reset)}
+              >
+                {label} ×
+              </button>
+            ))}
+          </div>
+        )}
+
+        {isSearching && (
           <>
             {loading && <p className="text-centered">Searching…</p>}
             {error && !loading && <p className="error-message">{error}</p>}
             {!loading && !error && posts.length === 0 && (
-              <p className="text-centered">No results for &quot;{terms}&quot;.</p>
+              <div className="text-centered">
+                <p>
+                  {unknownUsername
+                    ? `No user named @${unknownUsername}.`
+                    : activeFilters > 0
+                      ? 'No posts match these filters.'
+                      : `No results${forTerms}.`}
+                </p>
+                {activeFilters > 0 && (
+                  <button type="button" className="button secondary" onClick={clearFilters}>
+                    Clear filters
+                  </button>
+                )}
+              </div>
             )}
             {!loading && !error && posts.length > 0 && (
               <>
-                <p className="search-result-count">
-                  {hasMore
-                    ? `Showing ${posts.length} results for "${terms}"`
-                    : `${posts.length} result${posts.length === 1 ? '' : 's'} for "${terms}"`}
-                </p>
+                <div className="search-result-header">
+                  <p className="search-result-count">
+                    {`${hasMore ? 'Showing ' : ''}${resultCount}${forTerms}`}
+                  </p>
+                  <select
+                    aria-label="Sort by"
+                    value={getSort(filters)}
+                    onChange={(e) => updateFilters({ sort: e.target.value as SearchSort })}
+                  >
+                    {terms && <option value="relevance">Most relevant</option>}
+                    <option value="newest">Newest</option>
+                    <option value="favorites">Most favorites</option>
+                  </select>
+                </div>
                 <PostList
                   posts={posts}
                   currentUserId={user ? (user as any).id : undefined}
@@ -227,8 +374,8 @@ export default function SearchPage() {
           </>
         )}
 
-        {!terms && !loading && (
-          <p className="text-centered">Enter a search query above to find posts.</p>
+        {!isSearching && !loading && (
+          <p className="text-centered">Enter a search query above or add a filter to find posts.</p>
         )}
       </section>
     </>

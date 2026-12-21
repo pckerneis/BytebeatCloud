@@ -162,6 +162,22 @@
     width: 100%;
   }
 
+  .search-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .search-filter input,
+  .search-filter select,
+  .search-filter-chip,
+  .search-links .button {
+    min-height: 44px;
+  }
+
+  .search-links .button {
+    display: inline-flex;
+    align-items: center;
+  }
+
   .post-list {
     gap: 18px;
     margin: 10px 0 0 0;

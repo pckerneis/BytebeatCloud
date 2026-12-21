@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { ReactNode, useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { enrichWithTags } from '../utils/tags';
@@ -11,6 +12,7 @@ import { useTabState } from '../hooks/useTabState';
 import { useSwipeGesture } from '../hooks/useSwipeGesture';
 import { ActivityHeatmap } from './ActivityHeatmap';
 import { PlaylistCard } from './PlaylistCard';
+import { searchLink } from '../model/searchFilters';
 import { SnippetCodeEditor } from './ExpressionEditor';
 import type { SnippetRow } from '../model/snippet';
 import { getUserSnippets, createSnippet, deleteSnippet } from '../services/snippetsClient';
@@ -888,6 +890,19 @@ export function UserProfileContent({
           {/* Only show content when optimistic tab matches actual tab */}
           {optimisticTab === activeTab && activeTab === 'posts' && (
             <>
+              {username && postsQuery.posts.length > 0 && (
+                <div className="search-links">
+                  <Link {...searchLink({ by: username })} className="button small search-link">
+                    Search in these posts
+                  </Link>
+                  <Link
+                    {...searchLink({ forkOf: `@${username}` })}
+                    className="button small search-link"
+                  >
+                    Forks of these posts
+                  </Link>
+                </div>
+              )}
               <TabContent
                 loading={postsQuery.loading}
                 error={postsQuery.error}
