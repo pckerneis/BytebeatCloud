@@ -5,7 +5,10 @@
 -- the local mailbox (http://127.0.0.1:54324): alice@example.com, bob@example.com,
 -- carol@example.com, dave@example.com, erin@example.com.
 
-BEGIN;
+-- Everything is in one DO block because the Supabase CLI parses all the statements of this file
+-- before running any, so separate statements could not use the temporary tables.
+DO $seed$
+BEGIN
 
 -- Users. The id of user N ends with N.
 CREATE TEMP TABLE seed_users (n int, username text, bio text) ON COMMIT DROP;
@@ -138,8 +141,8 @@ FROM (VALUES
 JOIN public.posts p ON p.id = ('00000000-0000-4000-9000-' || lpad(f.n::text, 12, '0'))::uuid;
 
 -- Finished weeks get their winner (most favorites), one week per call.
-SELECT public.finalize_current_week();
-SELECT public.finalize_current_week();
+PERFORM public.finalize_current_week();
+PERFORM public.finalize_current_week();
 
 INSERT INTO public.comments (id, post_id, author_id, content, created_at, deleted_at, reply_to_comment_id) VALUES
   ('00000000-0000-4000-a000-000000000001', '00000000-0000-4000-9000-000000000001', '00000000-0000-4000-8000-000000000002', 'Still the best one.', now() - interval '10 days', NULL, NULL),
@@ -160,4 +163,5 @@ INSERT INTO public.snippets (name, profile_id, description, snippet, is_public) 
   ('kick', '00000000-0000-4000-8000-000000000002', 'Pitch-swept sine', 'kick = p => sin(60 * sqrt(p % 24000 / 1000))', true),
   ('scratch', '00000000-0000-4000-8000-000000000001', '', 't >> 4 & 15', false);
 
-COMMIT;
+END
+$seed$;
