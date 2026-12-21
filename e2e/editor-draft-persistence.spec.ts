@@ -6,7 +6,11 @@ import {
   supabaseAdmin,
 } from './utils/supabaseAdmin';
 import { signInAndInjectSession } from './utils/auth';
-import { clearAndTypeInExpressionEditor, setTitle, getTitleValue } from './utils/editor-helpers';
+import {
+  clearAndTypeInExpressionEditor,
+  setTitle,
+  expectTitleEquals,
+} from './utils/editor-helpers';
 
 const TEST_USER_EMAIL = 'e2e+draft-persist@example.com';
 const TEST_USER_PASSWORD = 'password123';
@@ -68,7 +72,7 @@ test.describe('Draft persistence across page reloads', () => {
     await expect(page.getByText('Loading…')).toHaveCount(0, { timeout: 10000 });
 
     // Verify all fields are restored
-    await expect(await getTitleValue(page)).toBe('Reload Test');
+    await expectTitleEquals(page, 'Reload Test');
     await expect(descField).toHaveValue('Testing persistence');
     await expect(page.locator('.cm-content')).toContainText('t >> 4');
     await expect(page.getByRole('button', { name: 'int8' })).toBeVisible();
@@ -87,7 +91,7 @@ test.describe('Draft persistence across page reloads', () => {
     await expect(page.getByText('Loading…')).toHaveCount(0, { timeout: 10000 });
 
     // Verify changes are restored
-    await expect(await getTitleValue(page)).toBe('Edited and Reloaded');
+    await expectTitleEquals(page, 'Edited and Reloaded');
     await expect(page.locator('.cm-content')).toContainText('t * 10');
   });
 
@@ -104,7 +108,7 @@ test.describe('Draft persistence across page reloads', () => {
     await expect(page.getByText('Loading…')).toHaveCount(0, { timeout: 10000 });
 
     // Verify changes are restored
-    await expect(await getTitleValue(page)).toBe('Forked and Reloaded');
+    await expectTitleEquals(page, 'Forked and Reloaded');
     await expect(page.locator('.cm-content')).toContainText('t * 15');
   });
 
@@ -121,7 +125,7 @@ test.describe('Draft persistence across page reloads', () => {
     await expect(page.getByText('Loading…')).toHaveCount(0, { timeout: 10000 });
 
     // Verify fields are restored
-    await expect(await getTitleValue(page)).toBe('Focus Reload Test');
+    await expectTitleEquals(page, 'Focus Reload Test');
     await expect(page.locator('.cm-content')).toContainText('t & 127');
   });
 });
@@ -144,7 +148,7 @@ test.describe('Draft persistence across navigation', () => {
     await expect(page.getByText('Loading…')).toHaveCount(0, { timeout: 10000 });
 
     // Verify draft is restored
-    await expect(await getTitleValue(page)).toBe('Navigation Test');
+    await expectTitleEquals(page, 'Navigation Test');
     await expect(page.locator('.cm-content')).toContainText('t * 20');
   });
 
@@ -165,7 +169,7 @@ test.describe('Draft persistence across navigation', () => {
     await expect(page.getByText('Loading…')).toHaveCount(0, { timeout: 10000 });
 
     // Verify changes are restored
-    await expect(await getTitleValue(page)).toBe('Edit Nav Test');
+    await expectTitleEquals(page, 'Edit Nav Test');
     await expect(page.locator('.cm-content')).toContainText('t * 25');
   });
 
@@ -192,7 +196,7 @@ test.describe('Draft persistence across navigation', () => {
     await expect(page.getByText('Loading…')).toHaveCount(0, { timeout: 10000 });
 
     // Verify draft is still there
-    await expect(await getTitleValue(page)).toBe('Multi Switch Test');
+    await expectTitleEquals(page, 'Multi Switch Test');
     await expect(page.locator('.cm-content')).toContainText('t * 30');
   });
 });
@@ -215,7 +219,7 @@ test.describe('Draft clearing behavior', () => {
     await expect(page.getByText('Loading…')).toHaveCount(0, { timeout: 10000 });
 
     // Draft should be cleared
-    await expect(await getTitleValue(page)).toBe('');
+    await expectTitleEquals(page, '');
     await expect(page.locator('.cm-content')).not.toContainText('t * 40');
   });
 
@@ -236,7 +240,7 @@ test.describe('Draft clearing behavior', () => {
     await expect(page.getByText('Loading…')).toHaveCount(0, { timeout: 10000 });
 
     // Draft should be cleared (should show original post data)
-    await expect(await getTitleValue(page)).toBe('Test Post');
+    await expectTitleEquals(page, 'Test Post');
     await expect(page.locator('.cm-content')).toContainText('t >> 4');
   });
 
@@ -266,7 +270,7 @@ test.describe('Draft clearing behavior', () => {
     await expect(page.getByText('Loading…')).toHaveCount(0, { timeout: 10000 });
 
     // Should load from database, not localStorage
-    await expect(await getTitleValue(page)).toBe('Draft Save Test');
+    await expectTitleEquals(page, 'Draft Save Test');
     await expect(page.locator('.cm-content')).toContainText('t * 50');
   });
 });
@@ -330,7 +334,7 @@ test.describe('Draft behavior with browser back/forward', () => {
     await expect(page.getByText('Loading…')).toHaveCount(0, { timeout: 10000 });
 
     // Verify draft is restored
-    await expect(await getTitleValue(page)).toBe('Back Button Test');
+    await expectTitleEquals(page, 'Back Button Test');
     await expect(page.locator('.cm-content')).toContainText('t * 60');
   });
 
@@ -354,7 +358,7 @@ test.describe('Draft behavior with browser back/forward', () => {
     await expect(page.getByText('Loading…')).toHaveCount(0, { timeout: 10000 });
 
     // Verify draft is restored
-    await expect(await getTitleValue(page)).toBe('Forward Button Test');
+    await expectTitleEquals(page, 'Forward Button Test');
     await expect(page.locator('.cm-content')).toContainText('t * 65');
   });
 });

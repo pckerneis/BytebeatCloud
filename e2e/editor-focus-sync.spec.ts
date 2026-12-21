@@ -6,7 +6,11 @@ import {
   supabaseAdmin,
 } from './utils/supabaseAdmin';
 import { signInAndInjectSession } from './utils/auth';
-import { clearAndTypeInExpressionEditor, setTitle, getTitleValue } from './utils/editor-helpers';
+import {
+  clearAndTypeInExpressionEditor,
+  setTitle,
+  expectTitleEquals,
+} from './utils/editor-helpers';
 
 const TEST_USER_EMAIL = 'e2e+focus-sync@example.com';
 const TEST_USER_PASSWORD = 'password123';
@@ -75,7 +79,7 @@ test.describe('Focus mode ↔ Normal mode state synchronization', () => {
     await expect(page.getByText('Loading…')).toHaveCount(0, { timeout: 10000 });
 
     // Verify changes appear in focus mode
-    await expect(await getTitleValue(page)).toBe('Mode Sync Test');
+    await expectTitleEquals(page, 'Mode Sync Test');
     await expect(page.locator('.cm-content')).toContainText('t & 255');
     // Description is in PublishPanel, need to open it
     await page.getByRole('button', { name: 'Publish' }).click();
@@ -104,7 +108,7 @@ test.describe('Focus mode ↔ Normal mode state synchronization', () => {
     await expect(page.getByText('Loading…')).toHaveCount(0, { timeout: 10000 });
 
     // Verify changes appear in normal mode
-    await expect(await getTitleValue(page)).toBe('Focus Changes');
+    await expectTitleEquals(page, 'Focus Changes');
     await expect(page.locator('.cm-content')).toContainText('t ^ 128');
     const normalDescField = page.getByPlaceholder('Add an optional description');
     await expect(normalDescField).toHaveValue('From focus mode');
@@ -124,7 +128,7 @@ test.describe('Focus mode ↔ Normal mode state synchronization', () => {
     await expect(page.getByText('Loading…')).toHaveCount(0, { timeout: 10000 });
 
     // Verify changes appear in focus mode
-    await expect(await getTitleValue(page)).toBe('Edited Title');
+    await expectTitleEquals(page, 'Edited Title');
     await expect(page.locator('.cm-content')).toContainText('t * 7');
   });
 
@@ -143,7 +147,7 @@ test.describe('Focus mode ↔ Normal mode state synchronization', () => {
     await expect(page.getByText('Loading…')).toHaveCount(0, { timeout: 10000 });
 
     // Verify changes appear in normal mode
-    await expect(await getTitleValue(page)).toBe('Focus Edit');
+    await expectTitleEquals(page, 'Focus Edit');
     await expect(page.locator('.cm-content')).toContainText('t * 9');
   });
 
@@ -161,7 +165,7 @@ test.describe('Focus mode ↔ Normal mode state synchronization', () => {
     await expect(page.getByText('Loading…')).toHaveCount(0, { timeout: 10000 });
 
     // Verify changes appear in focus mode
-    await expect(await getTitleValue(page)).toBe('Forked Title');
+    await expectTitleEquals(page, 'Forked Title');
     await expect(page.locator('.cm-content')).toContainText('t * 11');
   });
 
@@ -180,7 +184,7 @@ test.describe('Focus mode ↔ Normal mode state synchronization', () => {
     await expect(page.getByText('Loading…')).toHaveCount(0, { timeout: 10000 });
 
     // Verify changes appear in normal mode
-    await expect(await getTitleValue(page)).toBe('Focus Fork');
+    await expectTitleEquals(page, 'Focus Fork');
     await expect(page.locator('.cm-content')).toContainText('t * 13');
   });
 
@@ -276,7 +280,7 @@ test.describe('Focus mode ↔ Normal mode state synchronization', () => {
 
     // Verify final state
     await expect(page.locator('.cm-content')).toContainText('t * 300');
-    await expect(await getTitleValue(page)).toBe('Rapid Switch Test');
+    await expectTitleEquals(page, 'Rapid Switch Test');
   });
 });
 

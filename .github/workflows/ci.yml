@@ -4,6 +4,8 @@ on:
   push:
     branches: [ dev ]
   pull_request:
+    # Documentation changes cannot break the checks below
+    paths-ignore: [ '**/*.md' ]
 
 permissions:
   contents: read
@@ -53,7 +55,7 @@ jobs:
         run: npm run test:unit -- --run
 
   e2e:
-    name: E2E Tests (${{ matrix.group }})
+    name: E2E Tests (${{ matrix.shard }}/4)
     needs: [lint, unit]
     if: github.event_name == 'pull_request'
     # Pinned: Playwright 1.57 cannot install browsers on ubuntu-latest (26.04)
@@ -61,21 +63,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - group: auth
-            spec: e2e/auth-nav.spec.ts e2e/blocking.spec.ts
-          - group: create_edit
-            spec: e2e/create.spec.ts e2e/edit.spec.ts e2e/fork.spec.ts e2e/license.spec.ts e2e/edit-focus.spec.ts e2e/fork-focus.spec.ts
-          - group: editor_state
-            spec: e2e/editor-state-isolation.spec.ts e2e/editor-focus-sync.spec.ts e2e/editor-draft-persistence.spec.ts
-          - group: notifications and comments
-            spec: e2e/notifications.spec.ts e2e/notification-triggers.spec.ts e2e/mentions.spec.ts e2e/comments.spec.ts e2e/comment-rate-limiting.spec.ts e2e/comment-replies.spec.ts
-          - group: weekly
-            spec: e2e/weekly-challenges.spec.ts e2e/weekly-hall-of-fame.spec.ts e2e/home-weekly.spec.ts e2e/reporting.spec.ts
-          - group: playlists and snippets
-            spec: e2e/playlists.spec.ts e2e/play-queue.spec.ts e2e/analytics.spec.ts e2e/snippets.spec.ts
-          - group: core
-            spec: e2e/explore.spec.ts e2e/favorites.spec.ts e2e/infinite-scroll.spec.ts e2e/post-detail.spec.ts e2e/profile.spec.ts e2e/smoke.spec.ts e2e/tags.spec.ts e2e/back-to-top.spec.ts e2e/tab-swipe.spec.ts e2e/search.spec.ts
+        shard: [1, 2, 3, 4]
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -87,14 +75,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
       - name: Install Playwright Browsers
-        run: npx playwright install --with-deps
+        run: npx playwright install --with-deps --only-shell chromium
       - name: Start Supabase (local)
         env:
-          COMPOSE_PROJECT_NAME: supabase-${{ github.run_id }}-${{ matrix.group }}
+          COMPOSE_PROJECT_NAME: supabase-${{ github.run_id }}-${{ matrix.shard }}
         # Only start the services that the tests use, to pull fewer images
         run: |
           npx supabase start -x studio,postgres-meta,logflare,vector,imgproxy,edge-runtime,storage-api,mailpit
       - name: Run E2E tests
         env:
           CI: true
-        run: npm run test:e2e -- ${{ matrix.spec }} --workers=1
+        run: npm run test:e2e -- --shard=${{ matrix.shard }}/4 --workers=1
