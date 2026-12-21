@@ -4,7 +4,7 @@ name: Deploy migrations
 
 on:
   push:
-    branches: [ main ]
+    branches: [main]
     paths:
       - 'supabase/migrations/**'
   workflow_dispatch:

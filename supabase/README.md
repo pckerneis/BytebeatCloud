@@ -35,3 +35,19 @@ The `Deploy migrations` workflow runs when migrations reach `main`. One-time set
 
 5. Once the list is right, add a repository variable `AUTO_APPLY_MIGRATIONS` with the value `true`. Until then, merges
    only list the pending migrations.
+
+## Online test database
+
+The `Reset test database` workflow erases the `BytebeatCloud DEV` project and rebuilds it with the migrations and demo
+data of a branch. It runs on pull requests that change this directory and when they reach `main`. There is one test
+database, so the last run wins; to pick a branch, run the workflow by hand from the Actions tab. One-time setup:
+
+1. Resume the DEV project in the Supabase dashboard. Free projects pause after about a week without activity.
+2. Add a repository secret `SUPABASE_TEST_DB_URL`: the **Session pooler** connection string of the DEV project, with the
+   database password percent-encoded. The workflow refuses any other project.
+3. In Vercel, set `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` to the values of the DEV project, for
+   the **Preview** environment only.
+4. In the DEV project, under Authentication > URL Configuration, allow the Vercel preview URLs as redirect URLs.
+
+The demo users have no real mailbox, so they cannot sign in online. Sign in with your own address: Supabase only sends
+emails to members of its team, two per hour. Each reset also deletes the account created that way.
