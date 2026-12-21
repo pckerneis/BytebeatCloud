@@ -184,6 +184,16 @@ async function ensureContextAndNodeBase() {
   return { ctx: audioContext!, node: workletNode! };
 }
 
+// iOS mutes Web Audio in silent mode unless the page declares itself as a media player.
+// This also pauses other apps' music, so only call it when playback starts, not on warm-up.
+// The Audio Session API is only in Safari (16.4+) and missing from TypeScript's DOM types.
+function declareMediaPlayback() {
+  const { audioSession } = navigator as Navigator & { audioSession?: { type: string } };
+  if (audioSession) {
+    audioSession.type = 'playback';
+  }
+}
+
 // Public warm-up function: can be called on first user gesture to hide
 // the cost of creating the AudioContext and loading the worklet.
 export async function warmUpBytebeatEngine(): Promise<void> {
@@ -380,7 +390,9 @@ export function useBytebeatPlayer(options?: { enableVisualizer?: boolean }): Byt
             sampleRate: sr,
             mode,
           });
-          if (ctx.state === 'suspended') {
+          declareMediaPlayback();
+          // Not only 'suspended': iOS uses 'interrupted' after a call or another app's audio.
+          if (ctx.state !== 'running') {
             await ctx.resume();
           }
           setGlobalIsPlaying(true);
