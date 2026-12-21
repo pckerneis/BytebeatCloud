@@ -1,15 +1,17 @@
 import { expect } from '@playwright/test';
 import { Page } from '@playwright/test';
 
+// The URL tells which editor to expect. Counting elements instead would race with rendering:
+// CodeMirror loads lazily, and the previous page stays visible for a moment after a navigation.
+function isFocusMode(page: Page): boolean {
+  return new URL(page.url()).pathname.endsWith('/focus');
+}
+
 // Helper to clear and type in CodeMirror editor
 export async function clearAndTypeInExpressionEditor(page: Page, text: string) {
-  // In focus mode, the editor is directly .cm-content
-  // In normal mode, it's .expression-input .cm-content
-  const focusModeEditor = page.locator('.cm-content');
-  const normalModeEditor = page.locator('.expression-input .cm-content');
-
-  // Try focus mode first (simpler selector), fallback to normal mode
-  const editor = (await focusModeEditor.count()) > 0 ? focusModeEditor : normalModeEditor;
+  const editor = isFocusMode(page)
+    ? page.locator('.root', { has: page.locator('.focus-header') }).locator('.cm-content')
+    : page.locator('.expression-input .cm-content');
 
   await editor.click();
   // Select all and delete
@@ -20,13 +22,9 @@ export async function clearAndTypeInExpressionEditor(page: Page, text: string) {
 
 // Helper to set title on both normal and focus pages
 export async function setTitle(page: Page, title: string) {
-  // Check if we're on a focus page
-  const focusTitleDisplay = page.locator('.focus-title-display');
-  const isFocusMode = (await focusTitleDisplay.count()) > 0;
-
-  if (isFocusMode) {
+  if (isFocusMode(page)) {
     // Focus mode: click to edit pattern
-    await focusTitleDisplay.click();
+    await page.locator('.focus-title-display').click();
     const titleInput = page.locator('.focus-title-input');
     await titleInput.clear();
     await titleInput.fill(title);
@@ -39,27 +37,13 @@ export async function setTitle(page: Page, title: string) {
   }
 }
 
-// Helper to get title value on both normal and focus pages
-export async function getTitleValue(page: Page): Promise<string> {
-  // Check if we're on a focus page
-  const focusTitleDisplay = page.locator('.focus-title-display');
-  const isFocusMode = (await focusTitleDisplay.count()) > 0;
-
-  if (isFocusMode) {
-    // Focus mode: get text from display
-    return (await focusTitleDisplay.textContent()) || '';
-  } else {
-    // Normal mode: get value from input field
-    const titleField = page.getByPlaceholder('Name your bytebeat expression');
-    return await titleField.inputValue();
-  }
-}
-
+// Helper to check title on both normal and focus pages. Retries, because drafts load after render.
 export async function expectTitleEquals(page: Page, expected: string, timeout = 10000) {
-  await expect
-    .poll(async () => getTitleValue(page), {
+  if (isFocusMode(page)) {
+    await expect(page.locator('.focus-title-display')).toHaveText(expected, { timeout });
+  } else {
+    await expect(page.getByPlaceholder('Name your bytebeat expression')).toHaveValue(expected, {
       timeout,
-      message: `Title did not become "${expected}"`,
-    })
-    .toBe(expected);
+    });
+  }
 }
