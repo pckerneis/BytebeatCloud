@@ -258,7 +258,10 @@ test.describe('Comment Replies', () => {
     await textarea.fill(`@${OTHER_USERNAME} Reply to first`);
     await page.getByRole('button', { name: 'Post comment' }).click();
 
-    await expect(page.getByText('Reply to first')).toBeVisible({ timeout: 5000 });
+    // Not getByText: it also matches the textarea while the comment is being posted
+    await expect(page.locator('.comment-item').filter({ hasText: 'Reply to first' })).toBeVisible({
+      timeout: 5000,
+    });
 
     // Reply to second comment
     const secondCommentItem = page.locator('.comment-item').filter({ hasText: 'Second comment' });
@@ -268,7 +271,9 @@ test.describe('Comment Replies', () => {
     await textarea.fill(`@${OTHER_USERNAME} Reply to second`);
     await page.getByRole('button', { name: 'Post comment' }).click();
 
-    await expect(page.getByText('Reply to second')).toBeVisible({ timeout: 5000 });
+    await expect(page.locator('.comment-item').filter({ hasText: 'Reply to second' })).toBeVisible({
+      timeout: 5000,
+    });
 
     // Verify both replies have correct reply_to_comment_id
     const { data: replies } = await supabaseAdmin
