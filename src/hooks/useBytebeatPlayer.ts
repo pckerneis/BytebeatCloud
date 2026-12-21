@@ -41,6 +41,10 @@ const isPlayingListeners = new Set<(value: boolean) => void>();
 // the audio context state from the global playing flag.
 let toggleInProgress = false;
 
+// Whether the app itself wants sound. The system can pause and resume the audio context
+// on its own (lock screen buttons, phone call), which must be reflected in the UI.
+let playbackRequested = false;
+
 function setGlobalIsPlaying(value: boolean) {
   globalIsPlaying = value;
   isPlayingListeners.forEach((listener) => listener(value));
@@ -127,6 +131,11 @@ async function ensureContextAndNodeBase() {
       audioContextPromise = null;
     });
     audioContext = await audioContextPromise;
+    audioContext.onstatechange = () => {
+      if (playbackRequested) {
+        setGlobalIsPlaying(audioContext?.state === 'running');
+      }
+    };
   }
 
   if (!workletNode && audioContext) {
@@ -395,9 +404,11 @@ export function useBytebeatPlayer(options?: { enableVisualizer?: boolean }): Byt
           if (ctx.state !== 'running') {
             await ctx.resume();
           }
+          playbackRequested = true;
           setGlobalIsPlaying(true);
           return true;
         } else {
+          playbackRequested = false;
           if (ctx.state === 'running') {
             await ctx.suspend();
           }
@@ -454,6 +465,8 @@ export function useBytebeatPlayer(options?: { enableVisualizer?: boolean }): Byt
     try {
       const ctx = audioContext;
       const node = workletNode;
+      const pausedBySystem = playbackRequested && ctx?.state !== 'running';
+      playbackRequested = false;
 
       if (node) {
         try {
@@ -469,6 +482,10 @@ export function useBytebeatPlayer(options?: { enableVisualizer?: boolean }): Byt
         } catch {
           // Ignore suspend errors; we'll fall back to disconnecting the node.
         }
+      } else if (ctx && pausedBySystem) {
+        // Suspend it ourselves too, otherwise the lock screen could still resume it.
+        // Not awaited: during an interruption, iOS may only settle this once it ends.
+        void ctx.suspend().catch(() => {});
       }
 
       if (ctx && node && workletConnected) {

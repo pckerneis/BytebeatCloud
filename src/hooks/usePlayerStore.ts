@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { PostRow } from '../components/PostList';
 import { recordPlayEvent } from '../services/playEventsClient';
+import { updateMediaMetadata } from '../utils/media-session';
 
 interface PlayerStoreState {
   playlist: PostRow[];
@@ -20,6 +21,8 @@ let autoSkipEnabled = false;
 // Play tracking state
 let currentPlayStartTime: number | null = null;
 let currentPlayingPostId: string | null = null;
+// Post whose tracking was stopped because the system paused it (e.g. from the lock screen)
+let pausedPlayingPostId: string | null = null;
 let currentUserId: string | null = null;
 
 const listeners = new Set<(state: PlayerStoreSnapshot) => void>();
@@ -36,6 +39,7 @@ function getSnapshot(): PlayerStoreSnapshot {
 
 function emit() {
   const snapshot = getSnapshot();
+  updateMediaMetadata(snapshot.currentPost);
   listeners.forEach((listener) => listener(snapshot));
 }
 
@@ -168,6 +172,7 @@ function startPlayTrackingInternal(postId: string) {
   if (currentPlayingPostId && currentPlayingPostId !== postId) {
     stopPlayTrackingInternal();
   }
+  pausedPlayingPostId = null;
   currentPlayingPostId = postId;
   currentPlayStartTime = Date.now();
 }
@@ -184,6 +189,23 @@ function stopPlayTrackingInternal() {
   }
   currentPlayingPostId = null;
   currentPlayStartTime = null;
+  pausedPlayingPostId = null;
+}
+
+// Playback started from the app is tracked with start/stopPlayTracking. This handles what is left:
+// pauses and resumes that come from the system, so that paused time is not counted as listening.
+function syncPlayTrackingInternal(isPlaying: boolean) {
+  if (!isPlaying && currentPlayingPostId) {
+    const postId = currentPlayingPostId;
+    stopPlayTrackingInternal();
+    pausedPlayingPostId = postId;
+  } else if (
+    isPlaying &&
+    pausedPlayingPostId &&
+    pausedPlayingPostId === getSnapshot().currentPost?.id
+  ) {
+    startPlayTrackingInternal(pausedPlayingPostId);
+  }
 }
 
 export function usePlayerStore() {
@@ -232,6 +254,7 @@ export function usePlayerStore() {
     setCurrentUserId: (userId: string | null) => setCurrentUserIdInternal(userId),
     startPlayTracking: (postId: string) => startPlayTrackingInternal(postId),
     stopPlayTracking: () => stopPlayTrackingInternal(),
+    syncPlayTracking: (isPlaying: boolean) => syncPlayTrackingInternal(isPlaying),
     // Auto-skip controls
     autoSkipEnabled: autoSkipEnabled,
     setAutoSkip: (enabled: boolean) => {
