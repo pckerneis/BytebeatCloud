@@ -104,6 +104,17 @@ Then, run the frontend.
 npm run dev
 ```
 
+The local database comes with demo users, posts, comments and challenges. To sign in, enter `alice@example.com` on the
+login page and open the magic link from the local mailbox at http://127.0.0.1:54324.
+
+To rebuild the database with the latest migrations and fresh demo data (E2E tests leave it without demo data):
+
+```bash
+npm run supabase:reset
+```
+
+See [supabase/README.md](supabase/README.md) for how migrations are checked and deployed.
+
 ## Test locally
 
 ### Unit tests

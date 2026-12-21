@@ -54,6 +54,52 @@ jobs:
       - name: Run unit tests
         run: npm run test:unit -- --run
 
+  migrations:
+    name: Migrations
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          # HEAD is the merge commit of the pull request, HEAD^1 is the base branch
+          fetch-depth: 2
+      - name: Detect database changes
+        id: changes
+        run: git diff --quiet HEAD^1 -- supabase || echo "found=true" >> "$GITHUB_OUTPUT"
+      - name: Check that existing migrations are unchanged
+        if: steps.changes.outputs.found
+        run: |
+          changed=$(git diff --name-only --no-renames --diff-filter=DM HEAD^1 -- supabase/migrations)
+          if [ -n "$changed" ]; then
+            echo "::error::Production already ran these migrations and will not run them again. Add a new migration instead:" $changed
+            exit 1
+          fi
+      - name: Reserve the Supabase ports
+        if: steps.changes.outputs.found
+        # Otherwise an outgoing connection can take one of them before Supabase starts
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
+      - name: Setup Node
+        if: steps.changes.outputs.found
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        if: steps.changes.outputs.found
+        run: npm ci
+      - name: Start a seeded database from the base branch
+        if: steps.changes.outputs.found
+        run: |
+          git worktree add "$RUNNER_TEMP/base" HEAD^1
+          npx supabase db start --workdir "$RUNNER_TEMP/base"
+      - name: Apply the new migrations on top of existing data
+        if: steps.changes.outputs.found
+        run: npx supabase migration up --local
+      - name: Rebuild and seed the database from scratch
+        if: steps.changes.outputs.found
+        run: npx supabase db reset --local
+
   e2e:
     name: E2E Tests (${{ matrix.shard }}/4)
     needs: [lint, unit]
@@ -65,6 +111,9 @@ jobs:
       matrix:
         shard: [1, 2, 3, 4]
     steps:
+      - name: Reserve the Supabase ports
+        # Otherwise an outgoing connection can take one of them before Supabase starts
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - name: Checkout
         uses: actions/checkout@v4
       - name: Setup Node
@@ -80,7 +129,9 @@ jobs:
         env:
           COMPOSE_PROJECT_NAME: supabase-${{ github.run_id }}-${{ matrix.shard }}
         # Only start the services that the tests use, to pull fewer images
+        # The tests expect an empty database, so the demo data is not loaded
         run: |
+          rm supabase/seed.sql
           npx supabase start -x studio,postgres-meta,logflare,vector,imgproxy,edge-runtime,storage-api,mailpit
       - name: Run E2E tests
         env:

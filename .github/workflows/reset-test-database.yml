@@ -1,0 +1,57 @@
+name: Reset test database
+
+# Erases the online test database (Supabase project "BytebeatCloud DEV"), then rebuilds it
+# from the migrations and demo data of the branch. Setup: supabase/README.md
+
+on:
+  pull_request:
+    paths:
+      - 'supabase/**'
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: reset-test-database
+  cancel-in-progress: false
+
+jobs:
+  reset:
+    name: Test database
+    runs-on: ubuntu-latest
+    env:
+      DB_URL: ${{ secrets.SUPABASE_TEST_DB_URL }}
+      # Reference of the DEV project. Any other database is refused, production included.
+      TEST_PROJECT_REF: jqemaewuaoxgbviyjfkg
+    steps:
+      - name: Check configuration
+        id: config
+        run: |
+          if [ -z "$DB_URL" ]; then
+            echo "::warning::SUPABASE_TEST_DB_URL is not set, the test database was not reset. See supabase/README.md"
+          elif [[ "$DB_URL" != *"//postgres.$TEST_PROJECT_REF:"* ]]; then
+            echo "::error::SUPABASE_TEST_DB_URL is not the session pooler address of the DEV project"
+            exit 1
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Checkout
+        if: steps.config.outputs.ready
+        uses: actions/checkout@v4
+      - name: Setup Node
+        if: steps.config.outputs.ready
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - name: Install dependencies
+        if: steps.config.outputs.ready
+        run: npm ci
+      - name: Rebuild and seed the database
+        if: steps.config.outputs.ready
+        run: npx supabase db reset --db-url "$DB_URL" --yes

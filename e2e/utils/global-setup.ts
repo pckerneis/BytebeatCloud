@@ -20,8 +20,8 @@ export default async function globalSetup() {
     throw new Error('Supabase must be running before starting e2e tests.');
   }
 
-  // On CI, `supabase start` has just created the database
+  // Tests expect an empty database. On CI, `supabase start` has just created it without seed.
   if (!process.env.CI) {
-    execSync('supabase db reset', { stdio: 'inherit' });
+    execSync('supabase db reset --no-seed', { stdio: 'inherit' });
   }
 }

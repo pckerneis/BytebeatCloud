@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit",
     "format": "prettier \"**/*.{js,jsx,ts,tsx,json,md,css,scss}\" --write",
     "supabase:start": "supabase start",
+    "supabase:reset": "supabase db reset",
     "test:unit": "vitest",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui"
