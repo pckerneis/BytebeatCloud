@@ -4,7 +4,11 @@ import { ModeOption } from '../model/expression';
 interface BytebeatPlayer {
   isPlaying: boolean;
   lastError: string | null;
-  toggle: (expression: string, mode: ModeOption, sampleRate: number) => Promise<void>;
+  // Error raised while starting the audio engine, shared by all hook instances.
+  startError: string | null;
+  dismissStartError: () => void;
+  // Resolves to true only when this call started playback.
+  toggle: (expression: string, mode: ModeOption, sampleRate: number) => Promise<boolean>;
   stop: () => Promise<void>;
   level: number;
   waveform: Float32Array | null;
@@ -17,6 +21,7 @@ interface BytebeatPlayer {
 
 // Module-level singletons so the audio engine is shared across the whole app.
 let audioContext: AudioContext | null = null;
+let audioContextPromise: Promise<AudioContext> | null = null;
 let workletNode: AudioWorkletNode | null = null;
 let workletConnected = false;
 let globalGainNode: GainNode | null = null;
@@ -39,6 +44,14 @@ let toggleInProgress = false;
 function setGlobalIsPlaying(value: boolean) {
   globalIsPlaying = value;
   isPlayingListeners.forEach((listener) => listener(value));
+}
+
+let globalStartError: string | null = null;
+const startErrorListeners = new Set<(value: string | null) => void>();
+
+function setGlobalStartError(value: string | null) {
+  globalStartError = value;
+  startErrorListeners.forEach((listener) => listener(value));
 }
 
 // Global RMS level for visualizers.
@@ -89,17 +102,31 @@ function setGlobalWaveform(value: Float32Array | null) {
   waveformListeners.forEach((listener) => listener(value));
 }
 
-async function ensureContextAndNodeBase() {
-  if (typeof window === 'undefined') return null;
-
-  if (!audioContext) {
-    const ctx = new AudioContext();
+async function createAudioContext(): Promise<AudioContext> {
+  const ctx = new AudioContext();
+  try {
     const basePath = process.env.NEXT_PUBLIC_BASE_PATH
       ? `/${process.env.NEXT_PUBLIC_BASE_PATH}`
       : '';
     const version = process.env.NEXT_PUBLIC_APP_VERSION ?? new Date().getTime().toString();
     await ctx.audioWorklet.addModule(`${basePath}/bytebeat-worklet.js?v=${version}`);
-    audioContext = ctx;
+    return ctx;
+  } catch (e) {
+    // Browsers limit the number of open contexts, so don't leave one behind per failed attempt.
+    void ctx.close().catch(() => {});
+    throw e;
+  }
+}
+
+async function ensureContextAndNodeBase() {
+  if (typeof window === 'undefined') return null;
+
+  if (!audioContext) {
+    // Share the pending creation: the warm-up and the first click on Play usually overlap.
+    audioContextPromise ??= createAudioContext().finally(() => {
+      audioContextPromise = null;
+    });
+    audioContext = await audioContextPromise;
   }
 
   if (!workletNode && audioContext) {
@@ -167,6 +194,7 @@ export function useBytebeatPlayer(options?: { enableVisualizer?: boolean }): Byt
   const enableVisualizer = options?.enableVisualizer ?? true;
   const [isPlaying, setIsPlaying] = useState(globalIsPlaying);
   const [lastError, setLastError] = useState<string | null>(null);
+  const [startError, setStartError] = useState(globalStartError);
   const [level, setLevel] = useState(globalLevel);
   const [waveform, setWaveform] = useState<Float32Array | null>(globalWaveform);
   const [masterGain, setMasterGainState] = useState(globalMasterGain);
@@ -195,6 +223,16 @@ export function useBytebeatPlayer(options?: { enableVisualizer?: boolean }): Byt
     isPlayingListeners.add(listener);
     return () => {
       isPlayingListeners.delete(listener);
+    };
+  }, []);
+
+  useEffect(() => {
+    const listener = (value: string | null) => {
+      setStartError(value);
+    };
+    startErrorListeners.add(listener);
+    return () => {
+      startErrorListeners.delete(listener);
     };
   }, []);
 
@@ -266,15 +304,16 @@ export function useBytebeatPlayer(options?: { enableVisualizer?: boolean }): Byt
   const toggle = useCallback(
     async (expression: string, mode: ModeOption, sampleRate: number) => {
       if (toggleInProgress) {
-        return;
+        return false;
       }
 
       toggleInProgress = true;
-
-      const res = await ensureContextAndNode();
-      if (!res) return;
+      setGlobalStartError(null);
 
       try {
+        const res = await ensureContextAndNode();
+        if (!res) return false;
+
         const { node } = res;
         const ctx = (node.context as AudioContext) ?? audioContext!;
 
@@ -329,7 +368,7 @@ export function useBytebeatPlayer(options?: { enableVisualizer?: boolean }): Byt
             void new Function('t', String(expression));
           } catch (e) {
             setLastError(String((e as Error).message || e));
-            return;
+            return false;
           }
 
           setLastError(null);
@@ -345,6 +384,7 @@ export function useBytebeatPlayer(options?: { enableVisualizer?: boolean }): Byt
             await ctx.resume();
           }
           setGlobalIsPlaying(true);
+          return true;
         } else {
           if (ctx.state === 'running') {
             await ctx.suspend();
@@ -352,7 +392,16 @@ export function useBytebeatPlayer(options?: { enableVisualizer?: boolean }): Byt
 
           node.port.postMessage({ type: 'reset' });
           setGlobalIsPlaying(false);
+          return false;
         }
+      } catch (e) {
+        console.warn('Error toggling playback:', e);
+        setGlobalStartError(
+          window.isSecureContext
+            ? 'Audio could not start. Check your connection and try again.'
+            : 'Audio could not start: this page must be opened over HTTPS.',
+        );
+        return false;
       } finally {
         toggleInProgress = false;
       }
@@ -442,6 +491,10 @@ export function useBytebeatPlayer(options?: { enableVisualizer?: boolean }): Byt
     () => ({
       isPlaying,
       lastError,
+      startError,
+      dismissStartError: () => {
+        setGlobalStartError(null);
+      },
       toggle,
       stop,
       level,
@@ -456,6 +509,17 @@ export function useBytebeatPlayer(options?: { enableVisualizer?: boolean }): Byt
         setGlobalFadeGain(value);
       },
     }),
-    [isPlaying, lastError, toggle, stop, level, waveform, updateExpression, masterGain, fadeGain],
+    [
+      isPlaying,
+      lastError,
+      startError,
+      toggle,
+      stop,
+      level,
+      waveform,
+      updateExpression,
+      masterGain,
+      fadeGain,
+    ],
   );
 }
