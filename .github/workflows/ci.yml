@@ -68,6 +68,10 @@ jobs:
             echo "::error::Production already ran these migrations and will not run them again. Add a new migration instead:" $changed
             exit 1
           fi
+      - name: Reserve the Supabase ports
+        if: steps.changes.outputs.found
+        # Otherwise an outgoing connection can take one of them before Supabase starts
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - name: Setup Node
         if: steps.changes.outputs.found
         uses: actions/setup-node@v4
@@ -114,6 +118,9 @@ jobs:
           - group: core
             spec: e2e/explore.spec.ts e2e/favorites.spec.ts e2e/infinite-scroll.spec.ts e2e/post-detail.spec.ts e2e/profile.spec.ts e2e/smoke.spec.ts e2e/tags.spec.ts e2e/back-to-top.spec.ts e2e/tab-swipe.spec.ts e2e/search.spec.ts
     steps:
+      - name: Reserve the Supabase ports
+        # Otherwise an outgoing connection can take one of them before Supabase starts
+        run: sudo sysctl -w net.ipv4.ip_local_reserved_ports=54320-54329
       - name: Checkout
         uses: actions/checkout@v4
       - name: Setup Node
