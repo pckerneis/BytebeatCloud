@@ -36,6 +36,30 @@ The `Deploy migrations` workflow runs when migrations reach `main`. One-time set
 5. Once the list is right, add a repository variable `AUTO_APPLY_MIGRATIONS` with the value `true`. Until then, merges
    only list the pending migrations.
 
+## Weekly challenge themes
+
+Every Saturday at 20:05 UTC, `start_new_weekly_challenge()` takes a theme from `theme_ideas` and removes it from the
+table: the theme scheduled for that day if there is one, otherwise a random theme among those without a date. If there
+is neither, no challenge starts.
+
+This repository is public, so upcoming themes must not appear in it. Manage them in the production SQL editor:
+
+```sql
+-- Add themes to the random draw
+insert into public.theme_ideas (idea) values ('Theme A'), ('Theme B')
+on conflict (idea) do nothing;
+
+-- Force the theme of a week, new or already in the table. The date is the Saturday when the challenge starts.
+insert into public.theme_ideas (idea, scheduled_for) values ('Theme C', '2030-01-05')
+on conflict (idea) do update set scheduled_for = excluded.scheduled_for;
+
+-- Put a scheduled theme back in the random draw
+update public.theme_ideas set scheduled_for = null where idea = 'Theme C';
+
+-- See what is coming: scheduled themes first, then the random draw
+select idea, scheduled_for from public.theme_ideas order by scheduled_for nulls last, idea;
+```
+
 ## Online test database
 
 The `Reset test database` workflow erases the `BytebeatCloud DEV` project and rebuilds it with the migrations and demo
