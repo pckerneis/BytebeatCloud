@@ -3,7 +3,8 @@
 -- Loaded after the migrations by `supabase start` (first start) and `supabase db reset`.
 -- To sign in, request a magic link for one of the addresses below, then open it from
 -- the local mailbox (http://127.0.0.1:54324): alice@example.com, bob@example.com,
--- carol@example.com, dave@example.com, erin@example.com.
+-- carol@example.com, dave@example.com, erin@example.com, zoe@example.com,
+-- the_longest_username_you_can_get@example.com.
 
 -- Everything is in one DO block because the Supabase CLI parses all the statements of this file
 -- before running any, so separate statements could not use the temporary tables.
@@ -17,7 +18,9 @@ INSERT INTO seed_users VALUES
   (2, 'bob',   'Floatbeat, mostly kicks.'),
   (3, 'carol', 'I fork things.'),
   (4, 'dave',  NULL),
-  (5, 'erin',  'New here!');
+  (5, 'erin',  'New here!'),
+  (6, 'zoe',   'Long pieces, long playlists.'),
+  (7, 'the_longest_username_you_can_get', NULL);
 
 -- GoTrue cannot read users whose token columns are NULL, hence the empty strings.
 INSERT INTO auth.users (
@@ -109,6 +112,64 @@ SELECT
   'uint8', 8000, now() - interval '45 days' - i * interval '6 hours', false, NULL, 'cc-by'
 FROM generate_series(1, 60) AS i;
 
+-- Extreme cases for layouts: long code, long titles, many tags, characters of several bytes.
+INSERT INTO seed_posts
+SELECT
+  v.n, v.author, v.title, v.description, v.expression, v.mode, v.sample_rate,
+  now() - (v.n - 199) * interval '7 hours', v.is_draft, v.fork_of, v.license
+FROM (VALUES
+  (200, 6, 'Night bus, full arrangement', 'Four sections, one minute each. #ambient #floatbeat #generative', $code$// Night bus
+// Four chords, a bass, a lead and some rain
+bpm = 84,
+beat = t / 48000 * bpm / 60,
+note = n => 440 * 2 ** ((n - 69) / 12),
+saw = f => (t * f / 48000 % 1) * 2 - 1,
+tri = f => abs(saw(f)) * 2 - 1,
+
+// Chords
+chords = [
+  [57, 60, 64, 67],
+  [53, 57, 60, 64],
+  [48, 55, 60, 64],
+  [55, 59, 62, 65],
+],
+chord = chords[floor(beat / 4) % 4],
+pad = chord.reduce((sum, n, i) => sum + sin(2 * PI * note(n) * t / 48000 + sin(beat / 7 + i)), 0) / 4,
+
+// Bass, on the first and third beats
+bassEnv = exp(-(beat % 2) * 2),
+bass = tri(note(chord[0] - 24)) * bassEnv,
+
+// Lead, which comes in after 16 beats
+pattern = [0, 2, 1, 3, 2, 1, 3, 0],
+leadEnv = exp(-(beat * 2 % 1) * 5),
+lead = beat < 16 ? 0 : sin(2 * PI * note(chord[pattern[floor(beat * 2) % 8]] + 12) * t / 48000) * leadEnv,
+
+// Rain
+rain = (random() - .5) * (.3 + .2 * sin(beat / 5)),
+
+pad * .3 + bass * .35 + lead * .2 + rain * .1$code$, 'float', 48000, false, NULL, 'cc-by'),
+  (201, 6, 'Four hundred notes', 'One very long table. #melody #longcode',
+    '[' || (SELECT string_agg((ARRAY[1, 1.125, 1.25, 1.5, 1.6875, 2, 2.25, 2.5])[1 + (i * i / 3 + i / 5) % 8]::text, ', ' ORDER BY i) FROM generate_series(1, 400) AS i)
+    || '][(t >> 10) % 400] * t & 127', 'uint8', 8000, false, NULL, 'cc-by'),
+  (202, 7, 'A title that uses every one of the sixty-four characters allowed', 'The longest title and the longest username. #title', 't * (t >> 9 & 5)', 'uint8', 8000, false, NULL, 'cc-by-sa'),
+  (203, 7, '', 'No title', 't * (t >> 7 & 9)', 'uint8', 8000, false, NULL, 'cc-by'),
+  (204, 2, 'Tagged by everything', '#ambient #bass #chiptune #drone #glitch #melody #noise #percussion #techno #a-tag-of-30-characters-exactly', '(t >> 6 | t | t >> (t >> 16)) * 10 + (t >> 11 & 7)', 'uint8', 8000, false, NULL, 'cc-by'),
+  (205, 3, 'No spaces at all', '#golf #chiptune #melody', '((t*("36364689"[t>>13&7]&15)/12&128)+(((((t>>12)^(t>>12)-2)%11*t)/4|t>>13)&127))/2+((t*("36364689"[t>>12&7]&15)/6&64)+((t>>9^(t>>9)-1^1)%13*t&31))/3+((t*(t>>11&3|1)&t>>7)&31)/4', 'uint8', 11025, false, NULL, 'cc-by'),
+  (206, 5, '夜の雨 🌧️ été', 'Characters of several bytes. #日本 #rain', '/* 🌧️ La pluie, été comme hiver */ (random() * 40 & 31) + (t * (t >> 12 & 3) & 63)', 'uint8', 8000, false, NULL, 'cc-by'),
+  (207, 5, 'Saw', 'As short as it gets #golf', 't', 'uint8', 8000, false, NULL, 'cc0'),
+  (208, 2, 'Please do not fork', '#techno #kick #bass', 'k = sin(50 * sqrt(t % 22050 / 900)) * (1 - t % 22050 / 22050), h = (random() - .5) * (t % 11025 < 900) * .4, b = ((t * 55 / 44100 % 1) - .5) * (t % 22050 > 9000) * .5, k * .6 + h + b', 'float', 44100, false, NULL, 'all-rights-reserved'),
+  (209, 1, 'Phrase book', 'Strings, templates and a regular expression #syntax #melody', $code$notes = "0 3 7 10 12 10 7 3".split(/\s+/).map(Number),
+name = `step ${t >> 12 & 7}`, // Not heard, only here for its colors
+step = parseInt(name.replace("step ", ""), 10),
+ok = typeof step === "number" && !isNaN(step),
+ok ? t * 2 ** (notes[step] / 12) & 63 : 0$code$, 'uint8', 8000, false, NULL, 'cc-by'),
+  (210, 4, 'Four hundred notes, faster', 'Fork with the same long table #melody #longcode',
+    '[' || (SELECT string_agg((ARRAY[1, 1.125, 1.25, 1.5, 1.6875, 2, 2.25, 2.5])[1 + (i * i / 3 + i / 5) % 8]::text, ', ' ORDER BY i) FROM generate_series(1, 400) AS i)
+    || '][(t >> 9) % 400] * t & 127', 'uint8', 8000, false, 201, 'cc-by'),
+  (211, 1, 'Draft in a playlist', 'Only its author sees it #drone', '(t & 127) + (t * 1.02 & 127)', 'uint8', 8000, true, NULL, 'cc-by')
+) AS v (n, author, title, description, expression, mode, sample_rate, is_draft, fork_of, license);
+
 INSERT INTO public.posts (
   id, profile_id, title, description, expression, mode, sample_rate, is_draft,
   created_at, updated_at, published_at, is_fork, fork_of_post_id, license
@@ -144,7 +205,8 @@ SELECT
   ('00000000-0000-4000-8000-00000000000' || u)::uuid, p.id, p.created_at + interval '10 minutes'
 FROM (VALUES
   (2, 1), (3, 1), (4, 1), (5, 1), (3, 2), (1, 3), (1, 4), (3, 4), (5, 4), (1, 5), (1, 9),
-  (2, 10), (3, 10), (3, 11), (1, 12), (3, 13), (5, 13)
+  (2, 10), (3, 10), (3, 11), (1, 12), (3, 13), (5, 13),
+  (1, 200), (2, 200), (3, 200), (4, 200), (5, 200), (7, 200), (1, 204), (6, 205), (2, 206), (1, 207)
 ) AS f (u, n)
 JOIN public.posts p ON p.id = ('00000000-0000-4000-9000-' || lpad(f.n::text, 12, '0'))::uuid;
 
@@ -173,14 +235,49 @@ INSERT INTO public.comments (id, post_id, author_id, content, created_at, delete
   ('00000000-0000-4000-a000-000000000003', '00000000-0000-4000-9000-000000000001', '00000000-0000-4000-8000-000000000004', 'Deleted comment', now() - interval '8 days', now() - interval '7 days', NULL),
   ('00000000-0000-4000-a000-000000000004', '00000000-0000-4000-9000-000000000004', '00000000-0000-4000-8000-000000000003', 'Nice punch.', now() - interval '1 day', NULL, NULL);
 
-INSERT INTO public.playlists (id, owner_id, title, description, visibility) VALUES
-  ('00000000-0000-4000-b000-000000000001', '00000000-0000-4000-8000-000000000001', 'Classics', 'Where it all started', 'public'),
-  ('00000000-0000-4000-b000-000000000002', '00000000-0000-4000-8000-000000000001', 'To listen later', NULL, 'private');
+-- The id of playlist N ends with N. Vercel previews show the first one on the homepage.
+CREATE TEMP TABLE seed_playlists (
+  n int, owner int, title text, description text, visibility text, posts int[]
+) ON COMMIT DROP;
 
-INSERT INTO public.playlist_entries (playlist_id, post_id, position) VALUES
-  ('00000000-0000-4000-b000-000000000001', '00000000-0000-4000-9000-000000000001', 0),
-  ('00000000-0000-4000-b000-000000000001', '00000000-0000-4000-9000-000000000002', 1),
-  ('00000000-0000-4000-b000-000000000002', '00000000-0000-4000-9000-000000000004', 0);
+INSERT INTO seed_playlists VALUES
+  (1, 1, 'Classics', 'Where it all started', 'public', ARRAY[1, 2, 5, 207, 204, 206, 202, 205, 209, 200]),
+  (2, 1, 'To listen later', NULL, 'private', ARRAY[4, 208]),
+  (3, 6, 'Everything I heard this year', 'More than eighty posts, to scroll for a while.', 'public',
+    ARRAY[200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210, 1, 2, 3, 4, 5, 6, 7, 9, 10, 11, 12, 13, 14]
+    || (SELECT array_agg(100 + i ORDER BY i) FROM generate_series(1, 60) AS i)),
+  (4, 7, 'A playlist title as long as the form allows, sixty-four in total',
+    E'A description that fills all the room it is given, over several lines.\n\nFirst the slow ones, then the loud ones, then the ones that I cannot explain but keep coming back to.\n\nSuggestions are welcome in the comments of any of these posts, thanks!',
+    'public', ARRAY[202, 203, 12, 13, 204]),
+  (5, 2, 'Long code', 'Hundreds of notes and comments', 'public', ARRAY[201, 200, 210, 208, 205]),
+  (6, 5, 'Nothing here yet', 'An empty playlist', 'public', ARRAY[]::int[]),
+  (7, 5, 'One and only', NULL, 'public', ARRAY[207]),
+  (8, 3, 'By link only', 'Not listed on Explore', 'unlisted', ARRAY[5, 6, 1]),
+  (9, 1, 'Work in progress', 'Its author also sees a draft', 'public', ARRAY[2, 211, 209]),
+  (10, 4, '🌙 夜 / nuit', NULL, 'public', ARRAY[206, 200, 12, 3]),
+  (11, 3, 'Visuals', 'With a textmode visualizer', 'public', ARRAY[9, 7]);
+
+-- Enough playlists for a second page on Explore.
+INSERT INTO seed_playlists
+SELECT
+  100 + i, 1 + i % 6, 'Mixtape ' || i, CASE WHEN i % 3 = 0 THEN 'Sketches, volume ' || i END, 'public',
+  (SELECT array_agg(101 + (i * 7 + k * 11) % 60 ORDER BY k) FROM generate_series(1, 1 + i % 9) AS k)
+FROM generate_series(1, 25) AS i;
+
+INSERT INTO public.playlists (id, owner_id, title, description, visibility, created_at, updated_at)
+SELECT
+  ('00000000-0000-4000-b000-' || lpad(n::text, 12, '0'))::uuid,
+  ('00000000-0000-4000-8000-00000000000' || owner)::uuid,
+  title, description, visibility::public.playlist_visibility,
+  now() - n * interval '3 hours', now() - n * interval '3 hours'
+FROM seed_playlists;
+
+INSERT INTO public.playlist_entries (playlist_id, post_id, position)
+SELECT
+  ('00000000-0000-4000-b000-' || lpad(p.n::text, 12, '0'))::uuid,
+  ('00000000-0000-4000-9000-' || lpad(e.post::text, 12, '0'))::uuid,
+  e.position - 1
+FROM seed_playlists p, unnest(p.posts) WITH ORDINALITY AS e (post, position);
 
 INSERT INTO public.snippets (name, profile_id, description, snippet, is_public) VALUES
   ('kick', '00000000-0000-4000-8000-000000000002', 'Pitch-swept sine', 'kick = p => sin(60 * sqrt(p % 24000 / 1000))', true),
