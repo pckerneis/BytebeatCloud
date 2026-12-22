@@ -92,7 +92,9 @@ test.describe('Post detail page - viewing', () => {
     await expect(page.getByRole('link', { name: 'Test Post Title' })).toBeVisible();
 
     // Verify author is displayed
-    await expect(page.getByRole('link', { name: '@e2e_postdetail_user' })).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: '@e2e_postdetail_user', exact: true }),
+    ).toBeVisible();
 
     // Verify description with tags is displayed
     const description = page.locator('.post-description-detail');

@@ -33,6 +33,14 @@
   color: var(--text-color);
 }
 
+.autocomplete-item-detail {
+  overflow: hidden;
+  color: var(--secondary-text-color);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .autocomplete-item:hover,
 .autocomplete-item.selected {
   background: var(--tab-active-bg-color);
