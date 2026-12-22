@@ -1,0 +1,41 @@
+.changelog-index {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin: 16px 0 8px;
+  font-size: smaller;
+}
+
+.changelog-version {
+  padding-top: 8px;
+  border-top: 1px solid var(--border-color);
+  margin-top: 24px;
+  scroll-margin-top: 16px;
+}
+
+.changelog-version h2 a {
+  color: inherit;
+}
+
+.changelog-version h3 {
+  font-size: 1rem;
+  margin: 16px 0 4px;
+}
+
+.changelog-version ul {
+  padding-left: 20px;
+  margin: 4px 0;
+}
+
+.changelog-version li {
+  margin: 4px 0;
+}
+
+.changelog-version img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 8px 0 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+}
