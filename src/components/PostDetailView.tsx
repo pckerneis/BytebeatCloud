@@ -26,6 +26,8 @@ import { formatRelativeTime } from '../utils/time';
 import { PlaylistCard } from './PlaylistCard';
 import { useSwipeGesture } from '../hooks/useSwipeGesture';
 import { BackButton } from './BackButton';
+import { searchLink } from '../model/searchFilters';
+import { countForks } from '../services/searchClient';
 
 interface Comment {
   id: string;
@@ -99,6 +101,19 @@ export function PostDetailView({
   useRef<HTMLDivElement | null>(null);
   const [playlists, setPlaylists] = useState<Playlist[]>([]);
   const [byteCount, setByteCount] = useState<number>(0);
+  const [forksCount, setForksCount] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    setForksCount(0);
+    void countForks(postId).then((count) => {
+      if (!cancelled) setForksCount(count);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [postId]);
 
   const tabs = ['comments', 'playlists', 'lineage'] as const;
 
@@ -902,6 +917,19 @@ export function PostDetailView({
                 >
                   {hasReported ? 'Reported' : 'Report'}
                 </button>
+              )}
+            </div>
+
+            <div className="search-links">
+              {forksCount > 0 && (
+                <Link {...searchLink({ forkOf: postId })} className="button small search-link">
+                  {forksCount === 1 ? 'See its fork' : `See its ${forksCount} forks`}
+                </Link>
+              )}
+              {posts[0].author_username && (
+                <Link href={`/u/${posts[0].author_username}`} className="button small search-link">
+                  More from @{posts[0].author_username}
+                </Link>
               )}
             </div>
 
