@@ -1,11 +1,14 @@
 import { useRouter } from 'next/router';
 import { useEffect, useState, useMemo } from 'react';
 import { supabase } from '../../lib/supabaseClient';
-import { PostList, type PostRow } from '../../components/PostList';
+import { PlaylistPlayer } from '../../components/PlaylistPlayer';
+import type { PostRow } from '../../components/PostList';
+import { ShareButton } from '../../components/ShareButton';
 import Head from 'next/head';
 import Link from 'next/link';
 import { BackButton } from '../../components/BackButton';
 import { useSupabaseAuth } from '../../hooks/useSupabaseAuth';
+import { getPlaylistPosts } from '../../services/playlistsClient';
 import { formatAuthorUsername } from '../../utils/post-format';
 
 interface PlaylistRow {
@@ -77,54 +80,17 @@ export default function PlaylistDetailPage() {
       };
       setPlaylist(playlistRow);
 
-      // Load entry positions
-      const { data: entries, error: entErr } = await supabase
-        .from('playlist_entries')
-        .select('post_id, position')
-        .eq('playlist_id', playlistId)
-        .order('position', { ascending: true });
+      const playlistPosts = await getPlaylistPosts(playlistId);
 
       if (cancelled) return;
 
-      if (entErr) {
-        setError('Failed to load playlist entries.');
-        setLoading(false);
-        return;
-      }
-
-      const postIds: string[] = (entries ?? []).map((e: any) => e.post_id);
-      if (postIds.length === 0) {
-        setPosts([]);
-        setLoading(false);
-        return;
-      }
-
-      // Load posts metadata
-      const { data: postRows, error: postErr } = await supabase
-        .from('posts_with_meta')
-        .select()
-        .in('id', postIds);
-
-      if (cancelled) return;
-
-      if (postErr || !postRows) {
+      if (!playlistPosts) {
         setError('Failed to load posts for this playlist.');
         setLoading(false);
         return;
       }
 
-      // Map to order by entry position
-      const byId = new Map<string, PostRow>();
-      for (const r of postRows as PostRow[]) {
-        byId.set(r.id, r);
-      }
-      const ordered: PostRow[] = [];
-      for (const e of entries as Array<{ post_id: string; position: number }>) {
-        const p = byId.get(e.post_id);
-        if (p) ordered.push(p);
-      }
-
-      setPosts(ordered);
+      setPosts(playlistPosts);
       setLoading(false);
     };
 
@@ -143,7 +109,7 @@ export default function PlaylistDetailPage() {
       <Head>
         <title>{pageTitle}</title>
       </Head>
-      <section>
+      <section className="playlist-page">
         <BackButton />
         <div className="profile-title-row">
           <h2>{playlist?.title ?? 'Playlist'}</h2>
@@ -164,30 +130,35 @@ export default function PlaylistDetailPage() {
         {!loading && !error && playlist && (
           <>
             <div className="playlist-header">
-              <span className="secondary-text">
-                A playlist by{' '}
-                <Link href={`/u/${playlist.owner_username}`}>
-                  @{formatAuthorUsername(playlist.owner_username)}
-                </Link>
-              </span>
-              <div className="chips">
-                <span className="chip" style={{ fontSize: 12 }}>
-                  {playlist.visibility}
+              <div className="playlist-byline secondary-text">
+                <span>
+                  A playlist by{' '}
+                  <Link href={`/u/${playlist.owner_username}`}>
+                    @{formatAuthorUsername(playlist.owner_username)}
+                  </Link>{' '}
+                  · {posts.length} {posts.length === 1 ? 'post' : 'posts'}
                 </span>
+                <div className="chips">
+                  <span className="chip">{playlist.visibility}</span>
+                </div>
               </div>
               {playlist.description && (
-                <p className="secondary-text white-space-pre-wrap" style={{ marginTop: 8 }}>
-                  {playlist.description}
-                </p>
+                <p className="white-space-pre-wrap">{playlist.description}</p>
               )}
             </div>
-            <div style={{ marginTop: 16 }}>
-              {posts.length === 0 ? (
-                <p className="secondary-text">No entries yet.</p>
-              ) : (
-                <PostList posts={posts} currentUserId={currentUserId ?? undefined} />
-              )}
+            <div className="playlist-actions">
+              {/* Nobody else could open the link of a private playlist */}
+              {playlist.visibility !== 'private' && <ShareButton title={playlist.title} />}
             </div>
+            {posts.length === 0 ? (
+              <p className="secondary-text">No entries yet.</p>
+            ) : (
+              <PlaylistPlayer
+                key={playlist.id}
+                posts={posts}
+                currentUserId={currentUserId ?? undefined}
+              />
+            )}
           </>
         )}
       </section>

@@ -4,6 +4,40 @@
   gap: 6px;
 }
 
+.playlist-header p {
+  margin: 0;
+}
+
+.playlist-byline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.playlist-actions {
+  margin: 14px 0;
+}
+
+/* The code of the post being played stays in view along a long list, where there is room for both */
+@media (min-width: 769px) and (min-height: 700px) {
+  .playlist-page .playlist-player-selected {
+    position: sticky;
+    /* Cancels the padding of main, where the list would show */
+    top: -10px;
+    z-index: 1;
+  }
+
+  /* Keeps rows reached with the keyboard from hiding under it */
+  .playlist-page .playlist-player-list button {
+    scroll-margin-top: 260px;
+  }
+
+  .playlist-page .playlist-player-selected:not(.playing) {
+    background: var(--bg-color);
+  }
+}
+
 .playlists-section ul {
   display: flex;
   flex-direction: column;

@@ -1,0 +1,147 @@
+/* Player of a playlist, on its page and on the home page */
+
+.playlist-player-selected {
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+}
+
+.playlist-player-selected.playing {
+  border-color: var(--accent-color);
+}
+
+.playlist-player-selected.playing,
+.playlist-player-list li.playing {
+  background: var(--post-expression-playing-background-color);
+}
+
+/* Fixed height: the list must not move when another post is selected */
+.playlist-player-code {
+  height: 170px;
+}
+
+.playlist-player-code .code {
+  padding: 16px 18px;
+  line-height: 1.5;
+}
+
+.playlist-player-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 12px 18px;
+}
+
+.playlist-player-play-button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 52px;
+  height: 52px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent-color);
+  color: var(--button-primary-text-color);
+  cursor: pointer;
+}
+
+.playlist-player-play-button svg {
+  width: 20px;
+}
+
+.playlist-player-names {
+  display: flex;
+  flex: 1 1 180px;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.playlist-player-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.playlist-player-names .playlist-player-title {
+  font-size: 1.25em;
+}
+
+.playlist-player-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.playlist-player-links .favorite-button,
+.playlist-player-links .comments-button {
+  padding: 3px 10px;
+  font-size: inherit;
+}
+
+.playlist-player-links a:not(.comments-button) {
+  padding: 4px;
+}
+
+.playlist-player-list {
+  margin: 8px 0 0;
+  padding: 0;
+  font-size: 0.85em;
+  list-style: none;
+}
+
+.playlist-player-list li {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.playlist-player-list button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 40px;
+  padding: 4px 10px;
+  border: none;
+  background: transparent;
+  color: var(--text-color);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.playlist-player-list button:hover .playlist-player-title {
+  text-decoration: underline;
+}
+
+.playlist-player-list svg {
+  flex-shrink: 0;
+  width: 12px;
+  color: var(--accent-color);
+}
+
+.playlist-player-list .playlist-player-title {
+  min-width: 0;
+}
+
+.playlist-player-author {
+  flex: 1 0 auto;
+}
+
+.playlist-player-author,
+.playlist-player-length {
+  font-size: 0.9em;
+}
+
+.playlist-player-length {
+  flex-shrink: 0;
+}
+
+/* Not enough room for it, and the selected post shows it */
+@media (max-width: 768px) {
+  .playlist-player-length {
+    display: none;
+  }
+}
