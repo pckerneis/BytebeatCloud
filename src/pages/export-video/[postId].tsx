@@ -131,6 +131,8 @@ export default function ExportVideoPage() {
     const frameId = requestAnimationFrame(() => {
       updatePreview();
     });
+    // Draw again with the right font if it was still loading
+    if (document.fonts.status === 'loading') void document.fonts.ready.then(updatePreview);
     return () => cancelAnimationFrame(frameId);
   }, [updatePreview, themeId]);
 
