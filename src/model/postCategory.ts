@@ -1,4 +1,4 @@
-export type PostCategory = 'track' | 'cover' | 'experiment' | 'shitpost';
+export type PostCategory = 'track' | 'cover' | 'experiment' | 'meme';
 
 /** Same values as the posts_category_check constraint of the posts table */
 export const POST_CATEGORIES: { value: PostCategory; label: string; description: string }[] = [
@@ -9,7 +9,7 @@ export const POST_CATEGORIES: { value: PostCategory; label: string; description:
     label: 'Experiment',
     description: 'A sketch, a formula, a technical test',
   },
-  { value: 'shitpost', label: 'Shitpost', description: 'A joke or a passing thought' },
+  { value: 'meme', label: 'Meme / random', description: 'A joke or a passing thought' },
 ];
 
 /** What the feeds can be filtered by. "none" stands for the posts without a category. */

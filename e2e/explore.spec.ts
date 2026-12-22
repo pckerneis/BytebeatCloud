@@ -286,7 +286,7 @@ test.describe('Explore page - categories', () => {
     const { error } = await supabaseAdmin.from('posts').insert(
       [
         { title: 'Finished piece', category: 'track' },
-        { title: 'Silly idea', category: 'shitpost' },
+        { title: 'Silly idea', category: 'meme' },
         { title: 'Unsorted', category: null },
       ].map((post) => ({
         ...post,
@@ -311,11 +311,11 @@ test.describe('Explore page - categories', () => {
       await expect(posts).toHaveCount(1);
       await expect(posts).toContainText('Finished piece');
 
-      await filter.getByRole('button', { name: 'Shitpost' }).click();
+      await filter.getByRole('button', { name: 'Meme / random' }).click();
       await expect(posts).toHaveCount(2);
-      await expect(page).toHaveURL(/category=track(,|%2C)shitpost/);
+      await expect(page).toHaveURL(/category=track(,|%2C)meme/);
 
-      await filter.getByRole('button', { name: 'Shitpost' }).click();
+      await filter.getByRole('button', { name: 'Meme / random' }).click();
       await filter.getByRole('button', { name: 'Track' }).click();
       await filter.getByRole('button', { name: 'No category' }).click();
       await expect(posts).toHaveCount(1);
@@ -331,7 +331,7 @@ test.describe('Explore page - categories', () => {
     const posts = page.locator('.post-item');
     await expect(posts).toHaveCount(3, { timeout: 10000 });
 
-    await posts.getByRole('link', { name: 'Shitpost', exact: true }).click();
+    await posts.getByRole('link', { name: 'Meme / random', exact: true }).click();
     await expect(posts).toHaveCount(1);
     await expect(posts).toContainText('Silly idea');
     await expect(page.locator('.tab-button.active')).toHaveText('Recent');
