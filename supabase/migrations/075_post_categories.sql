@@ -13,7 +13,7 @@ BEGIN;
 ALTER TABLE public.posts
   ADD COLUMN category text,
   ADD CONSTRAINT posts_category_check
-    CHECK (category IN ('track', 'cover', 'experiment', 'shitpost'));
+    CHECK (category IN ('track', 'cover', 'experiment', 'meme'));
 
 -- The feeds now read the category of every published post: without it in the index,
 -- they would read the posts table itself (see migration 072).

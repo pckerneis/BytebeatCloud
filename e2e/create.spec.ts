@@ -253,11 +253,11 @@ test.describe('Create page - authenticated', () => {
     await group.getByRole('radio', { name: 'None' }).check();
     await expect(group.getByRole('radio', { name: 'Track' })).not.toBeChecked();
 
-    await group.getByRole('radio', { name: 'Shitpost' }).check();
+    await group.getByRole('radio', { name: 'Meme / random' }).check();
     await page.getByRole('button', { name: 'Publish' }).click();
 
     await page.waitForURL(/\/post\/[a-f0-9-]+/);
-    await expect(page.getByRole('link', { name: 'Shitpost', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Meme / random', exact: true })).toBeVisible();
   });
 
   test('title field accepts input', async ({ page }) => {
