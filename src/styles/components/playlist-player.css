@@ -130,10 +130,11 @@
 }
 
 .playlist-player-author {
-  flex: 1 0 auto;
-}
-
-.playlist-player-author {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: 0.9em;
 }
 
