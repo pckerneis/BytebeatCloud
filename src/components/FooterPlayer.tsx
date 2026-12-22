@@ -28,6 +28,7 @@ export default function FooterPlayer() {
     setCurrentPostById,
     startPlayTracking,
     stopPlayTracking,
+    syncPlayTracking,
     // Auto-skip controls
     autoSkipEnabled,
     setAutoSkip,
@@ -182,6 +183,12 @@ export default function FooterPlayer() {
       }
     };
   }, [isPlaying, currentPost?.id, waveform, theme]);
+
+  useEffect(() => {
+    syncPlayTracking(isPlaying);
+    // syncPlayTracking is a new function on each render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isPlaying]);
 
   // Cleanup helper
   const clearTimers = () => {
