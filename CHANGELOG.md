@@ -26,6 +26,7 @@ Entries up to November 2026 were reconstructed from the Git history and the merg
 ### Changed
 
 - Create, Edit and Fork pages reorganised: the weekly challenge fits on one line with a "Take part" button, editor tools sit in bars above and below the code, and the license is picked from a list that explains it (#92).
+- The site and its code editor use the Inconsolata font everywhere. It was only shown to visitors who had it installed (#113).
 - Feeds load faster (#82).
 - The Analytics page loads faster (#109).
 
