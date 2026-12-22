@@ -4,10 +4,16 @@ Bug reports and ideas are a great way to help, and you don't need to write any c
 
 ## Before opening an issue
 
-- [Search the existing issues](https://github.com/pckerneis/BytebeatCloud/issues?q=is%3Aissue), including closed ones. If yours is already there, add a comment with your own details instead of opening a new one.
+- [Search the existing issues](https://github.com/pckerneis/BytebeatCloud/issues?q=is%3Aissue), including closed ones. If yours is already there, [vote for it](#voting-for-an-issue) instead of opening a new one, and comment if you have details to add.
 - Keep to one bug or one idea per issue.
 
 Then [open a new issue](https://github.com/pckerneis/BytebeatCloud/issues/new/choose) and pick a template. If neither fits, open a blank issue.
+
+## Voting for an issue
+
+To show that you are interested in an existing issue, add a 👍 reaction to its first message. Votes help to see what matters most to users. You can [sort the open issues by votes](https://github.com/pckerneis/BytebeatCloud/issues?q=is%3Aissue%20is%3Aopen%20sort%3Areactions-%2B1-desc).
+
+Please avoid "+1" comments, and comment only when you have something to add.
 
 ## Reporting a bug
 
