@@ -7,6 +7,8 @@ interface TextmodePlayerProps {
   isActive: boolean;
   onTogglePlay: () => void | Promise<void>;
   height?: number;
+  /** Takes the height that the page gives to the player as the maximum, instead of `height` */
+  fillHeight?: boolean;
   onError?: (message: string) => void;
   hideOverlay?: boolean;
 }
@@ -22,6 +24,7 @@ export function TextmodePlayer({
   isActive,
   onTogglePlay,
   height,
+  fillHeight,
   onError,
   hideOverlay,
 }: Readonly<TextmodePlayerProps>) {
@@ -29,17 +32,21 @@ export function TextmodePlayer({
   const containerRef = useRef<HTMLDivElement>(null);
   const [iframeLoaded, setIframeLoaded] = useState(false);
   const [containerWidth, setContainerWidth] = useState(0);
+  const [containerHeight, setContainerHeight] = useState(0);
   const aspectRatio = getTextmodeAspectRatio(program);
 
   useLayoutEffect(() => {
     const el = containerRef.current;
     if (!el) return;
 
-    setContainerWidth(el.getBoundingClientRect().width);
+    const rect = el.getBoundingClientRect();
+    setContainerWidth(rect.width);
+    setContainerHeight(rect.height);
 
     const observer = new ResizeObserver((entries) => {
-      const width = entries[0]?.contentRect.width;
+      const { width, height } = entries[0].contentRect;
       if (width) setContainerWidth(width);
+      if (height) setContainerHeight(height);
     });
     observer.observe(el);
     return () => observer.disconnect();
@@ -84,7 +91,7 @@ export function TextmodePlayer({
     void onTogglePlay();
   };
 
-  const maxHeight = height ?? TEXTMODE_DEFAULT_MAX_HEIGHT;
+  const maxHeight = fillHeight ? containerHeight : height ?? TEXTMODE_DEFAULT_MAX_HEIGHT;
   let frameWidth = containerWidth;
   let frameHeight = containerWidth / aspectRatio;
   if (frameHeight > maxHeight) {

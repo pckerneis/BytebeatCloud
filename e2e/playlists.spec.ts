@@ -312,6 +312,27 @@ test.describe('Playlists - view and play', () => {
     await expect(selected).not.toContainText('t*7');
   });
 
+  test('should keep the post being played in view along the list on a phone', async ({ page }) => {
+    for (let position = 3; position <= 15; position++) {
+      const postId = await createTestPost({
+        userId,
+        username: TEST_USERNAME,
+        title: `Long List Post ${position}`,
+        expression: `t*${position}`,
+      });
+      await addPostToPlaylist(playlistId, postId, position);
+    }
+
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto(`/playlists/${playlistId}`);
+    await playlistRow(page, 'Long List Post 15').getByRole('button').click();
+
+    const selected = page.locator('.playlist-player-selected');
+    await expect(selected).toContainText('Long List Post 15');
+    await expect(selected).toBeInViewport({ ratio: 0.95 });
+    await expect(playlistRow(page, 'Long List Post 15')).toBeInViewport();
+  });
+
   test('should show the size of the code in bytes and three tags at most', async ({ page }) => {
     await supabaseAdmin.from('posts').update({ expression: 't*5//é' }).eq('id', postId1);
     const names = ['pl-d', 'pl-b', 'pl-a', 'pl-c'];
