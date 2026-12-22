@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { POST_CATEGORIES, type PostCategory } from '../model/postCategory';
 
 interface CategoryFieldProps {
@@ -5,32 +6,29 @@ interface CategoryFieldProps {
   onChange: (category: PostCategory | null) => void;
 }
 
+const OPTIONS = [{ value: null, label: 'None', description: '' }, ...POST_CATEGORIES];
+
 export function CategoryField({ value, onChange }: Readonly<CategoryFieldProps>) {
+  const labelId = useId();
+  const description = OPTIONS.find((option) => option.value === value)?.description;
+
   return (
-    <fieldset className="category-field">
-      <legend>Category (optional)</legend>
+    <div className="category-field" role="radiogroup" aria-labelledby={labelId}>
       <div className="category-options">
-        {POST_CATEGORIES.map((category) => (
-          <label key={category.value} className="category-option">
+        <span id={labelId}>Category</span>
+        {OPTIONS.map((option) => (
+          <label key={option.label} className="category-option" title={option.description}>
             <input
               type="radio"
               name="category"
-              value={category.value}
-              checked={value === category.value}
-              onChange={() => onChange(category.value)}
+              checked={value === option.value}
+              onChange={() => onChange(option.value)}
             />
-            <span>
-              <strong>{category.label}</strong>
-              <span className="category-description">{category.description}</span>
-            </span>
+            {option.label}
           </label>
         ))}
       </div>
-      {value && (
-        <button type="button" className="category-remove" onClick={() => onChange(null)}>
-          Remove category
-        </button>
-      )}
-    </fieldset>
+      {description && <p className="category-description">{description}</p>}
+    </div>
   );
 }

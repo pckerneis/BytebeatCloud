@@ -187,9 +187,9 @@ test.describe('Edit page - saving changes', () => {
     await supabaseAdmin.from('posts').update({ category: 'track' }).eq('id', testPostId);
     await page.goto(`/edit/${testPostId}`);
 
-    const group = page.getByRole('group', { name: 'Category (optional)' });
+    const group = page.getByRole('radiogroup', { name: 'Category' });
     await expect(group.getByRole('radio', { name: 'Track' })).toBeChecked({ timeout: 10000 });
-    await group.getByRole('button', { name: 'Remove category' }).click();
+    await group.getByRole('radio', { name: 'None' }).check();
     await page.getByRole('button', { name: 'Publish' }).click();
 
     await page.waitForURL(`/post/${testPostId}`);

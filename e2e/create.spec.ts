@@ -243,11 +243,11 @@ test.describe('Create page - authenticated', () => {
     await typeInExpressionEditor(page, 't >> 4');
 
     // Optional: nothing is picked at first, and a pick can be undone
-    const group = page.getByRole('group', { name: 'Category (optional)' });
-    await expect(group.getByRole('radio', { checked: true })).toHaveCount(0);
+    const group = page.getByRole('radiogroup', { name: 'Category' });
+    await expect(group.getByRole('radio', { name: 'None' })).toBeChecked();
     await group.getByRole('radio', { name: 'Track' }).check();
-    await group.getByRole('button', { name: 'Remove category' }).click();
-    await expect(group.getByRole('radio', { checked: true })).toHaveCount(0);
+    await group.getByRole('radio', { name: 'None' }).check();
+    await expect(group.getByRole('radio', { name: 'Track' })).not.toBeChecked();
 
     await group.getByRole('radio', { name: 'Shitpost' }).check();
     await page.getByRole('button', { name: 'Publish' }).click();
