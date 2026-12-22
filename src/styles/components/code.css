@@ -1,0 +1,173 @@
+/* Read-only code (HighlightedCode). The colors are those of the CodeMirror themes, so that code looks
+   the same as in the editor. */
+
+.code {
+  margin: 0;
+  background: var(--code-background);
+  color: var(--code-foreground);
+  font-family: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.cropped-code {
+  position: relative;
+  overflow: hidden;
+}
+
+.cropped-code .code {
+  min-height: 100%;
+  box-sizing: border-box;
+}
+
+/* Same end color as on the post cards, which are also dimmed by their overlay */
+.cropped-code .post-expression-crop-fade {
+  background: linear-gradient(to bottom, transparent, var(--post-expression-overlay-color)),
+    linear-gradient(to bottom, transparent, var(--post-expression-background-color));
+}
+
+.code-comment {
+  color: var(--code-comment, inherit);
+}
+
+.code-keyword {
+  color: var(--code-keyword, inherit);
+}
+
+.code-operator {
+  color: var(--code-operator, inherit);
+}
+
+.code-separator {
+  color: var(--code-separator, inherit);
+}
+
+.code-paren {
+  color: var(--code-paren, inherit);
+}
+
+.code-bracket {
+  color: var(--code-bracket, inherit);
+}
+
+.code-number {
+  color: var(--code-number, inherit);
+}
+
+.code-string {
+  color: var(--code-string, inherit);
+}
+
+.code-variable {
+  color: var(--code-variable, inherit);
+}
+
+.code-function {
+  color: var(--code-function, inherit);
+}
+
+.code-property {
+  color: var(--code-property, inherit);
+}
+
+.code-theme-noctis-lilac {
+  --code-background: #f2f1f8;
+  --code-foreground: #0c006b;
+  --code-comment: #9995b7;
+  --code-keyword: #ff5792;
+  --code-operator: #ff5792;
+  --code-paren: #0431fa;
+  --code-bracket: #0431fa;
+  --code-number: #5842ff;
+  --code-string: #00b368;
+  --code-variable: #fa8900;
+  --code-function: #0095a8;
+  --code-property: #fa8900;
+}
+
+.code-theme-aura {
+  --code-background: #21202e;
+  --code-foreground: #edecee;
+  --code-comment: #6d6d6d;
+  --code-keyword: #a277ff;
+  --code-operator: #a277ff;
+  --code-separator: #edecee;
+  --code-number: #61ffca;
+  --code-string: #61ffca;
+  --code-variable: #edecee;
+  --code-function: #ffca85;
+  --code-property: #ffca85;
+}
+
+.code-theme-tomorrow-night-blue {
+  --code-background: #002451;
+  --code-foreground: #ffffff;
+  --code-comment: #7285b7;
+  --code-keyword: #ebbbff;
+  --code-operator: #ebbbff;
+  --code-separator: #ffc58f;
+  --code-number: #ffc58f;
+  --code-string: #d1f1a9;
+  --code-variable: #ffc58f;
+  --code-function: #bbdaff;
+  --code-property: #bbdaff;
+}
+
+.code-theme-monokai-dimmed {
+  --code-background: #1e1e1e;
+  --code-foreground: #c5c8c6;
+  --code-comment: #9a9b99;
+  --code-keyword: #676867;
+  --code-operator: #676867;
+  --code-separator: #c7444a;
+  --code-number: #6089b4;
+  --code-string: #d08442;
+  --code-variable: #c7444a;
+  --code-function: #9872a2;
+  --code-property: #9872a2;
+}
+
+.code-theme-github-dark {
+  --code-background: #0d1117;
+  --code-foreground: #c9d1d9;
+  --code-comment: #8b949e;
+  --code-keyword: #ff7b72;
+  --code-operator: #79c0ff;
+  --code-paren: #8b949e;
+  --code-bracket: #8b949e;
+  --code-number: #79c0ff;
+  --code-string: #a5d6ff;
+  --code-variable: #79c0ff;
+  --code-function: #79c0ff;
+  --code-property: #d2a8ff;
+}
+
+.code-theme-basic-dark {
+  --code-background: #2e3235;
+  --code-foreground: #dddddd;
+  --code-comment: #808080;
+  --code-keyword: #fda331;
+  --code-operator: #cc99cc;
+  --code-separator: #cc99cc;
+  --code-bracket: #cc99cc;
+  --code-number: #fda331;
+  --code-string: #b5bd68;
+  --code-variable: #6fb3d2;
+  --code-function: #fda331;
+  --code-property: #b5bd68;
+}
+
+.code-theme-basic-light {
+  --code-background: #ffffff;
+  --code-foreground: #2e3440;
+  --code-comment: #434c5e;
+  --code-keyword: #5e81ac;
+  --code-operator: #a3be8c;
+  --code-separator: #a3be8c;
+  --code-bracket: #bf616a;
+  --code-number: #88c0d0;
+  --code-string: #d08770;
+  --code-variable: #d08770;
+  --code-function: #5e81ac;
+  --code-property: #d08770;
+}

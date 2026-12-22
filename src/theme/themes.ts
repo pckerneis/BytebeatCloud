@@ -6,9 +6,13 @@ import { monokaiDimmed } from '@uiw/codemirror-theme-monokai-dimmed';
 import { noctisLilac } from '@uiw/codemirror-theme-noctis-lilac';
 import { basicDark, basicLight } from '@uiw/codemirror-theme-basic';
 import { loadCustomThemesFromStorage } from '../model/customTheme';
+import { CODE_THEME_BY_UI_THEME, getCodeThemeId, type CodeThemeId } from './codeThemes';
+import { DEFAULT_THEME_ID, type ThemeId } from './themeIds';
+
+export { DEFAULT_THEME_ID, type ThemeId };
 
 export interface CodeMirrorTheme {
-  id: string;
+  id: CodeThemeId;
   label: string;
   extension: Extension;
 }
@@ -27,17 +31,6 @@ export function getCodeMirrorThemeExtension(id: string | undefined): Extension {
   return CODEMIRROR_THEMES.find((t) => t.id === id)?.extension ?? CODEMIRROR_THEMES[0].extension;
 }
 
-export type ThemeId =
-  | 'default'
-  | 'mint'
-  | 'indigo'
-  | 'carmine'
-  | 'princess'
-  | 'dark-minimal'
-  | 'dark-cyber'
-  | 'dark-graphite'
-  | 'oled';
-
 export interface UiTheme {
   id: ThemeId;
   /** Short human-friendly name shown in the UI */
@@ -46,19 +39,25 @@ export interface UiTheme {
   codeMirrorTheme: Extension;
 }
 
-export const UI_THEMES: UiTheme[] = [
-  { id: 'default', label: 'default', codeMirrorTheme: noctisLilac },
-  { id: 'mint', label: 'mint', codeMirrorTheme: aura },
-  { id: 'indigo', label: 'indigo', codeMirrorTheme: tomorrowNightBlue },
-  { id: 'carmine', label: 'carmine', codeMirrorTheme: monokaiDimmed },
-  { id: 'princess', label: 'princess', codeMirrorTheme: noctisLilac },
-  { id: 'dark-graphite', label: 'dark graphite', codeMirrorTheme: basicDark },
-  { id: 'dark-minimal', label: 'dark minimal', codeMirrorTheme: aura },
-  { id: 'dark-cyber', label: 'dark cyber', codeMirrorTheme: aura },
-  { id: 'oled', label: 'oled', codeMirrorTheme: githubDark },
-];
+function uiTheme(id: ThemeId, label: string): UiTheme {
+  return {
+    id,
+    label,
+    codeMirrorTheme: getCodeMirrorThemeExtension(CODE_THEME_BY_UI_THEME[id]),
+  };
+}
 
-export const DEFAULT_THEME_ID: ThemeId = 'default';
+export const UI_THEMES: UiTheme[] = [
+  uiTheme('default', 'default'),
+  uiTheme('mint', 'mint'),
+  uiTheme('indigo', 'indigo'),
+  uiTheme('carmine', 'carmine'),
+  uiTheme('princess', 'princess'),
+  uiTheme('dark-graphite', 'dark graphite'),
+  uiTheme('dark-minimal', 'dark minimal'),
+  uiTheme('dark-cyber', 'dark cyber'),
+  uiTheme('oled', 'oled'),
+];
 
 export function getUiTheme(id: ThemeId | string | null | undefined): UiTheme {
   const found = UI_THEMES.find((t) => t.id === id);
@@ -67,6 +66,6 @@ export function getUiTheme(id: ThemeId | string | null | undefined): UiTheme {
   return {
     id: (id ?? DEFAULT_THEME_ID) as ThemeId,
     label: customTheme?.label ?? id ?? DEFAULT_THEME_ID,
-    codeMirrorTheme: getCodeMirrorThemeExtension(customTheme?.codeMirrorThemeId),
+    codeMirrorTheme: getCodeMirrorThemeExtension(getCodeThemeId(id ?? DEFAULT_THEME_ID)),
   };
 }

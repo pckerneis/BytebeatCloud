@@ -6,6 +6,7 @@ import { usePlayerStore } from '../hooks/usePlayerStore';
 import { favoritePost, unfavoritePost } from '../services/favoritesClient';
 import { minimizeExpression } from '../utils/minimize-expression';
 import { formatAuthorUsername, formatPostTitle } from '../utils/post-format';
+import { CroppedCode } from './CroppedCode';
 import type { PostRow } from './PostList';
 
 interface FeaturedPostsProps {
@@ -125,7 +126,11 @@ export function FeaturedPosts({
       {posts && selected && (
         <>
           <article className={`featured-selected${isActive(selected) ? ' playing' : ''}`}>
-            <pre className="featured-code">{minimizeExpression(selected.expression)}</pre>
+            <CroppedCode
+              className="featured-code"
+              // The block shows a few lines only
+              code={minimizeExpression(selected.expression).slice(0, 1000)}
+            />
             <div className="featured-info">
               <button
                 type="button"
