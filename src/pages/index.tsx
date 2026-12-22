@@ -10,6 +10,7 @@ import { PostExpressionPlayer } from '../components/PostExpressionPlayer';
 import { useBytebeatPlayer } from '../hooks/useBytebeatPlayer';
 import { usePlayerStore } from '../hooks/usePlayerStore';
 import { ModeOption } from '../model/expression';
+import { WeeklyPodium } from '../components/WeeklyPodium';
 import { useCurrentWeeklyChallenge } from '../hooks/useCurrentWeeklyChallenge';
 import { formatPostByAuthor } from '../utils/post-format';
 
@@ -275,6 +276,7 @@ export default function Home() {
                     height={75}
                     disableCopy={topPickPost.license === 'all-rights-reserved'}
                   />
+                  <WeeklyPodium />
                 </>
               )}
             </>
