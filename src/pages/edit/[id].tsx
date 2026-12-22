@@ -3,7 +3,7 @@ import { useRouter } from 'next/router';
 import { supabase } from '../../lib/supabaseClient';
 import { PostEditorFormFields } from '../../components/PostEditorFormFields';
 import Head from 'next/head';
-import { TooltipHint } from '../../components/TooltipHint';
+import { PublishTerms } from '../../components/PublishTerms';
 import OverflowMenu from '../../components/OverflowMenu';
 import { usePostEditor } from '../../hooks/usePostEditor';
 import Link from 'next/link';
@@ -154,25 +154,7 @@ export default function EditPostPage() {
       </Head>
       <section>
         <BackButton />
-        <div className="flex-row align-items-center">
-          <h2>Edit post</h2>
-          <div className="ml-auto">
-            <TooltipHint
-              storageKey="enter-focus-mode-fork"
-              content="Distraction-free editor. Your work is preserved."
-              placement="bottom"
-            >
-              <button
-                type="button"
-                className="button secondary ghost small"
-                onClick={() => void router.push(`/edit/${id}/focus`)}
-                title="Enter focus mode (Ctrl+Shift+F)"
-              >
-                ⛶ Enter Focus Mode
-              </button>
-            </TooltipHint>
-          </div>
-        </div>
+        <h2>Edit post</h2>
         {editor.isDraft && (
           <div className="info-panel">
             <span>
@@ -198,10 +180,12 @@ export default function EditPostPage() {
             userId={(editor.user as any)?.id}
             liveUpdateEnabled={editor.liveUpdateEnabled}
             onLiveUpdateChange={editor.setLiveUpdateEnabled}
+            onEnterFocusMode={() => void router.push(`/edit/${id}/focus`)}
           />
 
           {editor.user && (
-            <div className="form-actions">
+            <div className="form-actions post-editor-actions">
+              <PublishTerms />
               <div className="form-actions-buttons">
                 <OverflowMenu disabled={editor.saveStatus === 'saving'}>
                   <button

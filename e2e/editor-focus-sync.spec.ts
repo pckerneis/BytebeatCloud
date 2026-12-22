@@ -224,16 +224,8 @@ test.describe('Focus mode ↔ Normal mode state synchronization', () => {
     await clearAndTypeInExpressionEditor(page, 't * 4');
     await setTitle(page, 'License Sync Test');
 
-    // Change license in normal mode (details disclosure with radio buttons)
-    const licenseSummary = page.locator('.license-helper summary');
-    await expect(licenseSummary).toHaveText(/License:/);
-    await licenseSummary.click();
-
-    const publicDomainOption = page.getByLabel(/Public domain \(CC0\)/);
-    await publicDomainOption.check();
-
-    // Ensure summary reflects new license
-    await expect(licenseSummary).toHaveText(/Public domain \(CC0\)/);
+    // Change license in normal mode
+    await page.getByLabel('License', { exact: true }).selectOption('cc0');
 
     // Switch to focus mode
     await page.getByRole('button', { name: 'Enter Focus Mode' }).click();

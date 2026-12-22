@@ -4,6 +4,7 @@ import { AutocompleteTextarea } from './AutocompleteTextarea';
 import { AutocompleteInput } from './AutocompleteInput';
 import { CategoryField } from './CategoryField';
 import { TextmodePlayer } from './TextmodePlayer';
+import { TooltipHint } from './TooltipHint';
 import {
   ModeOption,
   SAMPLE_RATE_PRESETS,
@@ -14,7 +15,7 @@ import {
 } from '../model/expression';
 import { ValidationIssue } from '../utils/expression-validator';
 import type { PostMetadataModel } from '../model/postEditor';
-import { LICENSE_OPTIONS } from '../model/postEditor';
+import { LICENSE_OPTIONS, type LicenseOption } from '../model/postEditor';
 import {
   parseTextmodeShareLink,
   MIN_TEXTMODE_COLS,
@@ -38,7 +39,6 @@ import {
   AUTOPLAY_DEFAULT_DURATION,
   DEBOUNCE_CODE_MS,
 } from '../constants';
-import Link from 'next/link';
 import type { SnippetRow } from '../model/snippet';
 import { searchSnippetsRanked, recordSnippetUsage } from '../services/snippetsClient';
 import { useInfiniteScroll } from '../hooks/useInfiniteScroll';
@@ -64,6 +64,8 @@ interface PostEditorFormFieldsProps {
 
   liveUpdateEnabled: boolean;
   onLiveUpdateChange: (enabled: boolean) => void;
+
+  onEnterFocusMode: () => void;
 
   isShareAlikeFork?: boolean;
   userId?: string;
@@ -117,6 +119,7 @@ export function PostEditorFormFields(props: Readonly<PostEditorFormFieldsProps>)
     showActions,
     liveUpdateEnabled,
     onLiveUpdateChange,
+    onEnterFocusMode,
     isShareAlikeFork,
     isEdit,
     userId,
@@ -139,7 +142,7 @@ export function PostEditorFormFields(props: Readonly<PostEditorFormFieldsProps>)
   const longPressTriggeredRef = useRef(false);
   const durationLongPressTimeoutRef = useRef<number | null>(null);
   const durationLongPressTriggeredRef = useRef(false);
-  const currentLicenseLabel = LICENSE_OPTIONS.find((opt) => opt.value === license)?.label;
+  const currentLicense = LICENSE_OPTIONS.find((opt) => opt.value === license);
   const [snippetsModalOpen, setSnippetsModalOpen] = useState(false);
   const [snippetSearch, setSnippetSearch] = useState('');
   const [snippetResults, setSnippetResults] = useState<SnippetRow[]>([]);
@@ -402,83 +405,117 @@ export function PostEditorFormFields(props: Readonly<PostEditorFormFieldsProps>)
               e.preventDefault();
             }
           }}
-          className="border-bottom-accent-focus"
+          className="border-bottom-accent-focus post-title-input"
           placeholder="Name your bytebeat expression"
         />
       </label>
 
-      <div className="chips">
-        <button type="button" className="chip" onClick={toggleMode}>
-          {mode}
-        </button>
-        <button
-          type="button"
-          className="chip"
-          onClick={() => {
-            if (longPressTriggeredRef.current) {
-              longPressTriggeredRef.current = false;
-              return;
-            }
-            rotateSampleRate();
-          }}
-          onMouseDown={startSampleRateLongPress}
-          onMouseUp={cancelSampleRateLongPress}
-          onMouseLeave={cancelSampleRateLongPress}
-          onTouchStart={startSampleRateLongPress}
-          onTouchEnd={cancelSampleRateLongPress}
-          onTouchCancel={cancelSampleRateLongPress}
-        >
-          {formatSampleRate(sampleRate)}
-        </button>
-        <button
-          type="button"
-          className="chip"
-          onClick={() => {
-            if (durationLongPressTriggeredRef.current) {
-              durationLongPressTriggeredRef.current = false;
-              return;
-            }
-            rotateDuration();
-          }}
-          onMouseDown={startDurationLongPress}
-          onMouseUp={cancelDurationLongPress}
-          onMouseLeave={cancelDurationLongPress}
-          onTouchStart={startDurationLongPress}
-          onTouchEnd={cancelDurationLongPress}
-          onTouchCancel={cancelDurationLongPress}
-        >
-          {formatDuration(autoSkipDuration)}
-        </button>
+      <div className="editor-box">
+        <div className="chips editor-toolbar">
+          <button type="button" className="chip" onClick={toggleMode}>
+            {mode}
+          </button>
+          <button
+            type="button"
+            className="chip"
+            onClick={() => {
+              if (longPressTriggeredRef.current) {
+                longPressTriggeredRef.current = false;
+                return;
+              }
+              rotateSampleRate();
+            }}
+            onMouseDown={startSampleRateLongPress}
+            onMouseUp={cancelSampleRateLongPress}
+            onMouseLeave={cancelSampleRateLongPress}
+            onTouchStart={startSampleRateLongPress}
+            onTouchEnd={cancelSampleRateLongPress}
+            onTouchCancel={cancelSampleRateLongPress}
+          >
+            {formatSampleRate(sampleRate)}
+          </button>
+          <button
+            type="button"
+            className="chip"
+            onClick={() => {
+              if (durationLongPressTriggeredRef.current) {
+                durationLongPressTriggeredRef.current = false;
+                return;
+              }
+              rotateDuration();
+            }}
+            onMouseDown={startDurationLongPress}
+            onMouseUp={cancelDurationLongPress}
+            onMouseLeave={cancelDurationLongPress}
+            onTouchStart={startDurationLongPress}
+            onTouchEnd={cancelDurationLongPress}
+            onTouchCancel={cancelDurationLongPress}
+          >
+            {formatDuration(autoSkipDuration)}
+          </button>
 
-        <button type="button" className="chip ml-auto" onClick={openSnippetsModal}>
-          + Insert snippet
-        </button>
-      </div>
+          <div className="editor-tools">
+            <button
+              type="button"
+              className="editor-tool"
+              onClick={openSnippetsModal}
+              aria-label="+ Insert snippet"
+            >
+              + Snippet
+            </button>
+            {!textmodeProgram && (
+              <button
+                type="button"
+                className="editor-tool"
+                onClick={handleAddTextmodeProgram}
+                title="Add a textmode visualizer"
+              >
+                + Visualizer
+              </button>
+            )}
+            <TooltipHint
+              storageKey="enter-focus-mode-fork"
+              content="Distraction-free editor. Your work is preserved."
+              placement="bottom"
+            >
+              <button
+                type="button"
+                className="editor-tool"
+                onClick={onEnterFocusMode}
+                aria-label="Enter Focus Mode"
+                title="Enter focus mode (Ctrl+Shift+F)"
+              >
+                ⛶ Focus
+              </button>
+            </TooltipHint>
+          </div>
+        </div>
 
-      <div className="expression-input">
-        <ExpressionEditor value={expression} onChange={onExpressionChange} />
-      </div>
-      <div className="field-footer">
-        <button
-          type="button"
-          className="button primary"
-          disabled={!isPlaying && (!expression.trim() || !!validationIssue)}
-          onClick={onPlayClick}
-          title="Play / Stop (Ctrl+Enter)"
-        >
-          {isPlaying ? 'Stop' : 'Play'}
-        </button>
-        <label className="checkbox">
-          <input
-            type="checkbox"
-            checked={liveUpdateEnabled}
-            onChange={(e) => onLiveUpdateChange(e.target.checked)}
-          />{' '}
-          Live update
-        </label>
-        <span className={isExpressionTooLong ? 'counter error' : 'counter'}>
-          {expressionLength} / {EXPRESSION_MAX}
-        </span>
+        <div className="expression-input">
+          <ExpressionEditor value={expression} onChange={onExpressionChange} />
+        </div>
+        <div className="field-footer">
+          <button
+            type="button"
+            className="button primary"
+            disabled={!isPlaying && (!expression.trim() || !!validationIssue)}
+            onClick={onPlayClick}
+            title="Play / Stop (Ctrl+Enter)"
+          >
+            {isPlaying ? 'Stop' : 'Play'}
+          </button>
+          <label className="checkbox">
+            <input
+              type="checkbox"
+              checked={liveUpdateEnabled}
+              onChange={(e) => onLiveUpdateChange(e.target.checked)}
+            />{' '}
+            Live update
+          </label>
+          <span className={isExpressionTooLong ? 'counter error' : 'counter'}>
+            {expressionLength} / {EXPRESSION_MAX}
+          </span>
+        </div>
       </div>
 
       {validationIssue && (
@@ -610,88 +647,65 @@ export function PostEditorFormFields(props: Readonly<PostEditorFormFieldsProps>)
             </button>
           </div>
         </details>
-      ) : (
-        <button type="button" className="button" onClick={handleAddTextmodeProgram}>
-          + Add textmode visualizer
-        </button>
-      )}
+      ) : null}
 
-      <label className="field">
-        <AutocompleteTextarea
-          value={description}
-          onChange={(val) => onMetaChange({ ...meta, description: val })}
-          className="border-bottom-accent-focus"
-          placeholder="Add an optional description"
-          maxLength={POST_DESCRIPTION_MAX}
-          rows={3}
-        />
-        <details className="syntax-helper">
-          <summary>Formatting tips</summary>
-          <ul>
-            <li>
-              <strong>#tags</strong> — add hashtags like <code>#chiptune</code> or{' '}
-              <code>#ambient</code>
-            </li>
-            <li>
-              <strong>@mentions</strong> — mention users like <code>@username</code>
-            </li>
-          </ul>
-        </details>
-      </label>
-      {showActions && (
-        <>
-          <CategoryField
-            value={meta.category}
-            onChange={(category) => onMetaChange({ ...meta, category })}
+      <div className="post-details">
+        <label className="post-details-row">
+          <span className="post-details-label">Description</span>
+          <AutocompleteTextarea
+            value={description}
+            onChange={(val) => onMetaChange({ ...meta, description: val })}
+            placeholder="Add an optional description. #tags and @mentions work here."
+            maxLength={POST_DESCRIPTION_MAX}
+            rows={3}
           />
+        </label>
 
-          <div className="field license-field">
-            {isShareAlikeFork ? (
-              <div className="license-locked">
-                <span className="license-locked-label">License: {currentLicenseLabel}</span>
-                <span className="license-locked-hint">
-                  This post is derived from a Share-Alike work, so the license can’t be changed.
-                </span>
-              </div>
-            ) : isEdit ? (
-              <div className="license-locked">
-                <span className="license-locked-label">License: {currentLicenseLabel}</span>
-                <span className="license-locked-hint">
-                  Reuse permissions are locked to protect people who may already be using this work.
-                </span>
+        {showActions && (
+          <>
+            <CategoryField
+              value={meta.category}
+              onChange={(category) => onMetaChange({ ...meta, category })}
+            />
+
+            {isShareAlikeFork || isEdit ? (
+              <div className="post-details-row">
+                <span className="post-details-label">License</span>
+                <div>
+                  <span className="license-locked-label">{currentLicense?.label}</span>
+                  <p className="field-hint">
+                    {isShareAlikeFork
+                      ? 'This post is derived from a Share-Alike work, so the license can’t be changed.'
+                      : 'Reuse permissions are locked to protect people who may already be using this work.'}
+                  </p>
+                </div>
               </div>
             ) : (
-              <details className="license-helper">
-                <summary>License: {currentLicenseLabel}</summary>
-                <div className="radio-group">
-                  {LICENSE_OPTIONS.map((opt) => (
-                    <label key={opt.value} className="radio-option">
-                      <input
-                        type="radio"
-                        name="license"
-                        value={opt.value}
-                        checked={license === opt.value}
-                        onChange={() => onMetaChange({ ...meta, license: opt.value })}
-                      />
-                      <span className="radio-label">
-                        <strong>{opt.label}</strong> — {opt.description}
-                      </span>
-                    </label>
-                  ))}
+              <div className="post-details-row">
+                <label className="post-details-label" htmlFor="post-license">
+                  License
+                </label>
+                <div>
+                  <select
+                    id="post-license"
+                    value={license}
+                    onChange={(e) =>
+                      onMetaChange({ ...meta, license: e.target.value as LicenseOption })
+                    }
+                  >
+                    {LICENSE_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="field-hint">{currentLicense?.description}</p>
                 </div>
-              </details>
+              </div>
             )}
-          </div>
-
-          <p className="secondary-text smaller">
-            By publishing, you agree to the{' '}
-            <Link href="/terms" target="_blank">
-              Terms of Service
-            </Link>
-            .
-          </p>
-        </>
-      )}
+          </>
+        )}
+      </div>
 
       {sampleRateModalOpen && (
         <div className="modal-backdrop">

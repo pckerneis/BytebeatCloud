@@ -135,44 +135,48 @@ test.describe('Create page - authenticated', () => {
     await seedActiveWeeklyChallenge({ weekNumber: 1, theme: 'Test Theme' });
     await page.goto('/create');
 
-    await expect(page.getByText('This week\'s theme is "Test Theme".')).toBeVisible();
+    await expect(page.getByText('Weekly challenge: Test Theme')).toBeVisible();
 
     const descriptionField = page.getByPlaceholder('Add an optional description');
     await descriptionField.fill('Participating!\n#week1');
 
-    await expect(
-      page.getByText('You are about to submit a participation for the #week1 challenge'),
-    ).toBeVisible();
+    await expect(page.getByText('Taking part (#week1)')).toBeVisible();
+  });
+
+  test('weekly banner button adds the tag to the description', async ({ page }) => {
+    await seedActiveWeeklyChallenge({ weekNumber: 1, theme: 'Test Theme' });
+    await page.goto('/create');
+
+    await page.getByRole('button', { name: 'Take part (#week1)' }).click();
+
+    await expect(page.getByPlaceholder('Add an optional description')).toHaveValue('#week1');
+    await expect(page.getByText('Taking part (#week1)')).toBeVisible();
   });
 
   test('weekly participation banner does not match #week1a', async ({ page }) => {
     await seedActiveWeeklyChallenge({ weekNumber: 1, theme: 'Test Theme' });
     await page.goto('/create');
 
-    await expect(page.getByText('This week\'s theme is "Test Theme".')).toBeVisible();
+    await expect(page.getByText('Weekly challenge: Test Theme')).toBeVisible();
 
     const descriptionField = page.getByPlaceholder('Add an optional description');
     await descriptionField.fill('Not a real tag: #week1a');
 
-    await expect(
-      page.getByText('You are about to submit a participation for the #week1 challenge'),
-    ).toHaveCount(0);
-    await expect(page.getByText('Add the tag "#week1"')).toBeVisible();
+    await expect(page.getByText('Taking part (#week1)')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Take part (#week1)' })).toBeVisible();
   });
 
   test('weekly participation banner does not match a#week1', async ({ page }) => {
     await seedActiveWeeklyChallenge({ weekNumber: 1, theme: 'Test Theme' });
     await page.goto('/create');
 
-    await expect(page.getByText('This week\'s theme is "Test Theme".')).toBeVisible();
+    await expect(page.getByText('Weekly challenge: Test Theme')).toBeVisible();
 
     const descriptionField = page.getByPlaceholder('Add an optional description');
     await descriptionField.fill('Not a real tag: a#week1');
 
-    await expect(
-      page.getByText('You are about to submit a participation for the #week1 challenge'),
-    ).toHaveCount(0);
-    await expect(page.getByText('Add the tag "#week1"')).toBeVisible();
+    await expect(page.getByText('Taking part (#week1)')).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Take part (#week1)' })).toBeVisible();
   });
 
   test('publish button is disabled when expression is empty', async ({ page }) => {
