@@ -6,7 +6,7 @@ import Head from 'next/head';
 import { ModeOption, normalizeSampleRate } from '../model/expression';
 import Link from 'next/link';
 import { useCurrentWeeklyChallenge } from '../hooks/useCurrentWeeklyChallenge';
-import { TooltipHint } from '../components/TooltipHint';
+import { PublishTerms } from '../components/PublishTerms';
 import { usePostEditor } from '../hooks/usePostEditor';
 import { copyShareLinkToClipboard } from '../utils/shareLink';
 
@@ -173,25 +173,7 @@ export default function CreatePage() {
         <meta name="twitter:card" content="summary_large_image" />
       </Head>
       <section>
-        <div className="flex-row align-items-center">
-          <h2>Create</h2>
-          <div className="ml-auto">
-            <TooltipHint
-              storageKey="enter-focus-mode-fork"
-              content="Distraction-free editor. Your work is preserved."
-              placement="bottom"
-            >
-              <button
-                type="button"
-                className="button secondary ghost small"
-                onClick={() => void router.push(`/create/focus`)}
-                title="Enter focus mode (Ctrl+Shift+F)"
-              >
-                ⛶ Enter Focus Mode
-              </button>
-            </TooltipHint>
-          </div>
-        </div>
+        <h2 className="sr-only">Create</h2>
         {!editor.user && (
           <div className="info-panel">
             <span>
@@ -201,31 +183,28 @@ export default function CreatePage() {
         )}
 
         {editor.user && isWeeklyParticipation && (
-          <div className="info-panel">
-            <div>
-              You are about to submit a participation for the{' '}
+          <div className="info-panel weekly-banner">
+            <span>
               <Link href="/about-weekly" target="_blank">
-                #week{currentWeekNumber} challenge
+                Weekly challenge
               </Link>
-              .
-            </div>
-            <div>This week&#39;s theme is &#34;{currentTheme}&#34;.</div>
+              : {currentTheme}
+            </span>
+            <span>Taking part (#week{currentWeekNumber})</span>
           </div>
         )}
 
         {editor.user && !isWeeklyParticipation && currentTheme && !hasWeeklySubmission && (
-          <div className="info-panel">
-            <span>This week&#39;s theme is &#34;{currentTheme}&#34;.</span>
-            <div>
-              <span className={'link'} onClick={addWeekTag}>
-                Add the tag &quot;#week{currentWeekNumber}&quot;
-              </span>{' '}
-              to the post description to participate the{' '}
+          <div className="info-panel weekly-banner">
+            <span>
               <Link href="/about-weekly" target="_blank">
-                weekly challenge
+                Weekly challenge
               </Link>
-              .
-            </div>
+              : {currentTheme}
+            </span>
+            <button type="button" className="link" onClick={addWeekTag}>
+              Take part (#week{currentWeekNumber})
+            </button>
           </div>
         )}
 
@@ -246,10 +225,12 @@ export default function CreatePage() {
             userId={(editor.user as any)?.id}
             liveUpdateEnabled={editor.liveUpdateEnabled}
             onLiveUpdateChange={editor.setLiveUpdateEnabled}
+            onEnterFocusMode={() => void router.push('/create/focus')}
           />
 
           {editor.user && (
-            <div className="form-actions">
+            <div className="form-actions post-editor-actions">
+              <PublishTerms />
               <div className="form-actions-buttons">
                 <button
                   type="button"
@@ -280,7 +261,7 @@ export default function CreatePage() {
           )}
 
           {!editor.user && (
-            <div className="form-actions">
+            <div className="form-actions post-editor-actions">
               <div className="form-actions-buttons">
                 <button
                   type="button"

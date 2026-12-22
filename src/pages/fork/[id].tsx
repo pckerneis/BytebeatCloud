@@ -3,7 +3,7 @@ import { useRouter } from 'next/router';
 import { PostEditorFormFields } from '../../components/PostEditorFormFields';
 import Head from 'next/head';
 import { formatPostTitle } from '../../utils/post-format';
-import { TooltipHint } from '../../components/TooltipHint';
+import { PublishTerms } from '../../components/PublishTerms';
 import OverflowMenu from '../../components/OverflowMenu';
 import { usePostEditor } from '../../hooks/usePostEditor';
 import { copyShareLinkToClipboard } from '../../utils/shareLink';
@@ -118,25 +118,7 @@ export default function ForkPostPage() {
       </Head>
       <section>
         <BackButton />
-        <div className="flex-row align-items-center">
-          <h2>Fork post</h2>
-          <div className="ml-auto">
-            <TooltipHint
-              storageKey="enter-focus-mode-fork"
-              content="Distraction-free editor. Your work is preserved."
-              placement="bottom"
-            >
-              <button
-                type="button"
-                className="button secondary ghost small"
-                onClick={() => void router.push(`/fork/${id}/focus`)}
-                title="Enter focus mode (Ctrl+Shift+F)"
-              >
-                ⛶ Enter Focus Mode
-              </button>
-            </TooltipHint>
-          </div>
-        </div>
+        <h2>Fork post</h2>
         {!editor.user && (
           <div className="info-panel">
             <span>
@@ -168,12 +150,14 @@ export default function ForkPostPage() {
             showActions={!!editor.user}
             liveUpdateEnabled={editor.liveUpdateEnabled}
             onLiveUpdateChange={editor.setLiveUpdateEnabled}
+            onEnterFocusMode={() => void router.push(`/fork/${id}/focus`)}
             isShareAlikeFork={editor.isShareAlike}
             isEdit={false}
             userId={(editor.user as any)?.id}
           />
 
-          <div className="form-actions">
+          <div className="form-actions post-editor-actions">
+            {editor.user && <PublishTerms />}
             <div className="form-actions-buttons">
               <OverflowMenu disabled={editor.saveStatus === 'saving'}>
                 <button

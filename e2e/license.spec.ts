@@ -53,66 +53,37 @@ test.describe('License selection - Create page', () => {
     await ensureTestUserProfile(TEST_USER_EMAIL, TEST_USERNAME);
   });
 
-  test('license panel is collapsed by default', async ({ page }) => {
+  test('all licenses are offered, CC BY by default', async ({ page }) => {
     await page.goto('/create');
 
-    // The details element should exist but be closed
-    const licenseDetails = page.locator('details.license-helper');
-    await expect(licenseDetails).toBeVisible();
-    await expect(licenseDetails).not.toHaveAttribute('open');
-
-    // Radio buttons should not be visible when collapsed
-    const radioGroup = page.locator('.radio-group');
-    await expect(radioGroup).not.toBeVisible();
+    const licenseSelect = page.getByLabel('License', { exact: true });
+    await expect(licenseSelect).toHaveValue('cc-by');
+    await expect(licenseSelect.getByRole('option')).toHaveText([
+      'All rights reserved',
+      'Free to remix / Reuse (CC BY)',
+      'Public domain (CC0)',
+      'Share alike (CC BY-SA)',
+    ]);
   });
 
-  test('clicking license summary expands radio group', async ({ page }) => {
+  test('selecting a license shows what it allows', async ({ page }) => {
     await page.goto('/create');
 
-    const licenseSummary = page.locator('details.license-helper summary');
-    await licenseSummary.click();
+    const licenseSelect = page.getByLabel('License', { exact: true });
+    await expect(page.getByText('Others can remix and share with credit to you.')).toBeVisible();
 
-    // Radio group should now be visible
-    const radioGroup = page.locator('.radio-group');
-    await expect(radioGroup).toBeVisible();
+    await licenseSelect.selectOption('all-rights-reserved');
+    await expect(
+      page.getByText('Others cannot reuse or remix without your permission.'),
+    ).toBeVisible();
 
-    // All license options should be visible
-    await expect(page.getByLabel(/All rights reserved/)).toBeVisible();
-    await expect(page.getByLabel(/Free to remix/)).toBeVisible();
-    await expect(page.getByLabel(/Public domain/)).toBeVisible();
-    await expect(page.getByLabel(/Share alike/)).toBeVisible();
-  });
+    await licenseSelect.selectOption('cc0');
+    await expect(page.getByText('No restrictions. Anyone can use for any purpose.')).toBeVisible();
 
-  test('default license is CC BY (Free to remix)', async ({ page }) => {
-    await page.goto('/create');
-
-    // Summary should show the default license
-    const licenseSummary = page.locator('details.license-helper summary');
-    await expect(licenseSummary).toContainText('Free to remix');
-
-    // Expand and verify radio is checked
-    await licenseSummary.click();
-    const ccByRadio = page.getByLabel(/Free to remix/);
-    await expect(ccByRadio).toBeChecked();
-  });
-
-  test('can select different license options', async ({ page }) => {
-    await page.goto('/create');
-
-    const licenseSummary = page.locator('details.license-helper summary');
-    await licenseSummary.click();
-
-    // Select "All rights reserved"
-    await page.getByLabel(/All rights reserved/).click();
-    await expect(licenseSummary).toContainText('All rights reserved');
-
-    // Select "Public domain"
-    await page.getByLabel(/Public domain/).click();
-    await expect(licenseSummary).toContainText('Public domain');
-
-    // Select "Share alike"
-    await page.getByLabel(/Share alike/).click();
-    await expect(licenseSummary).toContainText('Share alike');
+    await licenseSelect.selectOption('cc-by-sa');
+    await expect(
+      page.getByText('Others can remix with credit, but must use the same license.'),
+    ).toBeVisible();
   });
 
   test('selected license is saved with published post', async ({ page }) => {
@@ -122,9 +93,7 @@ test.describe('License selection - Create page', () => {
     await typeInExpressionEditor(page, 't * 7');
 
     // Select "All rights reserved" license
-    const licenseSummary = page.locator('details.license-helper summary');
-    await licenseSummary.click();
-    await page.getByLabel(/All rights reserved/).click();
+    await page.getByLabel('License', { exact: true }).selectOption('all-rights-reserved');
 
     // Publish
     await page.getByRole('button', { name: 'Publish' }).click();
@@ -177,8 +146,8 @@ test.describe('License selection - Fork page', () => {
     await expect(page.getByText('This post is derived from a Share-Alike work')).toBeVisible();
     await expect(page.getByText('Share alike (CC BY-SA)')).toBeVisible();
 
-    // Radio group should not be visible (license is locked)
-    await expect(page.locator('details.license-helper')).toHaveCount(0);
+    // The license is locked, so there is nothing to select
+    await expect(page.getByLabel('License', { exact: true })).toHaveCount(0);
   });
 
   test('forked CC BY-SA post inherits license', async ({ page }) => {
@@ -238,9 +207,7 @@ test.describe('License selection - Fork non-ShareAlike post', () => {
     // License should NOT be locked
     await expect(page.getByText('License inherited from original post')).toHaveCount(0);
 
-    // License panel should be available
-    const licenseDetails = page.locator('details.license-helper');
-    await expect(licenseDetails).toBeVisible();
+    await expect(page.getByLabel('License', { exact: true })).toBeEnabled();
   });
 
   test('can change license when forking CC BY post', async ({ page }) => {
@@ -249,9 +216,7 @@ test.describe('License selection - Fork non-ShareAlike post', () => {
     await expect(page.getByText('Loading…')).toHaveCount(0, { timeout: 10000 });
 
     // Change license to "All rights reserved"
-    const licenseSummary = page.locator('details.license-helper summary');
-    await licenseSummary.click();
-    await page.getByLabel(/All rights reserved/).click();
+    await page.getByLabel('License', { exact: true }).selectOption('all-rights-reserved');
 
     // Publish
     await page.getByRole('button', { name: 'Publish' }).click();
@@ -374,11 +339,14 @@ test.describe('License - unauthenticated', () => {
     await clearSupabaseSession(page);
   });
 
-  test('license panel is not shown when not logged in', async ({ page }) => {
+  test('license field is not shown when not logged in', async ({ page }) => {
     await page.goto('/create');
 
-    // License panel should not be visible for unauthenticated users
+    // Wait for the editor, so the check below does not pass on an empty page
+    await expect(page.getByPlaceholder('Name your bytebeat expression')).toBeVisible();
+
+    // The license should not be visible for unauthenticated users
     // since they can't publish anyway
-    await expect(page.locator('details.license-helper')).toHaveCount(0);
+    await expect(page.getByLabel('License', { exact: true })).toHaveCount(0);
   });
 });

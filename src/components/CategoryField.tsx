@@ -14,8 +14,8 @@ export function CategoryField({ value, onChange }: Readonly<CategoryFieldProps>)
 
   return (
     <div className="category-field" role="radiogroup" aria-labelledby={labelId}>
+      <span id={labelId}>Category</span>
       <div className="category-options">
-        <span id={labelId}>Category</span>
         {OPTIONS.map((option) => (
           <label key={option.label} className="category-option" title={option.description}>
             <input
