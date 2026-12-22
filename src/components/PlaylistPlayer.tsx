@@ -192,12 +192,12 @@ export function PlaylistPlayer({
               </span>
             </button>
             {!!post.tags?.length && (
-              <div className="playlist-player-tags chips">
+              <div className="playlist-player-tags">
                 {[...post.tags]
                   .sort((a, b) => a.localeCompare(b))
                   .slice(0, MAX_TAGS)
                   .map((tag) => (
-                    <Link key={tag} href={`/tags/${tag}`} className="chip tag-chip">
+                    <Link key={tag} href={`/tags/${tag}`} className="secondary-text">
                       #{tag}
                     </Link>
                   ))}

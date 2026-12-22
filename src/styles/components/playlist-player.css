@@ -138,14 +138,16 @@
 }
 
 .playlist-player-tags {
+  display: flex;
   flex: 0 1 auto;
-  flex-wrap: nowrap;
+  gap: 8px;
   max-width: 45%;
   padding-right: 10px;
+  font-size: 0.9em;
 }
 
 /* Long names are cut, so that the title keeps its room */
-.playlist-player-tags .chip {
+.playlist-player-tags a {
   min-width: 0;
   max-width: 120px;
   overflow: hidden;
