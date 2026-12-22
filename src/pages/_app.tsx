@@ -1,4 +1,6 @@
 import type { AppProps } from 'next/app';
+import '@fontsource/inconsolata/400.css';
+import '@fontsource/inconsolata/700.css';
 import '../styles/globals.css';
 import { Layout } from '../components/Layout';
 import Head from 'next/head';

@@ -16,6 +16,8 @@ body {
   margin: 0;
   font-family: 'Inconsolata', monospace;
   font-size: 14px;
+  /* Inconsolata looks smaller than most monospace fonts at the same size */
+  font-size-adjust: 0.5;
 
   --bg-color: #ffffff;
   --sidebar-bg-color: #f5f6f7;
@@ -46,6 +48,11 @@ body {
 
   background-color: var(--bg-color);
   color: var(--text-color);
+}
+
+/* CodeMirror sets its own monospace font. Repeated class: its styles are added after these. */
+.cm-editor.cm-editor .cm-scroller {
+  font-family: inherit;
 }
 
 * {
