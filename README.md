@@ -72,6 +72,10 @@ While most bytebeat composer apps allow arbitrary lengths, BytebeatCloud encoura
 - **Auto-skip play modes**: autoplay next track in a list after some time
 - **Play queue**: organize play queue, reorder or shuffle items
 
+## Contributing
+
+Found a bug or have an idea? [Open an issue](https://github.com/pckerneis/BytebeatCloud/issues/new/choose). See [CONTRIBUTING.md](CONTRIBUTING.md) for what to include.
+
 ## Run locally
 
 First, install NPM dependencies.
