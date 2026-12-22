@@ -183,4 +183,3 @@ First public release. BytebeatCloud went live on December 5, 2025, after a week 
 - Several color themes, applied to the visualizer and the code editor.
 - Mobile layout and installable web app.
 - Terms of service, privacy policy and legal notice.
-
