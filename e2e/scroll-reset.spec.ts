@@ -10,10 +10,10 @@ test.describe('Scroll position on navigation', () => {
     // A small window, so that both pages are long enough to scroll.
     await page.setViewportSize({ width: 1000, height: 500 });
     await page.goto('/what-is-bytebeat');
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 
     // Pages scroll inside <main>, not the window.
     const main = page.locator('main');
+    await expect(main.getByRole('heading', { level: 1 })).toBeVisible();
     await main.evaluate((el) => el.scrollTo(0, el.scrollHeight));
     await expect.poll(() => main.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
 
