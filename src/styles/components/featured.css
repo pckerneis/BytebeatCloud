@@ -1,0 +1,105 @@
+/* Featured posts of the home page */
+
+.featured-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 40px;
+  margin-top: 12px;
+}
+
+.featured-header h3 {
+  margin: 0;
+  font-size: 1.3em;
+}
+
+.featured-lead {
+  margin-top: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+}
+
+.featured-lead.playing {
+  border-color: var(--accent-color);
+}
+
+.featured-lead.playing,
+.featured-list li.playing {
+  background: var(--post-expression-playing-background-color);
+}
+
+.featured-lead .post-expression {
+  font-size: 1em;
+}
+
+.featured-lead-info,
+.featured-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.featured-lead-info {
+  padding: 12px;
+}
+
+.featured-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.featured-list li {
+  min-height: 60px;
+  padding: 6px 12px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.featured-names {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.featured-post-title {
+  overflow: hidden;
+  color: var(--text-color);
+  font-weight: bold;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.featured-lead .featured-post-title {
+  font-size: 1.2em;
+}
+
+.featured-length {
+  flex-shrink: 0;
+}
+
+.featured-play-button {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--accent-color);
+  color: var(--button-primary-text-color);
+  cursor: pointer;
+}
+
+.featured-play-button svg {
+  width: 40%;
+}
+
+.featured-lead .featured-play-button {
+  width: 52px;
+  height: 52px;
+}

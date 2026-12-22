@@ -10,6 +10,7 @@ import { PostExpressionPlayer } from '../components/PostExpressionPlayer';
 import { useBytebeatPlayer } from '../hooks/useBytebeatPlayer';
 import { usePlayerStore } from '../hooks/usePlayerStore';
 import { ModeOption } from '../model/expression';
+import { FeaturedPosts } from '../components/FeaturedPosts';
 import { WeeklyPodium } from '../components/WeeklyPodium';
 import { useCurrentWeeklyChallenge } from '../hooks/useCurrentWeeklyChallenge';
 import { formatPostByAuthor } from '../utils/post-format';
@@ -209,6 +210,7 @@ export default function Home() {
     return () => clearInterval(interval);
   }, [challengeEndsAt]);
 
+  const featuredPlaylistId = process.env.NEXT_PUBLIC_FEATURED_PLAYLIST_ID;
   const linkToDiscord = process.env.NEXT_PUBLIC_DISCORD_LINK;
 
   return (
@@ -240,20 +242,7 @@ export default function Home() {
           tiny musical expressions.
         </p>
 
-        <p>
-          BytebeatCloud is open-source and community-driven. Ideas and contributions welcome on{' '}
-          <Link href="https://github.com/pckerneis/BytebeatCloud" target="_blank">
-            GitHub
-          </Link>
-          !
-        </p>
-
-        {linkToDiscord && (
-          <p>
-            Join the community on <Link href={linkToDiscord}>Discord</Link> to exchange about
-            bytebeat techniques, suggest features or report bugs.
-          </p>
-        )}
+        {featuredPlaylistId && <FeaturedPosts playlistId={featuredPlaylistId} />}
 
         {currentTheme && (
           <fieldset>
@@ -313,6 +302,21 @@ export default function Home() {
             <Link href="/explore">Browse existing bytebeats</Link> or{' '}
             <Link href="/create">create your own</Link>.
           </p>
+
+          <p>
+            BytebeatCloud is open-source and community-driven. Ideas and contributions welcome on{' '}
+            <Link href="https://github.com/pckerneis/BytebeatCloud" target="_blank">
+              GitHub
+            </Link>
+            !
+          </p>
+
+          {linkToDiscord && (
+            <p>
+              Join the community on <Link href={linkToDiscord}>Discord</Link> to exchange about
+              bytebeat techniques, suggest features or report bugs.
+            </p>
+          )}
         </fieldset>
 
         <section className="mt-30">

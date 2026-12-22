@@ -1,0 +1,92 @@
+import { test, expect, type Page } from '@playwright/test';
+import {
+  clearProfilesTable,
+  ensureTestUser,
+  ensureTestUserProfile,
+  supabaseAdmin,
+} from './utils/supabaseAdmin';
+
+const EMAIL = 'e2e+featured@example.com';
+// Same id as NEXT_PUBLIC_FEATURED_PLAYLIST_ID in playwright.config.ts
+const PLAYLIST_ID = 'fea70000-0000-4000-8000-000000000001';
+
+const featured = (page: Page) => page.getByRole('region', { name: 'Featured' });
+
+async function createFeaturedPlaylist(posts: { title: string; is_draft?: boolean }[]) {
+  const { userId } = await ensureTestUserProfile(EMAIL, 'e2e_featured');
+  const { error } = await supabaseAdmin
+    .from('playlists')
+    .insert({ id: PLAYLIST_ID, owner_id: userId, title: 'Featured' });
+  expect(error).toBeNull();
+
+  for (const [index, post] of posts.entries()) {
+    const { data } = await supabaseAdmin
+      .from('posts')
+      .insert({ profile_id: userId, expression: 't*5', mode: 'uint8', sample_rate: 8000, ...post })
+      .select('id')
+      .single();
+    const { error: entryError } = await supabaseAdmin
+      .from('playlist_entries')
+      .insert({ playlist_id: PLAYLIST_ID, post_id: data!.id, position: index + 1 });
+    expect(entryError).toBeNull();
+  }
+}
+
+test.beforeAll(async () => {
+  await ensureTestUser({ email: EMAIL, password: 'password123' });
+});
+
+test.beforeEach(async () => {
+  await clearProfilesTable();
+  await supabaseAdmin.from('playlists').delete().eq('id', PLAYLIST_ID);
+});
+
+test('home page shows the last entries of the featured playlist, newest first', async ({
+  page,
+}) => {
+  await createFeaturedPlaylist([
+    ...Array.from({ length: 7 }, (_, i) => ({ title: `Pick ${i + 1}` })),
+    { title: 'Hidden draft', is_draft: true },
+  ]);
+
+  await page.goto('/');
+
+  await expect(featured(page).locator('.featured-post-title')).toHaveText([
+    'Pick 7',
+    'Pick 6',
+    'Pick 5',
+    'Pick 4',
+    'Pick 3',
+    'Pick 2',
+  ]);
+  await expect(featured(page).getByRole('article')).toContainText('Pick 7');
+  await expect(
+    featured(page).getByRole('link', { name: /see the whole selection/i }),
+  ).toHaveAttribute('href', `/playlists/${PLAYLIST_ID}`);
+});
+
+test('featured posts can be played one by one or all together', async ({ page }) => {
+  await createFeaturedPlaylist([{ title: 'First pick' }, { title: 'Second pick' }]);
+  await page.goto('/');
+
+  await featured(page).getByRole('button', { name: 'Play First pick' }).click();
+  await expect(page.locator('.played-post-name')).toContainText('First pick');
+
+  await featured(page).getByRole('button', { name: 'Stop First pick' }).click();
+  await expect(featured(page).getByRole('button', { name: 'Play First pick' })).toBeVisible();
+
+  await featured(page).getByRole('button', { name: 'Play all' }).click();
+  await expect(featured(page).getByRole('button', { name: 'Stop Second pick' })).toBeVisible();
+  await expect(page.locator('.played-post-name')).toContainText('Second pick');
+
+  // Goes on to the next post
+  await expect
+    .poll(() => page.evaluate(() => localStorage.getItem('player-autoskip-enabled')))
+    .toBe('true');
+});
+
+test('home page has no featured section without a playlist', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Trending posts' })).toBeVisible();
+  await expect(featured(page)).toHaveCount(0);
+});
