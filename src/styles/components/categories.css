@@ -26,6 +26,10 @@
   cursor: pointer;
 }
 
+.search-filter .category-filter {
+  margin-top: 0;
+}
+
 .category-filter button[aria-pressed='true'] {
   border-color: var(--accent-color);
   background: var(--accent-color);

@@ -6,6 +6,7 @@ import {
   type SearchFilters,
 } from '../model/searchFilters';
 import { suggestAuthors, suggestForkSources } from '../services/searchClient';
+import { CategoryFilter } from './CategoryFilter';
 import { SuggestInput } from './SuggestInput';
 
 interface SearchFormProps {
@@ -181,6 +182,14 @@ export function SearchForm({
               </div>
             </>
           )}
+          <div className="search-filter search-filter-wide">
+            <span>Category</span>
+            <CategoryFilter
+              label="Category"
+              value={draft.categories}
+              onChange={(categories) => update({ categories })}
+            />
+          </div>
           <button type="submit" className="button primary search-filters-apply">
             Apply filters
           </button>

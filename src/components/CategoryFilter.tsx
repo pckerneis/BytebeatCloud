@@ -4,11 +4,16 @@ interface CategoryFilterProps {
   /** Empty for all posts, with or without a category */
   value: CategoryFilterValue[];
   onChange: (categories: CategoryFilterValue[]) => void;
+  label?: string;
 }
 
-export function CategoryFilter({ value, onChange }: Readonly<CategoryFilterProps>) {
+export function CategoryFilter({
+  value,
+  onChange,
+  label = 'Categories',
+}: Readonly<CategoryFilterProps>) {
   return (
-    <div className="category-filter" role="group" aria-label="Categories">
+    <div className="category-filter" role="group" aria-label={label}>
       <button type="button" aria-pressed={value.length === 0} onClick={() => onChange([])}>
         All
       </button>
