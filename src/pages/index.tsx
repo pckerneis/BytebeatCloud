@@ -338,6 +338,9 @@ export default function Home() {
             <div title={process.env.NEXT_PUBLIC_APP_VERSION ?? 'dev'}>
               {shortenVersion(process.env.NEXT_PUBLIC_APP_VERSION) ?? 'dev'}
             </div>
+            <div>
+              <Link href="/changelog">What&apos;s new</Link>
+            </div>
           </div>
           <div>
             <div>

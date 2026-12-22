@@ -10,13 +10,17 @@ Entries up to November 2026 were reconstructed from the Git history and the merg
 
 ### Added
 
-- **Weekly challenge votes:** everyone can vote for up to 3 entries, separately from favorites, starting with the first challenge after the deployment. The most voted entry wins. Votes stay hidden during the week, then the homepage shows the three best entries (#94).
+- **Weekly challenge votes:** everyone can vote for up to 3 entries, separately from favorites, starting with the next challenge. The entry with the most votes wins. Votes stay hidden during the week, then the homepage shows the three best entries (#94).
 - **Post categories:** an optional category per post, chosen by its author on Create, Edit, Fork and focus mode. Explore and search can filter by one or more categories, and the category label on a post card opens Explore with that filter (#91).
 - **Search filters and sorting:** filter by author, by original post ("fork of", forks of forks included), by publication date, or show only forks or only originals. Results can be sorted by relevance, date or favorites, and filters are kept in the address so a search can be shared (#90).
 - Search now finds partial words (#81).
 - Decimal sample rates (#80).
 - **iPhone:** posts play even when the phone is in silent mode, and the playing post appears on the lock screen and in Control Center (#89).
 - The theme of a weekly challenge can be scheduled in advance (#87).
+
+![Filtering the Explore page by category](public/images/changelog/post-categories.webp)
+
+![Search filters by author and category, with removable chips](public/images/changelog/search-filters.webp)
 
 ### Changed
 
@@ -44,6 +48,8 @@ Entries up to November 2026 were reconstructed from the Git history and the merg
 
 - Experimental **textmode visualizer**, which also draws a cover for each post (#74).
 
+![A textmode visualizer drawing a waveform while the post plays](public/images/changelog/textmode-visualizer.webp)
+
 ### Fixed
 
 - Other users' drafts could be visible (#75).
@@ -70,6 +76,10 @@ Entries up to November 2026 were reconstructed from the Git history and the merg
 
 - **Theme editor:** customise the interface and code editor colors, with transparency (experimental) (#59).
 - **Autocompletion** in the code editor, including your own variables (#65).
+
+![Creating a dark theme in the theme editor](public/images/changelog/theme-editor.webp)
+
+![Completing variables and functions in the code editor](public/images/changelog/autocompletion.webp)
 
 ### Changed
 
@@ -106,6 +116,8 @@ Entries up to November 2026 were reconstructed from the Git history and the merg
 - Auto-skip duration can be set for each post (#44).
 - You can fork your own posts (#50).
 
+![Searching and inserting a snippet in the editor](public/images/changelog/snippets.webp)
+
 ### Changed
 
 - Expression length is counted in bytes rather than characters, with more length categories (#47).
@@ -125,6 +137,10 @@ Entries up to November 2026 were reconstructed from the Git history and the merg
 - Swipe left or right to change tabs on mobile (#34).
 - Tooltip listing who favorited a post (#42, #43).
 - Usernames included in exported file names (#26).
+
+![The play queue with auto-skip](public/images/changelog/play-queue.webp)
+
+![Writing and publishing in focus mode](public/images/changelog/focus-mode.webp)
 
 ### Changed
 
@@ -160,6 +176,8 @@ First public release. BytebeatCloud went live on December 5, 2025, after a week 
 - Player in the footer that keeps playing while you browse, with a waveform visualizer, volume control and a compact layout.
 - Playlists: create, edit, reorder (including on touch screens), delete, and play them with auto and shuffle modes.
 
+![A playlist page](public/images/changelog/playlists.webp)
+
 **Discovering**
 
 - Explore page with Feed, Recent and Weekly Challenge tabs, a feed personalized by the users you follow, and infinite scroll.
@@ -178,6 +196,8 @@ First public release. BytebeatCloud went live on December 5, 2025, after a week 
 **Weekly challenge**
 
 - A weekly theme, with participation through a tag, a "Bytebeat of the Week" section on the home page, a Top Pick badge, a winner notification and a hall of fame.
+
+![The Bytebeat of the Week section on the home page](public/images/changelog/weekly-challenge.webp)
 
 **Site**
 

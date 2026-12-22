@@ -41,8 +41,8 @@ export default function App({ Component, pageProps }: AppPropsWithLayout) {
           {getLayout ? (
             getLayout(<Component {...pageProps} />)
           ) : (
-            <Layout {...pageProps}>
-              <Component />
+            <Layout>
+              <Component {...pageProps} />
             </Layout>
           )}
         </WeeklyVotesProvider>

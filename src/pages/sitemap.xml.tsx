@@ -38,6 +38,12 @@ function generateSiteMap(posts: any[], tags: string[]) {
        <priority>0.6</priority>
      </url>
      <url>
+       <loc>${SITE_URL}/changelog</loc>
+       <lastmod>${new Date().toISOString()}</lastmod>
+       <changefreq>weekly</changefreq>
+       <priority>0.5</priority>
+     </url>
+     <url>
        <loc>${SITE_URL}/privacy</loc>
        <lastmod>${new Date().toISOString()}</lastmod>
        <changefreq>monthly</changefreq>

@@ -1,0 +1,53 @@
+name: Block stale migrations
+
+# When migrations reach main, the other pull requests that contain migrations were checked
+# against an older database. This blocks them until their branch is updated, so that the
+# ruleset on main does not have to require up-to-date branches for every pull request.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'supabase/migrations/**'
+
+permissions:
+  contents: read
+  pull-requests: read
+  statuses: write
+
+jobs:
+  block:
+    name: Block outdated pull requests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail the required status of open pull requests with migrations
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        # The commit status has the same name as the required check: GitHub then requires both.
+        # It belongs to one commit, so updating the branch clears it and runs the check again.
+        # Retried because a GitHub API error would leave them unblocked.
+        run: |
+          block() (
+            set -euo pipefail
+            pulls=$(gh api --paginate "repos/$REPO/pulls?state=open&per_page=100" --jq '.[] | "\(.number) \(.head.sha)"')
+            while read -r number sha; do
+              [ -n "$number" ] || continue
+              files=$(gh api --paginate "repos/$REPO/pulls/$number/files?per_page=100" --jq '.[].filename')
+              if grep -q '^supabase/migrations/' <<< "$files"; then
+                echo "Blocking #$number"
+                gh api "repos/$REPO/statuses/$sha" --silent \
+                  -f state=failure \
+                  -f context=Migrations \
+                  -f description='New migrations on main: update this branch'
+              fi
+            done <<< "$pulls"
+          )
+          for attempt in 1 2 3 4 5; do
+            # Not "if block": bash ignores "set -e" inside a condition
+            set +e; block; result=$?; set -e
+            [ "$result" -ne 0 ] || exit 0
+            sleep $((attempt * 10))
+          done
+          echo "::error::Could not block every pull request with migrations. Run this job again before merging another one."
+          exit 1

@@ -1,4 +1,5 @@
 import Head from 'next/head';
+import { PUBLISHER_NAME } from '../constants';
 
 export default function Privacy() {
   return (
@@ -9,11 +10,11 @@ export default function Privacy() {
       <section>
         <h1>Privacy Policy — bytebeat.cloud</h1>
         <div>
-          <p>Last updated: 2025-12-02</p>
+          <p>Last updated: 2026-12-22</p>
 
           <h2>1. Who is responsible?</h2>
           <p>
-            <strong>Publisher:</strong> {process.env.NEXT_PUBLIC_LEGAL_PUBLISHER_NAME}
+            <strong>Publisher:</strong> {PUBLISHER_NAME}
             <br />
             <strong>Contact:</strong> {process.env.NEXT_PUBLIC_LEGAL_CONTACT_EMAIL}
             <br />
@@ -44,7 +45,7 @@ export default function Privacy() {
           </p>
           <ul>
             <li>
-              <strong>GitHub Pages</strong> — hosting static site assets (GitHub, Inc.)
+              <strong>Vercel</strong> — hosting the site (Vercel Inc.)
             </li>
             <li>
               <strong>Supabase</strong> — database and auth (data processor)
