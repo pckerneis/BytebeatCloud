@@ -12,6 +12,14 @@ export const POST_CATEGORIES: { value: PostCategory; label: string; description:
   { value: 'shitpost', label: 'Shitpost', description: 'A joke or a passing thought' },
 ];
 
+/** What the feeds can be filtered by. "none" stands for the posts without a category. */
+export type CategoryFilterValue = PostCategory | 'none';
+
+export const CATEGORY_FILTERS: { value: CategoryFilterValue; label: string }[] = [
+  ...POST_CATEGORIES,
+  { value: 'none', label: 'No category' },
+];
+
 export function toPostCategory(value: unknown): PostCategory | null {
   return POST_CATEGORIES.find((category) => category.value === value)?.value ?? null;
 }
@@ -21,15 +29,24 @@ export function getCategoryLabel(value: PostCategory): string {
 }
 
 /** Read the categories of an address, separated by commas. Unknown ones are ignored. */
-export function parseCategories(value: string | string[] | undefined): PostCategory[] {
+export function parseCategories(value: string | string[] | undefined): CategoryFilterValue[] {
   const names = typeof value === 'string' ? value.split(',') : [];
-  return POST_CATEGORIES.map((category) => category.value).filter((name) => names.includes(name));
+  return CATEGORY_FILTERS.map((filter) => filter.value).filter((name) => names.includes(name));
 }
 
-/** Add or remove a category. Picking all of them is the same as no filter. */
-export function toggleCategory(selected: PostCategory[], category: PostCategory): PostCategory[] {
+/** Add or remove a filter. Picking all of them is the same as no filter. */
+export function toggleCategory(
+  selected: CategoryFilterValue[],
+  category: CategoryFilterValue,
+): CategoryFilterValue[] {
   const next = selected.includes(category)
     ? selected.filter((other) => other !== category)
     : [...selected, category];
-  return next.length === POST_CATEGORIES.length ? [] : next;
+  return next.length === CATEGORY_FILTERS.length ? [] : next;
+}
+
+/** PostgREST condition for the queries that do not go through a feed function */
+export function toCategoryCondition(selected: CategoryFilterValue[]): string {
+  const condition = `category.in.(${selected.filter((value) => value !== 'none').join(',')})`;
+  return selected.includes('none') ? `${condition},category.is.null` : condition;
 }

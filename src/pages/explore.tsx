@@ -16,7 +16,11 @@ import { PlaylistCard } from '../components/PlaylistCard';
 import { PullToRefreshIndicator } from '../components/PullToRefreshIndicator';
 import { CategoryFilter } from '../components/CategoryFilter';
 import { SearchForm } from '../components/SearchForm';
-import { parseCategories, type PostCategory } from '../model/postCategory';
+import {
+  parseCategories,
+  toCategoryCondition,
+  type CategoryFilterValue,
+} from '../model/postCategory';
 import {
   EMPTY_SEARCH_FILTERS,
   hasSearchCriteria,
@@ -140,7 +144,7 @@ export default function ExplorePage() {
     resetPagination();
   }, [categoryKey, resetPagination]);
 
-  const handleCategoriesChange = (next: PostCategory[]) => {
+  const handleCategoriesChange = (next: CategoryFilterValue[]) => {
     const query = { ...router.query };
     if (next.length > 0) query.category = next.join(',');
     else delete query.category;
@@ -287,7 +291,7 @@ export default function ExplorePage() {
 
           if (ids.length > 0) {
             let request = supabase.from('posts_with_meta').select().in('id', ids);
-            if (categories.length > 0) request = request.in('category', categories);
+            if (categories.length > 0) request = request.or(toCategoryCondition(categories));
             const result = await request;
 
             data = shuffle(result.data ?? []) as PostRow[];
@@ -323,7 +327,7 @@ export default function ExplorePage() {
         }
       } else if (activeTab === 'recent') {
         let request = supabase.from('posts_with_meta').select().eq('is_draft', false);
-        if (categories.length > 0) request = request.in('category', categories);
+        if (categories.length > 0) request = request.or(toCategoryCondition(categories));
         const result = await request.order('published_at', { ascending: false }).range(from, to);
 
         data = (result.data ?? []) as PostRow[];

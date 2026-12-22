@@ -1,7 +1,8 @@
 -- Optional category of a post, chosen by its author. It tells why the post was
 -- published, where tags tell what it is made of. Existing posts have none.
 --
--- The feeds accept a list of categories. Without it, they return every post, as
+-- The feeds accept a list of categories, where 'none' stands for posts without a
+-- category. Without it, they return every post, as
 -- before. The previous functions have to be dropped rather than kept as overloads,
 -- because calls without the new parameter would be ambiguous.
 -- Apart from the category, all definitions are unchanged since migrations 070
@@ -121,7 +122,7 @@ ranked as (
   left join fav on fav.post_id = p.id
   left join followers on followers.followed_id = p.profile_id
   where p.is_draft = false
-    and (categories is null or p.category = any (categories))
+    and (categories is null or coalesce(p.category, 'none') = any (categories))
   order by score desc, p.published_at desc, p.id
   limit page_size offset page * page_size
 )
@@ -178,7 +179,7 @@ ranked as (
   left join fav on fav.post_id = p.id
   left join followers on followers.followed_id = p.profile_id
   where p.is_draft = false
-    and (categories is null or p.category = any (categories))
+    and (categories is null or coalesce(p.category, 'none') = any (categories))
   order by score desc, p.published_at desc, p.id
   limit page_size offset page * page_size
 )
@@ -197,7 +198,7 @@ AS $$
     SELECT p.id
     FROM posts p
     WHERE p.is_draft = false
-      AND (categories IS NULL OR p.category = ANY (categories))
+      AND (categories IS NULL OR coalesce(p.category, 'none') = ANY (categories))
     ORDER BY random()
     LIMIT get_random_posts.count
   )

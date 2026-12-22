@@ -315,6 +315,12 @@ test.describe('Explore page - categories', () => {
       await expect(posts).toHaveCount(2);
       await expect(page).toHaveURL(/category=track(,|%2C)shitpost/);
 
+      await filter.getByRole('button', { name: 'Shitpost' }).click();
+      await filter.getByRole('button', { name: 'Track' }).click();
+      await filter.getByRole('button', { name: 'No category' }).click();
+      await expect(posts).toHaveCount(1);
+      await expect(posts).toContainText('Unsorted');
+
       await filter.getByRole('button', { name: 'All' }).click();
       await expect(posts).toHaveCount(3);
     });

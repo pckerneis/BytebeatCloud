@@ -9,19 +9,12 @@
 
 .category-filter {
   margin-top: 14px;
-}
-
-.category-filter p {
-  margin: 8px 0 0;
-}
-
-.category-filter-buttons {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.category-filter-buttons button {
+.category-filter button {
   min-height: 32px;
   padding: 0 14px;
   border: 1px solid var(--button-border-color);
@@ -33,7 +26,7 @@
   cursor: pointer;
 }
 
-.category-filter-buttons button[aria-pressed='true'] {
+.category-filter button[aria-pressed='true'] {
   border-color: var(--accent-color);
   background: var(--accent-color);
   color: var(--button-primary-text-color);
