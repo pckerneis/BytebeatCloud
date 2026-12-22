@@ -37,6 +37,7 @@ describe('parseSearchQuery', () => {
       from: '2026-01-01',
       to: '2026-02-01',
       type: 'fork' as const,
+      categories: ['track' as const, 'none' as const],
       sort: 'favorites' as const,
     };
     expect(parseSearchQuery(toSearchQuery(filters))).toEqual(filters);
@@ -51,6 +52,7 @@ describe('parseSearchQuery', () => {
         period: 'decade',
         from: '2026-13-45',
         type: 'x',
+        category: 'x',
         sort: 'x',
       }),
     ).toEqual(EMPTY_SEARCH_FILTERS);
@@ -73,6 +75,7 @@ describe('active filters', () => {
     expect(hasSearchCriteria(filters)).toBe(false);
     expect(hasSearchCriteria({ ...filters, terms: 'bus' })).toBe(true);
     expect(countActiveFilters({ ...filters, by: ['nir', 'bob'] })).toBe(2);
+    expect(countActiveFilters({ ...filters, categories: ['track', 'none'] })).toBe(2);
     expect(hasSearchCriteria({ ...filters, from: '2026-01-01' })).toBe(true);
   });
 
@@ -87,6 +90,11 @@ describe('toSearchParams', () => {
   it('sends every author', () => {
     const params = toSearchParams({ ...EMPTY_SEARCH_FILTERS, by: ['nir', 'bob'] });
     expect(params.by_authors).toEqual(['nir', 'bob']);
+  });
+
+  it('sends every category', () => {
+    const params = toSearchParams({ ...EMPTY_SEARCH_FILTERS, categories: ['cover', 'none'] });
+    expect(params.by_categories).toEqual(['cover', 'none']);
   });
 
   it('only sends the query for a search by text', () => {

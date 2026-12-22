@@ -1,10 +1,10 @@
 -- Optional category of a post, chosen by its author. It tells why the post was
 -- published, where tags tell what it is made of. Existing posts have none.
 --
--- The feeds accept a list of categories, where 'none' stands for posts without a
--- category. Without it, they return every post, as
--- before. The previous functions have to be dropped rather than kept as overloads,
--- because calls without the new parameter would be ambiguous.
+-- The feeds and the search accept a list of categories, where 'none' stands for posts
+-- without a category. Without it, they return every post, as before. The previous
+-- functions have to be dropped rather than kept as overloads, because calls without
+-- the new parameter would be ambiguous.
 -- Apart from the category, all definitions are unchanged since migrations 070
 -- (views), 072 (feeds) and 074 (search_posts).
 
@@ -222,7 +222,8 @@ CREATE FUNCTION public.search_posts(
   published_from timestamptz DEFAULT NULL, -- inclusive
   published_before timestamptz DEFAULT NULL, -- exclusive
   only_forks boolean DEFAULT NULL,         -- false: originals only
-  sort_by text DEFAULT NULL                -- relevance, newest or favorites
+  sort_by text DEFAULT NULL,               -- relevance, newest or favorites
+  by_categories text[] DEFAULT NULL        -- 'none' for posts without a category
 ) RETURNS TABLE(
   id uuid,
   profile_id uuid,
@@ -333,6 +334,7 @@ AS $$
       AND (published_before IS NULL OR p.published_at < published_before)
       -- A fork stays a fork when its original post is deleted
       AND (only_forks IS NULL OR p.is_fork = only_forks)
+      AND (by_categories IS NULL OR coalesce(p.category, 'none') = ANY (by_categories))
       AND (
         (fork_of_author IS NULL AND fork_of_post IS NULL)
         OR p.id IN (SELECT t.id FROM fork_tree t)
