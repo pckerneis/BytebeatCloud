@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { PostEditorState } from './usePostEditorState';
+import { PostCategory } from '../model/postCategory';
 import { TextmodeProgram } from '../model/textmode';
 
 const DRAFT_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000; // 7 days
@@ -14,6 +15,7 @@ export interface DraftData {
   liveUpdateEnabled?: boolean;
   autoSkipDuration?: number | null;
   textmodeProgram?: TextmodeProgram | null;
+  category?: PostCategory | null;
   timestamp?: number;
 }
 
@@ -42,6 +44,7 @@ export function usePostDraftPersistence(
       liveUpdateEnabled: state.liveUpdateEnabled,
       autoSkipDuration: state.autoSkipDuration,
       textmodeProgram: state.textmodeProgram,
+      category: state.category,
       timestamp: Date.now(),
     };
 
@@ -62,6 +65,7 @@ export function usePostDraftPersistence(
     state.liveUpdateEnabled,
     state.autoSkipDuration,
     state.textmodeProgram,
+    state.category,
   ]);
 
   const loadDraft = (): DraftData | null => {

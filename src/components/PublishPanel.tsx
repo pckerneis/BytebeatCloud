@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { PostCategory } from '../model/postCategory';
 import { LicenseOption, LICENSE_OPTIONS } from '../model/postEditor';
+import { CategoryField } from './CategoryField';
 
 interface PublishPanelProps {
   isOpen: boolean;
@@ -9,6 +11,8 @@ interface PublishPanelProps {
   onTitleChange: (title: string) => void;
   description: string;
   onDescriptionChange: (description: string) => void;
+  category: PostCategory | null;
+  onCategoryChange: (category: PostCategory | null) => void;
   license: LicenseOption;
   onLicenseChange: (license: LicenseOption) => void;
   isShareAlikeFork: boolean;
@@ -26,6 +30,8 @@ export function PublishPanel({
   onTitleChange,
   description,
   onDescriptionChange,
+  category,
+  onCategoryChange,
   license,
   onLicenseChange,
   onPublish,
@@ -116,6 +122,8 @@ export function PublishPanel({
                 className="border-bottom-accent-focus"
               />
             </label>
+
+            <CategoryField value={category} onChange={onCategoryChange} />
 
             {/* License field */}
             {isShareAlikeFork ? (

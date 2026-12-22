@@ -131,6 +131,14 @@ SET textmode_program = jsonb_build_object(
 )
 WHERE id = '00000000-0000-4000-9000-000000000009';
 
+-- Most posts have no category, as in production.
+UPDATE public.posts p
+SET category = c.category
+FROM (VALUES
+  (2, 'track'), (3, 'track'), (4, 'experiment'), (5, 'cover'), (7, 'shitpost'), (9, 'experiment')
+) AS c (n, category)
+WHERE p.id = ('00000000-0000-4000-9000-' || lpad(c.n::text, 12, '0'))::uuid;
+
 INSERT INTO public.favorites (profile_id, post_id, created_at)
 SELECT
   ('00000000-0000-4000-8000-00000000000' || u)::uuid, p.id, p.created_at + interval '10 minutes'

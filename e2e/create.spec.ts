@@ -236,6 +236,26 @@ test.describe('Create page - authenticated', () => {
     await expect(page.getByRole('heading', { name: 'E2E Test Post' })).toBeVisible();
   });
 
+  test('publishes with the picked category', async ({ page }) => {
+    await page.goto('/create');
+
+    await page.getByPlaceholder('Name your bytebeat expression').fill('Categorized post');
+    await typeInExpressionEditor(page, 't >> 4');
+
+    // Optional: nothing is picked at first, and a pick can be undone
+    const group = page.getByRole('group', { name: 'Category (optional)' });
+    await expect(group.getByRole('radio', { checked: true })).toHaveCount(0);
+    await group.getByRole('radio', { name: 'Track' }).check();
+    await group.getByRole('button', { name: 'Remove category' }).click();
+    await expect(group.getByRole('radio', { checked: true })).toHaveCount(0);
+
+    await group.getByRole('radio', { name: 'Shitpost' }).check();
+    await page.getByRole('button', { name: 'Publish' }).click();
+
+    await page.waitForURL(/\/post\/[a-f0-9-]+/);
+    await expect(page.getByRole('link', { name: 'Shitpost', exact: true })).toBeVisible();
+  });
+
   test('title field accepts input', async ({ page }) => {
     await page.goto('/create');
 

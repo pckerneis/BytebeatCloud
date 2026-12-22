@@ -14,7 +14,9 @@ import { useSwipeGesture } from '../hooks/useSwipeGesture';
 import { PostDetailView } from '../components/PostDetailView';
 import { PlaylistCard } from '../components/PlaylistCard';
 import { PullToRefreshIndicator } from '../components/PullToRefreshIndicator';
+import { CategoryFilter } from '../components/CategoryFilter';
 import { SearchForm } from '../components/SearchForm';
+import { parseCategories, type PostCategory } from '../model/postCategory';
 import {
   EMPTY_SEARCH_FILTERS,
   hasSearchCriteria,
@@ -125,6 +127,25 @@ export default function ExplorePage() {
       }
     },
   });
+
+  // The address holds the picked categories, so that a filtered feed can be shared
+  const categoryKey = parseCategories(router.query.category).join(',');
+  const categories = parseCategories(categoryKey);
+  const previousCategoryKeyRef = useRef(categoryKey);
+
+  // Has to stay above the effect that loads the posts, which relies on this reset
+  useEffect(() => {
+    if (previousCategoryKeyRef.current === categoryKey) return;
+    previousCategoryKeyRef.current = categoryKey;
+    resetPagination();
+  }, [categoryKey, resetPagination]);
+
+  const handleCategoriesChange = (next: PostCategory[]) => {
+    const query = { ...router.query };
+    if (next.length > 0) query.category = next.join(',');
+    else delete query.category;
+    void router.replace({ pathname: router.pathname, query }, undefined, { shallow: true });
+  };
 
   const handleRefresh = useCallback(() => {
     if (contentType === 'posts') {
@@ -244,6 +265,9 @@ export default function ExplorePage() {
         return;
       }
 
+      // Left out when there is no filter
+      const categoryParam = categories.length > 0 ? { categories } : {};
+
       let data: PostRow[] | null = null;
       let error: any = null;
 
@@ -262,7 +286,9 @@ export default function ExplorePage() {
             .filter((id: string | null): id is string => !!id);
 
           if (ids.length > 0) {
-            const result = await supabase.from('posts_with_meta').select().in('id', ids);
+            let request = supabase.from('posts_with_meta').select().in('id', ids);
+            if (categories.length > 0) request = request.in('category', categories);
+            const result = await request;
 
             data = shuffle(result.data ?? []) as PostRow[];
             if (result.error) {
@@ -283,28 +309,30 @@ export default function ExplorePage() {
           const rpcResult = await supabase.rpc('get_personalized_feed', {
             viewer_id: (user as any).id,
             page: actualPage,
+            ...categoryParam,
           });
           data = (rpcResult.data ?? []) as PostRow[];
           error = rpcResult.error;
         } else {
           const rpcResult = await supabase.rpc('get_global_feed', {
             page: actualPage,
+            ...categoryParam,
           });
           data = (rpcResult.data ?? []) as PostRow[];
           error = rpcResult.error;
         }
       } else if (activeTab === 'recent') {
-        const result = await supabase
-          .from('posts_with_meta')
-          .select()
-          .eq('is_draft', false)
-          .order('published_at', { ascending: false })
-          .range(from, to);
+        let request = supabase.from('posts_with_meta').select().eq('is_draft', false);
+        if (categories.length > 0) request = request.in('category', categories);
+        const result = await request.order('published_at', { ascending: false }).range(from, to);
 
         data = (result.data ?? []) as PostRow[];
         error = result.error;
       } else if (activeTab === 'random') {
-        const rpcResult = await supabase.rpc('get_random_posts', { count: 20 });
+        const rpcResult = await supabase.rpc('get_random_posts', {
+          count: 20,
+          ...categoryParam,
+        });
         data = (rpcResult.data ?? []) as PostRow[];
         error = rpcResult.error;
         setHasMore(false);
@@ -350,7 +378,7 @@ export default function ExplorePage() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, userId, activeTab, authLoading, contentType]);
+  }, [page, userId, activeTab, authLoading, contentType, categoryKey]);
 
   useInfiniteScroll({
     hasMore: contentType === 'playlists' ? hasMorePlaylists : hasMore,
@@ -556,6 +584,7 @@ export default function ExplorePage() {
                 </span>
               )}
             </div>
+            <CategoryFilter value={categories} onChange={handleCategoriesChange} />
             {activeTab === 'random' && (
               <div className="flex-row align-items-center gap-8 mt-10 mb-10">
                 <span className="secondary-text smaller">20 random posts</span>
@@ -577,7 +606,9 @@ export default function ExplorePage() {
             {error && !loading && <p className="error-message">{error}</p>}
             {!loading && !error && posts.length === 0 && (
               <p className="text-centered">
-                {activeTab === 'weekly' ? (
+                {categories.length > 0 ? (
+                  <span>No posts in this selection yet.</span>
+                ) : activeTab === 'weekly' ? (
                   <span>
                     No submission yet.{' '}
                     <Link href={'/create?weekly'}>Participate this week&#39;s challenge!</Link>

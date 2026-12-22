@@ -1,0 +1,89 @@
+/* Post categories */
+
+.chips .category-chip {
+  border-radius: 4px;
+  border-color: var(--accent-color);
+  color: var(--accent-color);
+  font-weight: bold;
+}
+
+.category-filter {
+  margin-top: 14px;
+}
+
+.category-filter p {
+  margin: 8px 0 0;
+}
+
+.category-filter-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.category-filter-buttons button {
+  min-height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--button-border-color);
+  border-radius: 999px;
+  background: var(--button-bg-color);
+  color: var(--text-color);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.category-filter-buttons button[aria-pressed='true'] {
+  border-color: var(--accent-color);
+  background: var(--accent-color);
+  color: var(--button-primary-text-color);
+}
+
+.category-field {
+  min-width: 0;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+}
+
+.category-options {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 8px;
+}
+
+.category-option {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.category-option:has(input:checked) {
+  border-color: var(--accent-color);
+}
+
+.category-option input {
+  margin: 2px 0 0;
+  accent-color: var(--accent-color);
+}
+
+.category-description {
+  display: block;
+  color: var(--secondary-text-color);
+}
+
+.category-remove {
+  margin-top: 8px;
+  padding: 4px 0;
+  border: none;
+  background: none;
+  color: var(--accent-color);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}

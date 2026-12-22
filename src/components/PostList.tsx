@@ -7,10 +7,15 @@ import { useSupabaseAuth } from '../hooks/useSupabaseAuth';
 import { useCurrentWeeklyChallenge } from '../hooks/useCurrentWeeklyChallenge';
 import { favoritePost, unfavoritePost, getFavoritedByUsers } from '../services/favoritesClient';
 import { PostExpressionPlayer } from './PostExpressionPlayer';
-import { TextmodePlayer, TEXTMODE_DEFAULT_MAX_HEIGHT, getTextmodeAspectRatio } from './TextmodePlayer';
+import {
+  TextmodePlayer,
+  TEXTMODE_DEFAULT_MAX_HEIGHT,
+  getTextmodeAspectRatio,
+} from './TextmodePlayer';
 import { usePlayerStore } from '../hooks/usePlayerStore';
 import { formatSampleRate, ModeOption } from '../model/expression';
 import type { LicenseOption } from '../model/postEditor';
+import { getCategoryLabel, type PostCategory } from '../model/postCategory';
 import type { TextmodeProgram } from '../model/textmode';
 import { formatRelativeTime } from '../utils/time';
 import { validateExpression } from '../utils/expression-validator';
@@ -40,6 +45,7 @@ export interface PostRow {
   license?: LicenseOption;
   auto_skip_duration?: number | null;
   textmode_program?: TextmodeProgram | null;
+  category?: PostCategory | null;
 }
 
 export interface PostHighlight {
@@ -160,6 +166,9 @@ export function PostList({
   >({});
   const { user } = useSupabaseAuth();
   const router = useRouter();
+  // From the Explore page, the link of a category stays on the same tab
+  const exploreTab =
+    router.pathname === '/explore' && router.query.tab ? { tab: router.query.tab } : {};
   const { tag: currentWeekTag } = useCurrentWeeklyChallenge();
   const {
     setPlaylist,
@@ -513,6 +522,17 @@ export function PostList({
                       </Link>
                     )}
                     {post.is_draft && <span className="chip draft-badge">Draft</span>}
+                    {post.category && (
+                      <Link
+                        href={{
+                          pathname: '/explore',
+                          query: { ...exploreTab, category: post.category },
+                        }}
+                        className="chip category-chip"
+                      >
+                        {getCategoryLabel(post.category)}
+                      </Link>
+                    )}
                     <span className="chip mode">{post.mode}</span>
                     <span className="chip sample-rate">{formatSampleRate(post.sample_rate)}</span>
                     {lengthCategory && <span className="chip length-chip">{lengthCategory}</span>}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ModeOption, DEFAULT_SAMPLE_RATE } from '../model/expression';
 import { LicenseOption, DEFAULT_LICENSE } from '../model/postEditor';
+import { PostCategory } from '../model/postCategory';
 import { TextmodeProgram } from '../model/textmode';
 
 export interface PostEditorState {
@@ -14,6 +15,7 @@ export interface PostEditorState {
   liveUpdateEnabled: boolean;
   autoSkipDuration: number | null;
   textmodeProgram: TextmodeProgram | null;
+  category: PostCategory | null;
 }
 
 export interface PostEditorStateActions {
@@ -27,6 +29,7 @@ export interface PostEditorStateActions {
   setLiveUpdateEnabled: (enabled: boolean) => void;
   setAutoSkipDuration: (duration: number | null) => void;
   setTextmodeProgram: (program: TextmodeProgram | null) => void;
+  setCategory: (category: PostCategory | null) => void;
   setState: (state: Partial<PostEditorState>) => void;
 }
 
@@ -52,6 +55,7 @@ export function usePostEditorState(
   const [liveUpdateEnabled, setLiveUpdateEnabled] = useState(options.initialLiveUpdate ?? true);
   const [autoSkipDuration, setAutoSkipDuration] = useState<number | null>(null);
   const [textmodeProgram, setTextmodeProgram] = useState<TextmodeProgram | null>(null);
+  const [category, setCategory] = useState<PostCategory | null>(null);
 
   const setState = (state: Partial<PostEditorState>) => {
     if (state.title !== undefined) setTitle(state.title);
@@ -64,6 +68,7 @@ export function usePostEditorState(
     if (state.liveUpdateEnabled !== undefined) setLiveUpdateEnabled(state.liveUpdateEnabled);
     if (state.autoSkipDuration !== undefined) setAutoSkipDuration(state.autoSkipDuration);
     if (state.textmodeProgram !== undefined) setTextmodeProgram(state.textmodeProgram);
+    if (state.category !== undefined) setCategory(state.category);
   };
 
   return {
@@ -77,6 +82,7 @@ export function usePostEditorState(
     liveUpdateEnabled,
     autoSkipDuration,
     textmodeProgram,
+    category,
     setTitle,
     setDescription,
     setExpression,
@@ -87,6 +93,7 @@ export function usePostEditorState(
     setLiveUpdateEnabled,
     setAutoSkipDuration,
     setTextmodeProgram,
+    setCategory,
     setState,
   };
 }
