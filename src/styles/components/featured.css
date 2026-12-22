@@ -1,15 +1,13 @@
 /* Featured posts of the home page */
 
-#featured-title {
-  margin: 22px 0 0;
-  font-size: 1.35em;
+/* Fieldsets are otherwise as wide as their longest title */
+.featured-posts {
+  min-width: 0;
 }
 
 .featured-selected {
-  margin-top: 12px;
   overflow: hidden;
   border: 1px solid var(--border-color);
-  border-radius: 6px;
 }
 
 .featured-selected.playing {

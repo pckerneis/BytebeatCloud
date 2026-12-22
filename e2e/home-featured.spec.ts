@@ -11,7 +11,7 @@ const EMAIL = 'e2e+featured@example.com';
 // Same id as NEXT_PUBLIC_FEATURED_PLAYLIST_ID in playwright.config.ts
 const PLAYLIST_ID = 'fea70000-0000-4000-8000-000000000001';
 
-const featured = (page: Page) => page.getByRole('region', { name: 'Featured' });
+const featured = (page: Page) => page.getByRole('group', { name: 'Featured' });
 
 async function createFeaturedPlaylist(
   posts: { title: string; expression?: string; is_draft?: boolean }[],

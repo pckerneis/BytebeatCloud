@@ -119,8 +119,8 @@ export function FeaturedPosts({
     `${isActive(post) ? 'Stop' : 'Play'} ${formatPostTitle(post.title)}`;
 
   return (
-    <section className="featured-posts" aria-labelledby="featured-title">
-      <h3 id="featured-title">Featured</h3>
+    <fieldset className="featured-posts">
+      <legend>Featured</legend>
       {!posts && <p className="text-centered">Loading featured posts…</p>}
       {posts && selected && (
         <>
@@ -196,6 +196,6 @@ export function FeaturedPosts({
           </p>
         </>
       )}
-    </section>
+    </fieldset>
   );
 }
