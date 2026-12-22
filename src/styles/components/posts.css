@@ -141,7 +141,8 @@ h3 mark {
   margin-top: 14px;
 }
 
-.search-link {
+.button.search-link {
+  background: var(--button-secondary-bg-color);
   border-color: var(--accent-color);
   color: var(--accent-color);
 }

@@ -451,7 +451,7 @@ export default function PlaylistEditPage() {
             <div className="mt-30 flex-row gap-8">
               <button
                 type="button"
-                className="button"
+                className="button primary"
                 disabled={savePending || !editTitle.trim()}
                 onClick={handleSave}
               >
