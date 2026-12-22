@@ -10,9 +10,14 @@ import { PostExpressionPlayer } from '../components/PostExpressionPlayer';
 import { useBytebeatPlayer } from '../hooks/useBytebeatPlayer';
 import { usePlayerStore } from '../hooks/usePlayerStore';
 import { ModeOption } from '../model/expression';
+import { FeaturedPosts } from '../components/FeaturedPosts';
+import { getLatestPlaylistPosts } from '../services/playlistsClient';
 import { WeeklyPodium } from '../components/WeeklyPodium';
 import { useCurrentWeeklyChallenge } from '../hooks/useCurrentWeeklyChallenge';
 import { formatPostByAuthor } from '../utils/post-format';
+
+const FEATURED_PLAYLIST_ID = process.env.NEXT_PUBLIC_FEATURED_PLAYLIST_ID;
+const FEATURED_COUNT = 6;
 
 function shortenVersion(version: string | undefined): string | undefined {
   return version?.slice(0, 7);
@@ -21,6 +26,11 @@ function shortenVersion(version: string | undefined): string | undefined {
 export default function Home() {
   const { user, loading: authLoading } = useSupabaseAuth();
   const userId = user?.id;
+  // Null while they load. Empty: no selection, trending posts are shown instead.
+  const [featuredPosts, setFeaturedPosts] = useState<PostRow[] | null>(
+    FEATURED_PLAYLIST_ID ? null : [],
+  );
+  const showTrending = featuredPosts?.length === 0;
   const [trendingPosts, setTrendingPosts] = useState<PostRow[]>([]);
   const [trendingLoading, setTrendingLoading] = useState(true);
   const [trendingError, setTrendingError] = useState('');
@@ -39,8 +49,20 @@ export default function Home() {
   const [activeTopPickId, setActiveTopPickId] = useState<string | null>(null);
 
   useEffect(() => {
+    if (!FEATURED_PLAYLIST_ID) return;
+
+    let cancelled = false;
+    void getLatestPlaylistPosts(FEATURED_PLAYLIST_ID, FEATURED_COUNT).then((posts) => {
+      if (!cancelled) setFeaturedPosts(posts);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  useEffect(() => {
     // Wait for auth, otherwise signed-in users load everything twice
-    if (authLoading) return;
+    if (authLoading || !showTrending) return;
 
     let cancelled = false;
 
@@ -77,7 +99,7 @@ export default function Home() {
     return () => {
       cancelled = true;
     };
-  }, [userId, authLoading]);
+  }, [userId, authLoading, showTrending]);
 
   useEffect(() => {
     // Wait for auth, otherwise signed-in users load everything twice
@@ -240,19 +262,12 @@ export default function Home() {
           tiny musical expressions.
         </p>
 
-        <p>
-          BytebeatCloud is open-source and community-driven. Ideas and contributions welcome on{' '}
-          <Link href="https://github.com/pckerneis/BytebeatCloud" target="_blank">
-            GitHub
-          </Link>
-          !
-        </p>
-
-        {linkToDiscord && (
-          <p>
-            Join the community on <Link href={linkToDiscord}>Discord</Link> to exchange about
-            bytebeat techniques, suggest features or report bugs.
-          </p>
+        {FEATURED_PLAYLIST_ID && !showTrending && (
+          <FeaturedPosts
+            playlistId={FEATURED_PLAYLIST_ID}
+            posts={featuredPosts}
+            currentUserId={userId}
+          />
         )}
 
         {currentTheme && (
@@ -313,24 +328,44 @@ export default function Home() {
             <Link href="/explore">Browse existing bytebeats</Link> or{' '}
             <Link href="/create">create your own</Link>.
           </p>
+
+          <p>
+            BytebeatCloud is open-source and community-driven. Ideas and contributions welcome on{' '}
+            <Link href="https://github.com/pckerneis/BytebeatCloud" target="_blank">
+              GitHub
+            </Link>
+            !
+          </p>
+
+          {linkToDiscord && (
+            <p>
+              Join the community on <Link href={linkToDiscord}>Discord</Link> to exchange about
+              bytebeat techniques, suggest features or report bugs.
+            </p>
+          )}
         </fieldset>
 
-        <section className="mt-30">
-          <h3>Trending posts</h3>
-          {trendingLoading && <p className="text-centered">Loading trending posts…</p>}
-          {!trendingLoading && trendingError && <p className="error-message">{trendingError}</p>}
-          {!trendingLoading && !trendingError && trendingPosts.length === 0 && (
-            <p className="text-centered">No trending posts yet.</p>
-          )}
-          {!trendingLoading && !trendingError && trendingPosts.length > 0 && (
-            <>
-              <PostList posts={trendingPosts} currentUserId={user ? (user as any).id : undefined} />
-              <p className="text-centered">
-                <Link href="/explore">Explore more posts →</Link>
-              </p>
-            </>
-          )}
-        </section>
+        {showTrending && (
+          <section className="mt-30">
+            <h3>Trending posts</h3>
+            {trendingLoading && <p className="text-centered">Loading trending posts…</p>}
+            {!trendingLoading && trendingError && <p className="error-message">{trendingError}</p>}
+            {!trendingLoading && !trendingError && trendingPosts.length === 0 && (
+              <p className="text-centered">No trending posts yet.</p>
+            )}
+            {!trendingLoading && !trendingError && trendingPosts.length > 0 && (
+              <>
+                <PostList
+                  posts={trendingPosts}
+                  currentUserId={user ? (user as any).id : undefined}
+                />
+                <p className="text-centered">
+                  <Link href="/explore">Explore more posts →</Link>
+                </p>
+              </>
+            )}
+          </section>
+        )}
 
         <div className="home-footer">
           <div>

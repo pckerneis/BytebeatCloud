@@ -16,6 +16,8 @@ function getSupabaseEnv() {
     NEXT_PUBLIC_SUPABASE_URL: status.API_URL,
     NEXT_PUBLIC_SUPABASE_ANON_KEY: status.PUBLISHABLE_KEY,
     SUPABASE_SERVICE_ROLE_KEY: status.SERVICE_ROLE_KEY,
+    // Created by home-featured.spec.ts. The section is hidden while the playlist does not exist.
+    NEXT_PUBLIC_FEATURED_PLAYLIST_ID: 'fea70000-0000-4000-8000-000000000001',
   };
 
   process.env.NEXT_PUBLIC_SUPABASE_URL = env.NEXT_PUBLIC_SUPABASE_URL;

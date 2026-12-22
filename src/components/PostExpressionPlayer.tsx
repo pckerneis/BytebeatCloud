@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type MouseEventHandler } from 'react';
+import { useRef, type MouseEventHandler } from 'react';
+import { useIsCropped } from '../hooks/useIsCropped';
 import { ReadonlyExpression } from './ExpressionEditor';
 
 interface PostExpressionPlayerProps {
@@ -19,20 +20,7 @@ export function PostExpressionPlayer({
   skipMinification,
 }: PostExpressionPlayerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const [isCropped, setIsCropped] = useState(false);
-
-  useEffect(() => {
-    const el = containerRef.current;
-    if (!el || !height) return;
-    const observer = new ResizeObserver(() => {
-      setIsCropped(el.scrollHeight > el.clientHeight);
-    });
-    observer.observe(el);
-    return () => {
-      observer.disconnect();
-      setIsCropped(false);
-    };
-  }, [height]);
+  const isCropped = useIsCropped(containerRef, { enabled: Boolean(height) });
 
   const handleClick = () => {
     void onTogglePlay();
