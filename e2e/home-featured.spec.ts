@@ -12,7 +12,9 @@ const PLAYLIST_ID = 'fea70000-0000-4000-8000-000000000001';
 
 const featured = (page: Page) => page.getByRole('region', { name: 'Featured' });
 
-async function createFeaturedPlaylist(posts: { title: string; is_draft?: boolean }[]) {
+async function createFeaturedPlaylist(
+  posts: { title: string; expression?: string; is_draft?: boolean }[],
+) {
   const { userId } = await ensureTestUserProfile(EMAIL, 'e2e_featured');
   const { error } = await supabaseAdmin
     .from('playlists')
@@ -22,7 +24,15 @@ async function createFeaturedPlaylist(posts: { title: string; is_draft?: boolean
   for (const [index, post] of posts.entries()) {
     const { data } = await supabaseAdmin
       .from('posts')
-      .insert({ profile_id: userId, expression: 't*5', mode: 'uint8', sample_rate: 8000, ...post })
+      .insert({
+        profile_id: userId,
+        expression: 't*5',
+        mode: 'uint8',
+        sample_rate: 8000,
+        // Posts are drafts by default
+        is_draft: false,
+        ...post,
+      })
       .select('id')
       .single();
     const { error: entryError } = await supabaseAdmin
@@ -56,7 +66,7 @@ test('home page shows the last entries of the featured playlist, newest first', 
 
   await page.goto('/');
 
-  await expect(featured(page).locator('.featured-post-title')).toHaveText([
+  await expect(featured(page).locator('.featured-list .featured-title')).toHaveText([
     'Pick 7',
     'Pick 6',
     'Pick 5',
@@ -72,18 +82,31 @@ test('home page shows the last entries of the featured playlist, newest first', 
 });
 
 test('featured posts can be played one by one or all together', async ({ page }) => {
-  await createFeaturedPlaylist([{ title: 'First pick' }, { title: 'Second pick' }]);
+  await createFeaturedPlaylist([
+    { title: 'First pick' },
+    { title: 'Second pick', expression: 't*7' },
+  ]);
   await page.goto('/');
 
-  await featured(page).getByRole('button', { name: 'Play First pick' }).click();
-  await expect(page.locator('.played-post-name')).toContainText('First pick');
+  // The large post is the last one played
+  const selected = featured(page).getByRole('article');
+  const list = featured(page).getByRole('list');
+  await expect(selected).toContainText('Second pick');
+  await expect(selected).toContainText('t*7');
 
-  await featured(page).getByRole('button', { name: 'Stop First pick' }).click();
-  await expect(featured(page).getByRole('button', { name: 'Play First pick' })).toBeVisible();
+  await list.getByRole('button', { name: 'Play First pick' }).click();
+  await expect(page.locator('.played-post-name')).toContainText('First pick');
+  await expect(selected).toContainText('First pick');
+  await expect(selected).toContainText('t*5');
+
+  await selected.getByRole('button', { name: 'Stop First pick' }).click();
+  await expect(list.getByRole('button', { name: 'Play First pick' })).toBeVisible();
+  await expect(selected).toContainText('First pick');
 
   await featured(page).getByRole('button', { name: 'Play all' }).click();
-  await expect(featured(page).getByRole('button', { name: 'Stop Second pick' })).toBeVisible();
+  await expect(list.getByRole('button', { name: 'Stop Second pick' })).toBeVisible();
   await expect(page.locator('.played-post-name')).toContainText('Second pick');
+  await expect(selected).toContainText('Second pick');
 
   // Goes on to the next post
   await expect

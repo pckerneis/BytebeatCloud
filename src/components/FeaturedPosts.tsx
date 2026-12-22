@@ -1,9 +1,9 @@
 import Link from 'next/link';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useBytebeatPlayer } from '../hooks/useBytebeatPlayer';
 import { usePlayerStore } from '../hooks/usePlayerStore';
+import { minimizeExpression } from '../utils/minimize-expression';
 import { formatAuthorUsername, formatPostTitle } from '../utils/post-format';
-import { PostExpressionPlayer } from './PostExpressionPlayer';
 import type { PostRow } from './PostList';
 
 interface FeaturedPostsProps {
@@ -13,46 +13,19 @@ interface FeaturedPostsProps {
   currentUserId?: string;
 }
 
-interface PlayButtonProps {
-  post: PostRow;
-  isActive: boolean;
-  onClick: () => void;
-}
-
-function PlayButton({ post, isActive, onClick }: Readonly<PlayButtonProps>) {
+function PlayIcon({ isActive }: Readonly<{ isActive: boolean }>) {
   return (
-    <button
-      type="button"
-      className="featured-play-button"
-      aria-label={`${isActive ? 'Stop' : 'Play'} ${formatPostTitle(post.title)}`}
-      onClick={onClick}
-    >
-      <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-        <path d={isActive ? 'M3 3h10v10H3z' : 'M4 2l10 6-10 6z'} />
-      </svg>
-    </button>
+    <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+      <path d={isActive ? 'M3 3h10v10H3z' : 'M4 2l10 6-10 6z'} />
+    </svg>
   );
 }
 
-function PostAuthor({ post }: Readonly<{ post: PostRow }>) {
-  const username = formatAuthorUsername(post.author_username);
-  return post.author_username ? (
-    <Link href={`/u/${username}`}>@{username}</Link>
-  ) : (
-    <span>@{username}</span>
-  );
+function pluralize(count: number, noun: string) {
+  return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
 
-function PostLength({ post }: Readonly<{ post: PostRow }>) {
-  const length = post.expression.length;
-  return (
-    <>
-      {length} character{length === 1 ? '' : 's'}
-    </>
-  );
-}
-
-/** Posts of a playlist: the first one shown large with its code, the others in a list. */
+/** Posts of a playlist: the last one played is shown large with its code, above the whole list. */
 export function FeaturedPosts({ playlistId, posts, currentUserId }: Readonly<FeaturedPostsProps>) {
   const { toggle, stop, isPlaying } = useBytebeatPlayer();
   const {
@@ -70,6 +43,12 @@ export function FeaturedPosts({ playlistId, posts, currentUserId }: Readonly<Fea
     // setCurrentUserId is a new function on each render
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUserId]);
+
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+
+  // Also follows the player bar. The selection stays when playback stops.
+  const playedId = posts?.find((post) => post.id === currentPost?.id)?.id;
+  if (playedId && playedId !== selectedId) setSelectedId(playedId);
 
   const isActive = (post: PostRow) => isPlaying && currentPost?.id === post.id;
 
@@ -96,69 +75,83 @@ export function FeaturedPosts({ playlistId, posts, currentUserId }: Readonly<Fea
     void handlePlay(posts[0]);
   };
 
-  const [lead, ...others] = posts ?? [];
-  const isAnyActive = !!posts?.some(isActive);
+  const selected = posts?.find((post) => post.id === selectedId) ?? posts?.[0];
+  const activePost = posts?.find(isActive);
+
+  const playLabel = (post: PostRow) =>
+    `${isActive(post) ? 'Stop' : 'Play'} ${formatPostTitle(post.title)}`;
 
   return (
     <section className="featured-posts" aria-labelledby="featured-title">
       <div className="featured-header">
         <h3 id="featured-title">Featured</h3>
-        {posts && !isAnyActive && (
-          <button type="button" className="button primary" onClick={handlePlayAll}>
-            Play all
+        {posts && (
+          <button
+            type="button"
+            className="button primary"
+            onClick={() => (activePost ? void handlePlay(activePost) : handlePlayAll())}
+          >
+            {activePost ? 'Stop' : 'Play all'}
           </button>
         )}
       </div>
-      {!lead && <p className="text-centered">Loading featured posts…</p>}
-      {lead && (
+      {!posts && <p className="text-centered">Loading featured posts…</p>}
+      {posts && selected && (
         <>
-          <article className={`featured-lead${isActive(lead) ? ' playing' : ''}`}>
-            <PostExpressionPlayer
-              expression={lead.expression}
-              isActive={isActive(lead)}
-              onTogglePlay={() => handlePlay(lead)}
-              height={180}
-              disableCopy={lead.license === 'all-rights-reserved'}
-              hideOverlay
-            />
-            <div className="featured-lead-info">
-              <PlayButton
-                post={lead}
-                isActive={isActive(lead)}
-                onClick={() => void handlePlay(lead)}
-              />
+          <article className={`featured-selected${isActive(selected) ? ' playing' : ''}`}>
+            <pre className="featured-code">{minimizeExpression(selected.expression)}</pre>
+            <div className="featured-info">
+              <button
+                type="button"
+                className="featured-play-button"
+                aria-label={playLabel(selected)}
+                onClick={() => void handlePlay(selected)}
+              >
+                <PlayIcon isActive={isActive(selected)} />
+              </button>
               <div className="featured-names">
-                <Link href={`/post/${lead.id}`} className="featured-post-title">
-                  {formatPostTitle(lead.title)}
-                </Link>
+                <strong className="featured-title">{formatPostTitle(selected.title)}</strong>
                 <span className="secondary-text smaller">
-                  <PostAuthor post={lead} /> · <PostLength post={lead} />
+                  {selected.author_username ? (
+                    <Link href={`/u/${selected.author_username}`}>
+                      @{formatAuthorUsername(selected.author_username)}
+                    </Link>
+                  ) : (
+                    `@${formatAuthorUsername(selected.author_username)}`
+                  )}{' '}
+                  · {pluralize(selected.expression.length, 'character')}
                 </span>
+              </div>
+              <div className="featured-links chips smaller">
+                <span className="chip">♥ {selected.favorites_count ?? 0}</span>
+                <span className="chip">{pluralize(selected.comments_count ?? 0, 'comment')}</span>
+                <Link href={`/post/${selected.id}`}>Open</Link>
+                {selected.license !== 'all-rights-reserved' && (
+                  <Link href={`/fork/${selected.id}`}>Fork</Link>
+                )}
               </div>
             </div>
           </article>
-          <ul className="featured-list">
-            {others.map((post) => (
+          <ol className="featured-list">
+            {posts.map((post) => (
               <li key={post.id} className={isActive(post) ? 'playing' : undefined}>
-                <PlayButton
-                  post={post}
-                  isActive={isActive(post)}
+                <button
+                  type="button"
+                  aria-label={playLabel(post)}
                   onClick={() => void handlePlay(post)}
-                />
-                <div className="featured-names">
-                  <Link href={`/post/${post.id}`} className="featured-post-title">
-                    {formatPostTitle(post.title)}
-                  </Link>
-                  <span className="smaller">
-                    <PostAuthor post={post} />
+                >
+                  <PlayIcon isActive={isActive(post)} />
+                  <strong className="featured-title">{formatPostTitle(post.title)}</strong>
+                  <span className="featured-author secondary-text smaller">
+                    @{formatAuthorUsername(post.author_username)}
                   </span>
-                </div>
-                <span className="featured-length secondary-text smaller">
-                  <PostLength post={post} />
-                </span>
+                  <span className="featured-length secondary-text smaller">
+                    {pluralize(post.expression.length, 'character')}
+                  </span>
+                </button>
               </li>
             ))}
-          </ul>
+          </ol>
           <p>
             <Link href={`/playlists/${playlistId}`}>See the whole selection →</Link>
           </p>

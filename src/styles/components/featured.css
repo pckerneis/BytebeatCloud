@@ -5,79 +5,56 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  min-height: 40px;
-  margin-top: 12px;
+  margin-top: 22px;
 }
 
 .featured-header h3 {
   margin: 0;
-  font-size: 1.3em;
+  font-size: 1.35em;
 }
 
-.featured-lead {
-  margin-top: 10px;
+.featured-header .button {
+  min-height: 40px;
+  padding: 0 14px;
+}
+
+.featured-selected {
+  margin-top: 12px;
   overflow: hidden;
   border: 1px solid var(--border-color);
   border-radius: 6px;
 }
 
-.featured-lead.playing {
+.featured-selected.playing {
   border-color: var(--accent-color);
 }
 
-.featured-lead.playing,
+.featured-selected.playing,
 .featured-list li.playing {
   background: var(--post-expression-playing-background-color);
 }
 
-.featured-lead .post-expression {
-  font-size: 1em;
-}
-
-.featured-lead-info,
-.featured-list li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.featured-lead-info {
-  padding: 12px;
-}
-
-.featured-list {
-  margin: 8px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.featured-list li {
-  min-height: 60px;
-  padding: 6px 12px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.featured-names {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-width: 0;
-}
-
-.featured-post-title {
+/* Fixed height: the list must not move when another post is selected */
+.featured-code {
+  height: 170px;
+  margin: 0;
+  padding: 16px 18px 0;
   overflow: hidden;
-  color: var(--text-color);
-  font-weight: bold;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  background: var(--code-bg-color);
+  color: var(--code-text-color);
+  font-family: inherit;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  mask-image: linear-gradient(#000 70%, transparent);
 }
 
-.featured-lead .featured-post-title {
-  font-size: 1.2em;
-}
-
-.featured-length {
-  flex-shrink: 0;
+.featured-info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  padding: 12px 18px;
 }
 
 .featured-play-button {
@@ -85,8 +62,8 @@
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 44px;
-  height: 44px;
+  width: 52px;
+  height: 52px;
   padding: 0;
   border: none;
   border-radius: 50%;
@@ -96,10 +73,91 @@
 }
 
 .featured-play-button svg {
-  width: 40%;
+  width: 20px;
 }
 
-.featured-lead .featured-play-button {
-  width: 52px;
-  height: 52px;
+.featured-names {
+  display: flex;
+  flex: 1 1 180px;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.featured-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.featured-names .featured-title {
+  font-size: 1.25em;
+}
+
+.featured-links {
+  gap: 8px;
+  align-items: center;
+}
+
+.featured-links .chip {
+  padding: 3px 10px;
+  font-size: inherit;
+}
+
+.featured-links a {
+  padding: 4px;
+}
+
+.featured-list {
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.featured-list li {
+  border-bottom: 1px solid var(--border-color);
+}
+
+.featured-list button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 4px 10px;
+  border: none;
+  background: transparent;
+  color: var(--text-color);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.featured-list button:hover .featured-title {
+  text-decoration: underline;
+}
+
+.featured-list svg {
+  flex-shrink: 0;
+  width: 14px;
+  color: var(--accent-color);
+}
+
+.featured-list .featured-title {
+  min-width: 0;
+}
+
+.featured-author {
+  flex: 1 0 auto;
+}
+
+.featured-length {
+  flex-shrink: 0;
+}
+
+/* Not enough room for it, and the selected post shows it */
+@media (max-width: 768px) {
+  .featured-length {
+    display: none;
+  }
 }

@@ -8,8 +8,6 @@ interface PostExpressionPlayerProps {
   height?: number;
   disableCopy?: boolean;
   skipMinification?: boolean;
-  /** For players that have their own play button next to the code */
-  hideOverlay?: boolean;
 }
 
 export function PostExpressionPlayer({
@@ -19,7 +17,6 @@ export function PostExpressionPlayer({
   height,
   disableCopy,
   skipMinification,
-  hideOverlay,
 }: PostExpressionPlayerProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [isCropped, setIsCropped] = useState(false);
@@ -66,7 +63,7 @@ export function PostExpressionPlayer({
         skipMinification={skipMinification}
       />
       {isCropped && <div className="post-expression-crop-fade" aria-hidden="true" />}
-      {!isActive && !hideOverlay && (
+      {!isActive && (
         <div className="post-expression-overlay" aria-hidden="true">
           <button type="button" className="post-expression-play-button" onClick={handleButtonClick}>
             ▶
