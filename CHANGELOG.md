@@ -17,7 +17,7 @@ Entries up to November 2026 were reconstructed from the Git history and the merg
 - Decimal sample rates (#80).
 - **iPhone:** posts play even when the phone is in silent mode, and the playing post appears on the lock screen and in Control Center (#89).
 - The theme of a weekly challenge can be scheduled in advance (#87).
-- **Featured posts:** the homepage opens on a hand-picked selection, with the latest pick shown large with its code. "Play all" plays them one after the other (#112).
+- **Featured posts:** the homepage opens on a hand-picked selection, with the latest pick shown large with its code. "Play all" plays them one after the other. It replaces the trending posts, which stay on Explore (#112).
 - Announcements appear in a banner for signed-in users, until they dismiss it (#108).
 
 ![Filtering the Explore page by category](public/images/changelog/post-categories.webp)

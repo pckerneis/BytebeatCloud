@@ -41,6 +41,11 @@ test.beforeEach(async () => {
   await supabaseAdmin.from('playlists').delete().eq('id', PLAYLIST_ID);
 });
 
+test.afterAll(async () => {
+  // The other specs expect trending posts on the home page
+  await supabaseAdmin.from('playlists').delete().eq('id', PLAYLIST_ID);
+});
+
 test('home page shows the last entries of the featured playlist, newest first', async ({
   page,
 }) => {
@@ -60,6 +65,7 @@ test('home page shows the last entries of the featured playlist, newest first', 
     'Pick 2',
   ]);
   await expect(featured(page).getByRole('article')).toContainText('Pick 7');
+  await expect(page.getByRole('heading', { name: 'Trending posts' })).toHaveCount(0);
   await expect(
     featured(page).getByRole('link', { name: /see the whole selection/i }),
   ).toHaveAttribute('href', `/playlists/${PLAYLIST_ID}`);
@@ -85,7 +91,7 @@ test('featured posts can be played one by one or all together', async ({ page })
     .toBe('true');
 });
 
-test('home page has no featured section without a playlist', async ({ page }) => {
+test('home page shows trending posts without a playlist', async ({ page }) => {
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Trending posts' })).toBeVisible();
   await expect(featured(page)).toHaveCount(0);

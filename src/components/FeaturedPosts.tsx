@@ -1,13 +1,17 @@
 import Link from 'next/link';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { useBytebeatPlayer } from '../hooks/useBytebeatPlayer';
 import { usePlayerStore } from '../hooks/usePlayerStore';
-import { getLatestPlaylistPosts } from '../services/playlistsClient';
 import { formatAuthorUsername, formatPostTitle } from '../utils/post-format';
 import { PostExpressionPlayer } from './PostExpressionPlayer';
 import type { PostRow } from './PostList';
 
-const FEATURED_COUNT = 6;
+interface FeaturedPostsProps {
+  playlistId: string;
+  /** Null while they load */
+  posts: PostRow[] | null;
+  currentUserId?: string;
+}
 
 interface PlayButtonProps {
   post: PostRow;
@@ -48,31 +52,24 @@ function PostLength({ post }: Readonly<{ post: PostRow }>) {
   );
 }
 
-/** The latest entries of a playlist: the last one shown large with its code, the others in a list. */
-export function FeaturedPosts({ playlistId }: Readonly<{ playlistId: string }>) {
-  const [posts, setPosts] = useState<PostRow[] | null>(null);
+/** Posts of a playlist: the first one shown large with its code, the others in a list. */
+export function FeaturedPosts({ playlistId, posts, currentUserId }: Readonly<FeaturedPostsProps>) {
   const { toggle, stop, isPlaying } = useBytebeatPlayer();
   const {
     currentPost,
     setPlaylist,
     setCurrentPostById,
     setAutoSkip,
+    setCurrentUserId,
     startPlayTracking,
     stopPlayTracking,
   } = usePlayerStore();
 
   useEffect(() => {
-    let cancelled = false;
-    void getLatestPlaylistPosts(playlistId, FEATURED_COUNT).then((rows) => {
-      if (!cancelled) setPosts(rows);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [playlistId]);
-
-  // Nothing to show, or the playlist could not be loaded
-  if (posts?.length === 0) return null;
+    setCurrentUserId(currentUserId ?? null);
+    // setCurrentUserId is a new function on each render
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentUserId]);
 
   const isActive = (post: PostRow) => isPlaying && currentPost?.id === post.id;
 
