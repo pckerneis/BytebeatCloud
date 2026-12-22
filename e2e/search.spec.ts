@@ -192,6 +192,41 @@ test.describe('filters', () => {
     await expect(page.locator('.post-title')).toHaveCount(2);
   });
 
+  test('tells apart posts with the same title and author', async ({ page }) => {
+    const { data: original } = await supabaseAdmin
+      .from('posts')
+      .select('profile_id')
+      .eq('id', originalId)
+      .single();
+    const { data: homonym, error } = await supabaseAdmin
+      .from('posts')
+      .insert({
+        profile_id: original!.profile_id,
+        title: 'burhuhruu',
+        expression: 't*3',
+        sample_rate: 8000,
+        mode: 'uint8',
+        is_draft: false,
+        published_at: '2023-03-15T12:00:00Z',
+      })
+      .select('id')
+      .single();
+    expect(error).toBeNull();
+
+    await page.goto('/search');
+    await page.getByRole('button', { name: 'Filters' }).click();
+    await page.getByRole('combobox', { name: 'Fork of' }).fill('burhuh');
+    const options = page.getByRole('option', { name: `burhuhruu by @${TEST_USERNAME}` });
+    await expect(options).toHaveCount(2);
+    await options.filter({ hasText: 't*3' }).click();
+    await page.getByRole('button', { name: 'Apply filters' }).click();
+
+    await expect(page).toHaveURL(`/search?fork_of=${homonym!.id}`);
+    await expect(
+      page.getByText(`Fork of: burhuhruu by @${TEST_USERNAME} (Mar 15, 2023)`),
+    ).toBeVisible();
+  });
+
   test('opens filtered results from the Explore page', async ({ page }) => {
     await page.goto('/explore');
     await page.getByRole('button', { name: 'Filters' }).click();

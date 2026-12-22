@@ -18,34 +18,57 @@ export async function suggestAuthors(text: string, limit = 8): Promise<Suggestio
   return (data ?? []).map(({ username }) => ({ value: username, label: `@${username}` }));
 }
 
+interface PostSource {
+  title: string;
+  author_username: string;
+  created_at: string;
+  published_at: string | null;
+}
+
+function getPublicationDate(post: PostSource): Date {
+  return new Date(post.published_at ?? post.created_at);
+}
+
+/** An author can have several posts with the same title, so the date is part of the label */
+function getPostLabel(post: PostSource): string {
+  const date = getPublicationDate(post).toLocaleDateString('en-US', { dateStyle: 'medium' });
+  return `${formatPostByAuthor(post.title, post.author_username)} (${date})`;
+}
+
 /** Authors and posts, for the "Fork of" filter */
 export async function suggestForkSources(text: string): Promise<Suggestion[]> {
   const [authors, posts] = await Promise.all([
     suggestAuthors(text, 4),
     text.startsWith('@')
       ? []
-      : supabase.rpc('search_posts', { query: text, page: 0, page_size: 6 }).then(({ data }) =>
-          ((data ?? []) as { id: string; title: string; author_username: string }[]).map(
-            (post) => ({
-              value: post.id,
-              label: formatPostByAuthor(post.title, post.author_username),
-            }),
-          ),
-        ),
+      : supabase
+          .rpc('search_posts', { query: text, page: 0, page_size: 10 })
+          .then(({ data }) => (data ?? []) as (PostSource & { id: string; expression: string })[]),
   ]);
 
-  return [...authors.map(({ label }) => ({ value: label, label })), ...posts];
+  return [
+    ...authors.map(({ label }) => ({ value: label, label })),
+    ...posts.map((post) => {
+      const time = getPublicationDate(post).toLocaleTimeString('en-US', { timeStyle: 'short' });
+      return {
+        value: post.id,
+        label: getPostLabel(post),
+        // The start of the code is enough: the rest is cut to fit on one line
+        detail: `${time} · ${post.expression.slice(0, 100)}`,
+      };
+    }),
+  ];
 }
 
-/** "title by @author", or null when the post does not exist */
+/** "title by @author (date)", or null when the post does not exist */
 export async function fetchPostLabel(postId: string): Promise<string | null> {
   const { data } = await supabase
     .from('posts_with_meta')
-    .select('title, author_username')
+    .select('title, author_username, created_at, published_at')
     .eq('id', postId)
     .maybeSingle();
 
-  return data ? formatPostByAuthor(data.title, data.author_username) : null;
+  return data ? getPostLabel(data) : null;
 }
 
 /** Returns the first of these usernames that nobody has */

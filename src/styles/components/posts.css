@@ -94,7 +94,8 @@ h3 mark {
 .search-filter-values {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: 8px;
+  margin: 4px 0 8px;
 }
 
 .search-filters-apply {

@@ -3,6 +3,8 @@ import { KeyboardEvent, ReactNode, useEffect, useRef, useState } from 'react';
 export interface Suggestion {
   value: string;
   label: string;
+  /** Second line, to tell apart suggestions with the same label */
+  detail?: string;
 }
 
 interface SuggestInputProps {
@@ -136,6 +138,9 @@ export function SuggestInput({
                 onMouseEnter={() => setSelectedIndex(index)}
               >
                 {suggestion.label}
+                {suggestion.detail && (
+                  <div className="autocomplete-item-detail">{suggestion.detail}</div>
+                )}
               </div>
             ))}
           </div>
