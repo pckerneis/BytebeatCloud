@@ -82,7 +82,7 @@ test('home page shows the last entries of the featured playlist, newest first', 
   ).toHaveAttribute('href', `/playlists/${PLAYLIST_ID}`);
 });
 
-test('featured posts can be played one by one or all together', async ({ page }) => {
+test('the large post is the last one played', async ({ page }) => {
   await createFeaturedPlaylist([
     { title: 'First pick' },
     { title: 'Second pick', expression: 't*7' },
@@ -104,15 +104,11 @@ test('featured posts can be played one by one or all together', async ({ page })
   await expect(list.getByRole('button', { name: 'Play First pick' })).toBeVisible();
   await expect(selected).toContainText('First pick');
 
-  await featured(page).getByRole('button', { name: 'Play all' }).click();
-  await expect(list.getByRole('button', { name: 'Stop Second pick' })).toBeVisible();
-  await expect(page.locator('.played-post-name')).toContainText('Second pick');
+  // It also follows the player bar
+  await list.getByRole('button', { name: 'Play First pick' }).click();
+  await expect(list.getByRole('button', { name: 'Stop First pick' })).toBeVisible();
+  await page.getByRole('button', { name: '«' }).click();
   await expect(selected).toContainText('Second pick');
-
-  // Goes on to the next post
-  await expect
-    .poll(() => page.evaluate(() => localStorage.getItem('player-autoskip-enabled')))
-    .toBe('true');
 });
 
 test('the large post can be favorited and links to its comments', async ({ page }) => {

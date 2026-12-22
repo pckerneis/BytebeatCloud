@@ -39,7 +39,6 @@ export function FeaturedPosts({
     currentPost,
     setPlaylist,
     setCurrentPostById,
-    setAutoSkip,
     setCurrentUserId,
     startPlayTracking,
     stopPlayTracking,
@@ -90,13 +89,6 @@ export function FeaturedPosts({
     if (started) startPlayTracking(post.id);
   };
 
-  const handlePlayAll = () => {
-    if (!posts) return;
-    // Without it, the first post would play forever
-    setAutoSkip(true);
-    void handlePlay(posts[0]);
-  };
-
   const handleFavorite = async (post: PostRow) => {
     if (!currentUserId) {
       await router.push('/login');
@@ -122,25 +114,13 @@ export function FeaturedPosts({
   };
 
   const selected = posts?.find((post) => post.id === selectedId) ?? posts?.[0];
-  const activePost = posts?.find(isActive);
 
   const playLabel = (post: PostRow) =>
     `${isActive(post) ? 'Stop' : 'Play'} ${formatPostTitle(post.title)}`;
 
   return (
     <section className="featured-posts" aria-labelledby="featured-title">
-      <div className="featured-header">
-        <h3 id="featured-title">Featured</h3>
-        {posts && (
-          <button
-            type="button"
-            className="button primary"
-            onClick={() => (activePost ? void handlePlay(activePost) : handlePlayAll())}
-          >
-            {activePost ? 'Stop' : 'Play all'}
-          </button>
-        )}
-      </div>
+      <h3 id="featured-title">Featured</h3>
       {!posts && <p className="text-centered">Loading featured posts…</p>}
       {posts && selected && (
         <>
@@ -201,17 +181,17 @@ export function FeaturedPosts({
                 >
                   <PlayIcon isActive={isActive(post)} />
                   <strong className="featured-title">{formatPostTitle(post.title)}</strong>
-                  <span className="featured-author secondary-text smaller">
+                  <span className="featured-author secondary-text">
                     @{formatAuthorUsername(post.author_username)}
                   </span>
-                  <span className="featured-length secondary-text smaller">
+                  <span className="featured-length secondary-text">
                     {pluralize(post.expression.length, 'character')}
                   </span>
                 </button>
               </li>
             ))}
           </ol>
-          <p>
+          <p className="featured-more">
             <Link href={`/playlists/${playlistId}`}>See the whole selection →</Link>
           </p>
         </>

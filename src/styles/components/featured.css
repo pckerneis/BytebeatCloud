@@ -1,21 +1,8 @@
 /* Featured posts of the home page */
 
-.featured-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 22px;
-}
-
-.featured-header h3 {
-  margin: 0;
+#featured-title {
+  margin: 22px 0 0;
   font-size: 1.35em;
-}
-
-.featured-header .button {
-  min-height: 40px;
-  padding: 0 14px;
 }
 
 .featured-selected {
@@ -114,7 +101,13 @@
 .featured-list {
   margin: 8px 0 0;
   padding: 0;
+  font-size: 0.85em;
   list-style: none;
+}
+
+.featured-more {
+  margin: 10px 0 0;
+  font-size: 0.85em;
 }
 
 .featured-list li {
@@ -126,7 +119,7 @@
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 48px;
+  min-height: 40px;
   padding: 4px 10px;
   border: none;
   background: transparent;
@@ -142,7 +135,7 @@
 
 .featured-list svg {
   flex-shrink: 0;
-  width: 14px;
+  width: 12px;
   color: var(--accent-color);
 }
 
@@ -152,6 +145,11 @@
 
 .featured-author {
   flex: 1 0 auto;
+}
+
+.featured-author,
+.featured-length {
+  font-size: 0.9em;
 }
 
 .featured-length {
