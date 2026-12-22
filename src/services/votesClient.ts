@@ -28,3 +28,17 @@ export async function getMyWeeklyVotes(): Promise<MyWeeklyVotes | null> {
     ),
   };
 }
+
+export interface PodiumEntry {
+  post_id: string;
+  title: string;
+  author_username: string | null;
+  votes_count: number;
+}
+
+/** Top 3 of the last finished challenge. Empty when that week was decided by favorites. */
+export async function getLatestPodium(): Promise<PodiumEntry[]> {
+  const { data, error } = await supabase.rpc('get_latest_weekly_podium');
+  if (error) console.warn('Error loading podium', error.message);
+  return (data ?? []) as PodiumEntry[];
+}

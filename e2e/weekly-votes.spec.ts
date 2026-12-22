@@ -125,11 +125,17 @@ test('the database refuses votes for own posts and beyond the limit', async () =
   expect((await vote(second)).error?.message).toContain('No votes left');
 });
 
-test('votes win over favorites, and the winner is notified', async () => {
+test('votes win over favorites, then the winner is notified and the podium shown', async ({
+  page,
+}) => {
   const favorited = await insertEntry('Favorited entry', authorId);
   const voted = await insertEntry('Voted entry', authorId);
   await supabaseAdmin.from('favorites').insert({ profile_id: voterId, post_id: favorited });
   await supabaseAdmin.from('votes').insert({ profile_id: voterId, post_id: voted });
+
+  // Votes stay hidden until the end of the week
+  const { data: podium } = await supabaseAdmin.rpc('get_latest_weekly_podium');
+  expect(podium).toEqual([]);
 
   await supabaseAdmin
     .from('weekly_challenges')
@@ -151,4 +157,17 @@ test('votes win over favorites, and the winner is notified', async () => {
     .eq('event_type', 'weekly_winner')
     .eq('post_id', voted);
   expect(notifications).toEqual([{ user_id: authorId }]);
+
+  // The homepage shows the last winner during the next challenge
+  await supabaseAdmin.from('weekly_challenges').insert({
+    week_number: 2,
+    theme: 'Next',
+    tag: 'week2',
+    starts_at: fromNow(-1),
+    ends_at: fromNow(24),
+  });
+  await page.goto('/');
+  await expect(page.locator('.weekly-podium li')).toHaveText([
+    /Voted entry by @votes_author — 1 vote$/,
+  ]);
 });

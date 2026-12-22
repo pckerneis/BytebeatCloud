@@ -74,7 +74,11 @@ export default function AboutWeekly() {
               <b>most votes</b> becomes the week&#39;s winner. Favorites only decide between tied
               entries.
             </p>
-            <p>Votes are secret: only the author of a post can see how many it received.</p>
+            <p>
+              During the week, only the author of a post can see how many votes it received. Once
+              the week is over, the three best entries appear on the homepage with their votes.
+              Nobody can see who voted for what.
+            </p>
           </>
         ) : (
           <p>

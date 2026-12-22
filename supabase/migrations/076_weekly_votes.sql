@@ -91,7 +91,7 @@ FOR EACH ROW EXECUTE FUNCTION public.check_vote();
 
 ALTER TABLE public.votes ENABLE ROW LEVEL SECURITY;
 
--- Votes are secret: authors only get a total, from get_my_weekly_votes
+-- Nobody can see who voted for what: the functions below only return totals
 CREATE POLICY "Users can read their own votes"
 ON public.votes FOR SELECT TO authenticated
 USING (auth.uid() = profile_id);
@@ -136,6 +136,63 @@ $$;
 REVOKE EXECUTE ON FUNCTION public.get_my_weekly_votes() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.get_my_weekly_votes() TO authenticated;
 
+-- Entries of a challenge, best first:
+--   1) highest number of votes, for weeks with votes
+--   2) highest number of favorites (for weeks with votes, the author's own does not count)
+--   3) if tied, earliest "last favorite" timestamp
+--   4) if still tied (e.g. no favorites), earliest creation time
+CREATE FUNCTION public.get_weekly_ranking(challenge_id bigint)
+RETURNS TABLE (rank integer, post_id uuid, profile_id uuid, votes_count integer)
+LANGUAGE sql STABLE
+AS $$
+  WITH entries AS (
+    SELECT
+      e.id, e.profile_id, e.created_at,
+      CASE WHEN wc.votes_per_person IS NOT NULL THEN
+        (SELECT count(*)::integer FROM votes v WHERE v.post_id = e.id)
+      END AS votes_count,
+      fav.count AS favorites_count,
+      fav.last_at AS last_favorite_at
+    FROM weekly_challenges wc
+    CROSS JOIN LATERAL get_weekly_entries(wc.id) e
+    CROSS JOIN LATERAL (
+      SELECT count(*) AS count, max(f.created_at) AS last_at
+      FROM favorites f
+      WHERE f.post_id = e.id
+        AND (wc.votes_per_person IS NULL OR f.profile_id <> e.profile_id)
+    ) fav
+    WHERE wc.id = get_weekly_ranking.challenge_id
+  )
+  SELECT
+    (row_number() OVER (
+      ORDER BY votes_count DESC, favorites_count DESC, last_favorite_at NULLS LAST, created_at
+    ))::integer,
+    id, entries.profile_id, entries.votes_count
+  FROM entries;
+$$;
+
+-- It would reveal the votes of the week in progress
+REVOKE EXECUTE ON FUNCTION public.get_weekly_ranking(bigint) FROM PUBLIC, anon, authenticated;
+
+-- Top 3 of the last finished challenge, with votes. Empty when that week had no votes.
+CREATE FUNCTION public.get_latest_weekly_podium()
+RETURNS TABLE (post_id uuid, title text, author_username text, votes_count integer)
+LANGUAGE sql STABLE
+SECURITY DEFINER
+SET search_path = public
+AS $$
+  SELECT p.id, p.title, author.username, r.votes_count
+  FROM get_latest_weekly_challenge_winner() wc
+  CROSS JOIN LATERAL get_weekly_ranking(wc.id) r
+  JOIN posts p ON p.id = r.post_id
+  JOIN profiles author ON author.id = p.profile_id
+  WHERE r.votes_count > 0
+  -- Favorites given since the end of the week can change the order of tied entries,
+  -- but not the winner
+  ORDER BY p.id = wc.winner_post_id DESC, r.rank
+  LIMIT 3;
+$$;
+
 -- Same as in migration 026, except for the choice of the winner
 CREATE OR REPLACE FUNCTION public.finalize_current_week()
 RETURNS void
@@ -162,26 +219,10 @@ BEGIN
         RETURN;
     END IF;
 
-    -- Find winner post:
-    --   1) highest number of votes, for weeks with votes
-    --   2) highest number of favorites (for weeks with votes, the author's own does not count)
-    --   3) if tied, earliest "last favorite" timestamp
-    --   4) if still tied (e.g. no favorites), earliest creation time
-    SELECT e.id, e.profile_id
+    SELECT r.post_id, r.profile_id
       INTO v_winner, v_winner_owner
-    FROM public.get_weekly_entries(v_challenge.id) e
-      LEFT JOIN public.favorites f
-        ON f.post_id = e.id
-       AND (v_challenge.votes_per_person IS NULL OR f.profile_id <> e.profile_id)
-    GROUP BY e.id, e.profile_id, e.created_at
-    ORDER BY
-      CASE WHEN v_challenge.votes_per_person IS NOT NULL THEN
-        (SELECT count(*) FROM public.votes v WHERE v.post_id = e.id)
-      END DESC,
-      count(f.id) DESC,
-      max(f.created_at) ASC NULLS LAST,
-      e.created_at ASC
-    LIMIT 1;
+    FROM public.get_weekly_ranking(v_challenge.id) r
+    WHERE r.rank = 1;
 
     IF v_winner IS NULL THEN
         RETURN;

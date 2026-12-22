@@ -148,7 +148,18 @@ FROM (VALUES
 ) AS f (u, n)
 JOIN public.posts p ON p.id = ('00000000-0000-4000-9000-' || lpad(f.n::text, 12, '0'))::uuid;
 
--- Finished weeks get their winner (most favorites), one week per call.
+-- Votes of week 2, which is over: the trigger only accepts votes for the current week.
+ALTER TABLE public.votes DISABLE TRIGGER trg_check_vote;
+INSERT INTO public.votes (profile_id, post_id, challenge_id)
+SELECT
+  ('00000000-0000-4000-8000-00000000000' || v.u)::uuid,
+  ('00000000-0000-4000-9000-' || lpad(v.n::text, 12, '0'))::uuid,
+  c.id
+FROM (VALUES (1, 13), (2, 13), (3, 13), (1, 12), (5, 12)) AS v (u, n)
+JOIN public.weekly_challenges c ON c.week_number = 2;
+ALTER TABLE public.votes ENABLE TRIGGER trg_check_vote;
+
+-- Finished weeks get their winner (most votes, then most favorites), one week per call.
 PERFORM public.finalize_current_week();
 PERFORM public.finalize_current_week();
 
