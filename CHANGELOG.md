@@ -1,0 +1,186 @@
+# Changelog
+
+All notable changes to [BytebeatCloud](https://bytebeat.cloud) are listed here, grouped by month of deployment.
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions are named after the month they were deployed in (`YYYY.MM`). Months without a deployment are skipped.
+
+Entries up to November 2026 were reconstructed from the Git history and the merged pull requests.
+
+## 2026.12
+
+### Added
+
+- **Post categories:** an optional category per post, chosen by its author on Create, Edit, Fork and focus mode. Explore and search can filter by one or more categories, and the category label on a post card opens Explore with that filter (#91).
+- **Search filters and sorting:** filter by author, by original post ("fork of", forks of forks included), by publication date, or show only forks or only originals. Results can be sorted by relevance, date or favorites, and filters are kept in the address so a search can be shared (#90).
+- Search now finds partial words (#81).
+- Decimal sample rates (#80).
+- **iPhone:** posts play even when the phone is in silent mode, and the playing post appears on the lock screen and in Control Center (#89).
+- The theme of a weekly challenge can be scheduled in advance (#87).
+
+### Changed
+
+- Create, Edit and Fork pages reorganised: the weekly challenge fits on one line with a "Take part" button, editor tools sit in bars above and below the code, and the license is picked from a list that explains it (#92).
+- Feeds load faster (#82).
+
+### Fixed
+
+- Play can be pressed again after the audio engine failed to start (#88).
+- Unreadable chips, links and buttons in dark themes (#93).
+
+## 2026.11
+
+### Changed
+
+- Fewer requests to the hosting provider, and static files are now cached by the browser (#78).
+
+### Fixed
+
+- Regular expression literals were broken when an expression was minified (#79).
+
+## 2026.09
+
+### Added
+
+- Experimental **textmode visualizer**, which also draws a cover for each post (#74).
+
+### Fixed
+
+- Other users' drafts could be visible (#75).
+- The page scrolled to the comments section more than once (#76).
+
+## 2026.06
+
+### Added
+
+- "Princess" theme (#70).
+- Byte count shown on posts (#69).
+
+### Changed
+
+- Long posts fade out at the bottom instead of being cut, and editors outside the screen are unloaded to keep scrolling smooth (#66).
+
+### Fixed
+
+- Favorite state not always up to date (#69).
+
+## 2026.05
+
+### Added
+
+- **Theme editor:** customise the interface and code editor colors, with transparency (experimental) (#59).
+- **Autocompletion** in the code editor, including your own variables (#65).
+
+### Changed
+
+- Maximum sample rate raised to 96,000 Hz (#58).
+- Larger maximum expression size (#64).
+- Relative dates now show months (#63).
+
+### Fixed
+
+- User mentions not always detected (#57).
+
+## 2026.04
+
+### Changed
+
+- Longer post descriptions allowed (#55).
+
+### Fixed
+
+- Mentions of usernames containing uppercase letters (#54).
+
+## 2026.03
+
+### Added
+
+- **Random** tab on the Explore page (#52).
+
+## 2026.02
+
+### Added
+
+- **Search** for posts (#46).
+- **Snippets:** create reusable pieces of code and insert them in the editor, sorted by how often they are used (#48, #49).
+- Auto-skip duration can be set for each post (#44).
+- You can fork your own posts (#50).
+
+### Changed
+
+- Expression length is counted in bytes rather than characters, with more length categories (#47).
+- Post length is also limited on the server (#45).
+
+### Fixed
+
+- Keyboard shortcuts in modal forms (#47).
+
+## 2026.01
+
+### Added
+
+- **Play queue**, with auto-skip progress bar, shuffle and auto modes (#29).
+- **Focus mode:** a distraction-free editor with its own player controls and publishing panel, and a share link (#39, #40).
+- **"What is bytebeat?"** page, with a section on the history of bytebeat (#27, #28, #31).
+- Swipe left or right to change tabs on mobile (#34).
+- Tooltip listing who favorited a post (#42, #43).
+- Usernames included in exported file names (#26).
+
+### Changed
+
+- Feed and Recent tabs are ordered by publication date (#38).
+- Layout fixes on mobile (#30, #37).
+
+### Fixed
+
+- Countdown to the next post was not reset when playing a post (#33).
+- Auto-skip timer not reset when the post changes, back button corrupting the history, and code colors in video export (#41).
+
+## 2025.12
+
+First public release. BytebeatCloud went live on December 5, 2025, after a week of development; this entry covers everything up to the end of December.
+
+### Added
+
+**Creating**
+
+- Code editor with syntax highlighting, live validation with error location, and live update while playing.
+- Modes: unsigned int, signed int and float, with preset or custom sample rates up to 48,000 Hz.
+- Stereo expressions, persistent state between samples, and a more permissive syntax (`for`, `while` and `if` statements, arrays, strings, undeclared variables).
+- `Ctrl+Space` to play and stop in the editor.
+- Drafts, with unsaved changes protection.
+- Fork any post; the post page shows its full lineage tree.
+- Post descriptions with tags and mentions, with autocompletion.
+- Post licenses, fixed once a post is published.
+- Export to WAV and to video.
+- Create page usable without an account, with a share link.
+
+**Listening**
+
+- Player in the footer that keeps playing while you browse, with a waveform visualizer, volume control and a compact layout.
+- Playlists: create, edit, reorder (including on touch screens), delete, and play them with auto and shuffle modes.
+
+**Discovering**
+
+- Explore page with Feed, Recent and Weekly Challenge tabs, a feed personalized by the users you follow, and infinite scroll.
+- Tag pages.
+- Post detail page with rich link previews for sharing.
+- Pull-to-refresh and "back to top" button.
+
+**Social**
+
+- Sign in by email, with username onboarding.
+- User pages with bio and social links, follows, favorites and notifications (updated in real time).
+- Comments with replies, and comment rate limiting.
+- Block and report users, posts and comments.
+- Creator analytics with an activity heatmap.
+
+**Weekly challenge**
+
+- A weekly theme, with participation through a tag, a "Bytebeat of the Week" section on the home page, a Top Pick badge, a winner notification and a hall of fame.
+
+**Site**
+
+- Several color themes, applied to the visualizer and the code editor.
+- Mobile layout and installable web app.
+- Terms of service, privacy policy and legal notice.
+
