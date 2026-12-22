@@ -30,13 +30,16 @@ AS $$
     AND p.created_at < wc.ends_at;
 $$;
 
+-- The key is not (profile_id, post_id): the API would then see votes as a second link
+-- between posts and profiles, and refuse "profiles(username)" on posts as ambiguous.
 CREATE TABLE public.votes (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   profile_id uuid NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
   post_id uuid NOT NULL REFERENCES public.posts(id) ON DELETE CASCADE,
   -- Always set by the trigger below
   challenge_id bigint NOT NULL REFERENCES public.weekly_challenges(id) ON DELETE CASCADE,
   created_at timestamptz NOT NULL DEFAULT now(),
-  PRIMARY KEY (profile_id, post_id)
+  UNIQUE (profile_id, post_id)
 );
 
 CREATE INDEX votes_post_id_idx ON public.votes (post_id);
