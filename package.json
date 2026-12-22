@@ -13,7 +13,8 @@
     "supabase:reset": "supabase db reset",
     "test:unit": "vitest",
     "test:e2e": "playwright test",
-    "test:e2e:ui": "playwright test --ui"
+    "test:e2e:ui": "playwright test --ui",
+    "capture:changelog": "playwright test -c playwright.capture.config.ts"
   },
   "dependencies": {
     "@codemirror/lang-javascript": "^6.2.1",
@@ -28,6 +29,7 @@
     "@uiw/react-codemirror": "^4.22.0",
     "@vercel/og": "^0.8.5",
     "codemirror": "^6.0.1",
+    "marked": "^18.4.4",
     "mediabunny": "^1.25.8",
     "next": "16.0.7",
     "react": "19.2.1",
@@ -45,6 +47,7 @@
     "eslint": "^9",
     "eslint-config-next": "^16.0.7",
     "prettier": "3.2.5",
+    "sharp": "^0.34.5",
     "supabase": "^2.65.6",
     "typescript": "5.4.5",
     "vitest": "^2.1.0"
