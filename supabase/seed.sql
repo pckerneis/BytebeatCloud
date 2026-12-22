@@ -135,7 +135,7 @@ WHERE id = '00000000-0000-4000-9000-000000000009';
 UPDATE public.posts p
 SET category = c.category
 FROM (VALUES
-  (2, 'track'), (3, 'track'), (4, 'experiment'), (5, 'cover'), (7, 'meme'), (9, 'experiment')
+  (2, 'track'), (3, 'track'), (4, 'experiment'), (5, 'cover'), (7, 'casual'), (9, 'experiment')
 ) AS c (n, category)
 WHERE p.id = ('00000000-0000-4000-9000-' || lpad(c.n::text, 12, '0'))::uuid;
 
