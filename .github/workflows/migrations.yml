@@ -2,7 +2,10 @@ name: Migrations
 
 # Required to merge into main, so it must report a result on every pull request: do not
 # filter by path here. The steps are skipped when supabase/ has not changed.
-on: pull_request
+on:
+  pull_request:
+    # "edited" covers a change of base branch, which changes the database to check against
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
