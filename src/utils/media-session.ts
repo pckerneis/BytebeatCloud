@@ -28,7 +28,8 @@ export function updateMediaMetadata(post: PlayedPost | null) {
     ? new MediaMetadata({
         title,
         artist,
-        artwork: [{ src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' }],
+        // iOS shows transparent areas in white, so this icon is opaque, unlike the app's
+        artwork: [{ src: '/icons/media-artwork-512.png', sizes: '512x512', type: 'image/png' }],
       })
     : null;
 }
