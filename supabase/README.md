@@ -60,6 +60,28 @@ update public.theme_ideas set scheduled_for = null where idea = 'Theme C';
 select idea, scheduled_for from public.theme_ideas order by scheduled_for nulls last, idea;
 ```
 
+## Announcements
+
+An announcement is a banner at the top of the site for signed-in users. Each user sees it until they dismiss it, on
+any device. If several are current, a user sees the latest one they have not dismissed. The message is plain text, with
+links written as `[label](/page)` or `[label](https://example.com)`. Manage announcements in the production SQL editor:
+
+```sql
+-- Publish now, until dismissed
+insert into public.announcements (message) values ('Search has new filters. [See what is new](/changelog)');
+
+-- Publish later, and stop showing it after a while
+insert into public.announcements (message, starts_at, ends_at)
+values ('Message', '2030-01-05 20:10+00', '2030-01-19 20:00+00');
+
+-- Stop showing an announcement
+update public.announcements set ends_at = now() where id = '...';
+
+-- See announcements and how many users dismissed them
+select a.*, (select count(*) from public.announcement_dismissals d where d.announcement_id = a.id) as dismissals
+from public.announcements a order by starts_at desc;
+```
+
 ## Online test database
 
 The `Reset test database` workflow erases the `BytebeatCloud DEV` project and rebuilds it with the migrations and demo
