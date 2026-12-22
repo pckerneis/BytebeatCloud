@@ -95,16 +95,19 @@
 }
 
 .featured-links {
+  display: flex;
+  flex-wrap: wrap;
   gap: 8px;
   align-items: center;
 }
 
-.featured-links .chip {
+.featured-links .favorite-button,
+.featured-links .comments-button {
   padding: 3px 10px;
   font-size: inherit;
 }
 
-.featured-links a {
+.featured-links a:not(.comments-button) {
   padding: 4px;
 }
 

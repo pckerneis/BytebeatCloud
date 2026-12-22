@@ -1,7 +1,9 @@
 import Link from 'next/link';
+import { useRouter } from 'next/router';
 import { useEffect, useState } from 'react';
 import { useBytebeatPlayer } from '../hooks/useBytebeatPlayer';
 import { usePlayerStore } from '../hooks/usePlayerStore';
+import { favoritePost, unfavoritePost } from '../services/favoritesClient';
 import { minimizeExpression } from '../utils/minimize-expression';
 import { formatAuthorUsername, formatPostTitle } from '../utils/post-format';
 import type { PostRow } from './PostList';
@@ -26,7 +28,12 @@ function pluralize(count: number, noun: string) {
 }
 
 /** Posts of a playlist: the last one played is shown large with its code, above the whole list. */
-export function FeaturedPosts({ playlistId, posts, currentUserId }: Readonly<FeaturedPostsProps>) {
+export function FeaturedPosts({
+  playlistId,
+  posts: loadedPosts,
+  currentUserId,
+}: Readonly<FeaturedPostsProps>) {
+  const router = useRouter();
   const { toggle, stop, isPlaying } = useBytebeatPlayer();
   const {
     currentPost,
@@ -36,6 +43,7 @@ export function FeaturedPosts({ playlistId, posts, currentUserId }: Readonly<Fea
     setCurrentUserId,
     startPlayTracking,
     stopPlayTracking,
+    updateFavoriteStateForPost,
   } = usePlayerStore();
 
   useEffect(() => {
@@ -43,6 +51,20 @@ export function FeaturedPosts({ playlistId, posts, currentUserId }: Readonly<Fea
     // setCurrentUserId is a new function on each render
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUserId]);
+
+  // Favorites changed since the posts were loaded
+  const [favorites, setFavorites] = useState<
+    Record<string, Pick<PostRow, 'favorites_count' | 'favorited_by_current_user'>>
+  >({});
+  const [favoritePending, setFavoritePending] = useState(false);
+  const posts = loadedPosts?.map((post) => ({ ...post, ...favorites[post.id] })) ?? null;
+
+  // The player bar can change them too
+  useEffect(() => {
+    if (!currentPost) return;
+    const { id, favorites_count, favorited_by_current_user } = currentPost;
+    setFavorites((prev) => ({ ...prev, [id]: { favorites_count, favorited_by_current_user } }));
+  }, [currentPost]);
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
 
@@ -73,6 +95,30 @@ export function FeaturedPosts({ playlistId, posts, currentUserId }: Readonly<Fea
     // Without it, the first post would play forever
     setAutoSkip(true);
     void handlePlay(posts[0]);
+  };
+
+  const handleFavorite = async (post: PostRow) => {
+    if (!currentUserId) {
+      await router.push('/login');
+      return;
+    }
+
+    const favorited = !post.favorited_by_current_user;
+    const count = Math.max(0, (post.favorites_count ?? 0) + (favorited ? 1 : -1));
+
+    setFavoritePending(true);
+    const { error } = await (favorited ? favoritePost : unfavoritePost)(currentUserId, post.id);
+    setFavoritePending(false);
+    if (error) {
+      console.warn('Error updating favorite', error.message);
+      return;
+    }
+
+    setFavorites((prev) => ({
+      ...prev,
+      [post.id]: { favorites_count: count, favorited_by_current_user: favorited },
+    }));
+    updateFavoriteStateForPost(post.id, favorited, count);
   };
 
   const selected = posts?.find((post) => post.id === selectedId) ?? posts?.[0];
@@ -122,9 +168,22 @@ export function FeaturedPosts({ playlistId, posts, currentUserId }: Readonly<Fea
                   · {pluralize(selected.expression.length, 'character')}
                 </span>
               </div>
-              <div className="featured-links chips smaller">
-                <span className="chip">♥ {selected.favorites_count ?? 0}</span>
-                <span className="chip">{pluralize(selected.comments_count ?? 0, 'comment')}</span>
+              <div className="featured-links smaller">
+                <button
+                  type="button"
+                  className={`favorite-button${
+                    selected.favorited_by_current_user ? ' favorited' : ''
+                  }${favoritePending ? ' pending' : ''}`}
+                  aria-label="Favorite"
+                  aria-pressed={!!selected.favorited_by_current_user}
+                  disabled={favoritePending}
+                  onClick={() => void handleFavorite(selected)}
+                >
+                  ♥ <span className="favorite-count">{selected.favorites_count ?? 0}</span>
+                </button>
+                <Link href={`/post/${selected.id}#comments`} className="comments-button">
+                  {pluralize(selected.comments_count ?? 0, 'comment')}
+                </Link>
                 <Link href={`/post/${selected.id}`}>Open</Link>
                 {selected.license !== 'all-rights-reserved' && (
                   <Link href={`/fork/${selected.id}`}>Fork</Link>

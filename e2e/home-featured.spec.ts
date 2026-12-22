@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { signInAndInjectSession } from './utils/auth';
 import {
   clearProfilesTable,
   ensureTestUser,
@@ -112,6 +113,39 @@ test('featured posts can be played one by one or all together', async ({ page })
   await expect
     .poll(() => page.evaluate(() => localStorage.getItem('player-autoskip-enabled')))
     .toBe('true');
+});
+
+test('the large post can be favorited and links to its comments', async ({ page }) => {
+  await createFeaturedPlaylist([{ title: 'First pick' }, { title: 'Second pick' }]);
+  await signInAndInjectSession(page, { email: EMAIL, password: 'password123' });
+  await page.goto('/');
+
+  const selected = featured(page).getByRole('article');
+  const favorite = selected.getByRole('button', { name: 'Favorite' });
+  await expect(favorite).toContainText('0');
+  await favorite.click();
+  await expect(favorite).toHaveClass(/favorited/);
+  await expect(favorite).toContainText('1');
+
+  // Belongs to this post only, and is kept after a reload
+  await featured(page).getByRole('button', { name: 'Play First pick' }).click();
+  await expect(favorite).toContainText('0');
+  await page.reload();
+  await expect(selected).toContainText('Second pick');
+  await expect(favorite).toHaveClass(/favorited/);
+  await favorite.click();
+  await expect(favorite).not.toHaveClass(/favorited/);
+  await expect(favorite).toContainText('0');
+
+  await selected.getByRole('link', { name: '0 comments' }).click();
+  await expect(page).toHaveURL(/\/post\/[^/]+#comments$/);
+});
+
+test('favoriting needs an account', async ({ page }) => {
+  await createFeaturedPlaylist([{ title: 'First pick' }]);
+  await page.goto('/');
+  await featured(page).getByRole('button', { name: 'Favorite' }).click();
+  await expect(page).toHaveURL(/\/login$/);
 });
 
 test('home page shows trending posts without a playlist', async ({ page }) => {
