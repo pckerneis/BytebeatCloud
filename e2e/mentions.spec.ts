@@ -81,6 +81,27 @@ test.describe('Mentions on create page', () => {
     expect(post!.description).not.toContain(`@${OTHER_USERNAME}`);
   });
 
+  test('mention of a username with a dot links to the right user', async ({ page }) => {
+    const username = 'e2e.mentions-other_1';
+    await supabaseAdmin.from('profiles').update({ username }).eq('id', otherUserId);
+
+    await page.goto('/create');
+
+    await typeInExpressionEditor(page, 't');
+
+    const descriptionField = page.getByPlaceholder('Add an optional description');
+    await descriptionField.fill(`Thanks to @${username}.`);
+
+    await page.getByRole('button', { name: 'Publish', exact: true }).click();
+    await page.waitForURL(/\/post\//);
+
+    const description = page.locator('.post-description-detail');
+    await expect(description).toHaveText(`Thanks to @${username}.`);
+
+    await description.getByRole('link', { name: `@${username}` }).click();
+    await page.waitForURL(`/u/${username}`);
+  });
+
   test('multiple mentions are all converted', async ({ page }) => {
     // Create a third user
     const thirdUser = await ensureTestUser({

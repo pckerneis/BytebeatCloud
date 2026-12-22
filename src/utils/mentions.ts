@@ -8,11 +8,17 @@ import { supabase } from '../lib/supabaseClient';
  * When rendering, we convert @[userId] back to @username
  */
 
-// Regex to match @username (display format)
-const MENTION_USERNAME_REGEX = /(?<![A-Za-z0-9_-])@([A-Za-z0-9_-]{1,30})(?![A-Za-z0-9_-])/g;
+// Regex to match @username (display format). It takes every character allowed in a username
+// (see username-validator.ts), so the match can end with the punctuation of the sentence.
+const MENTION_USERNAME_REGEX = /(?<![A-Za-z0-9_-])@([A-Za-z0-9_.-]+)/g;
 
 // Regex to match @[userId] (stored format)
 const MENTION_ID_REGEX = /@\[([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})]/gi;
+
+/** Remove the dots that end a sentence: a username cannot end with a dot. */
+function trimTrailingDots(text: string): string {
+  return text.replace(/\.+$/, '');
+}
 
 /**
  * Convert @username mentions to @[userId] format for storage.
@@ -23,7 +29,10 @@ export async function convertMentionsToIds(text: string): Promise<string> {
   const matches = [...text.matchAll(MENTION_USERNAME_REGEX)];
   if (matches.length === 0) return text;
 
-  const usernames = [...new Set(matches.map((m) => m[1]))];
+  const usernames = [...new Set(matches.map((m) => trimTrailingDots(m[1])))].filter(
+    (username) => username.length > 0,
+  );
+  if (usernames.length === 0) return text;
 
   // Fetch user IDs for all usernames
   const { data: profiles } = await supabase
@@ -40,9 +49,11 @@ export async function convertMentionsToIds(text: string): Promise<string> {
   }
 
   // Replace @username with @[userId]
-  return text.replace(MENTION_USERNAME_REGEX, (match, username: string) => {
+  return text.replace(MENTION_USERNAME_REGEX, (match, name: string) => {
+    const username = trimTrailingDots(name);
     const id = usernameToId.get(username);
-    return id ? `@[${id}]` : match; // Keep original if user not found
+    // Keep original if user not found
+    return id ? `@[${id}]${name.slice(username.length)}` : match;
   });
 }
 

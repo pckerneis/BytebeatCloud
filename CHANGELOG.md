@@ -33,6 +33,7 @@ Entries up to November 2026 were reconstructed from the Git history and the merg
 
 - Play can be pressed again after the audio engine failed to start (#88).
 - Unreadable chips, links and buttons in dark themes (#93).
+- Mentions of users whose name contains a dot or is longer than 30 characters.
 
 ## 2026.11
 
