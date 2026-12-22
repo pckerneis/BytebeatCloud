@@ -1,6 +1,7 @@
 import type { PostRow } from '../components/PostList';
 import { supabase } from '../lib/supabaseClient';
 import { validateExpression } from '../utils/expression-validator';
+import { enrichWithTags } from '../utils/tags';
 
 type PlaylistEntries = { post: PostRow }[];
 
@@ -26,7 +27,7 @@ export async function getPlaylistPosts(playlistId: string): Promise<PostRow[] | 
     return null;
   }
 
-  return toPosts(data);
+  return enrichWithTags(toPosts(data));
 }
 
 /** Posts of a playlist, starting with its last entry. Drafts and invalid expressions are left out. */
@@ -48,5 +49,5 @@ export async function getLatestPlaylistPosts(
     return [];
   }
 
-  return toPosts(data).slice(0, count);
+  return enrichWithTags(toPosts(data).slice(0, count));
 }

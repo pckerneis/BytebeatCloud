@@ -291,6 +291,33 @@ test.describe('Playlists - view and play', () => {
     await expect(selected.getByRole('button', { name: 'Play Second Post' })).toBeVisible();
   });
 
+  test('should show the size of the code in bytes and three tags at most', async ({ page }) => {
+    await supabaseAdmin.from('posts').update({ expression: 't*5//é' }).eq('id', postId1);
+    const names = ['pl-d', 'pl-b', 'pl-a', 'pl-c'];
+    const { data: tags, error } = await supabaseAdmin
+      .from('tags')
+      .upsert(
+        names.map((name) => ({ name })),
+        { onConflict: 'name' },
+      )
+      .select('id');
+    expect(error).toBeNull();
+    const { error: linkError } = await supabaseAdmin
+      .from('post_tags')
+      .insert(tags!.map((tag) => ({ post_id: postId1, tag_id: tag.id })));
+    expect(linkError).toBeNull();
+
+    await page.goto(`/playlists/${playlistId}`);
+
+    await expect(page.locator('.playlist-player-selected')).toContainText('7 bytes');
+    await expect(playlistRow(page, 'First Post').getByRole('link')).toHaveText([
+      '#pl-a',
+      '#pl-b',
+      '#pl-c',
+    ]);
+    await expect(playlistRow(page, 'Second Post').getByRole('link')).toHaveCount(0);
+  });
+
   test('should copy the link of the playlist', async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.goto(`/playlists/${playlistId}?from=explore`);

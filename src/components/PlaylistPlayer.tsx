@@ -9,6 +9,9 @@ import { formatAuthorUsername, formatPostTitle } from '../utils/post-format';
 import { CroppedCode } from './CroppedCode';
 import type { PostRow } from './PostList';
 
+/** Shown for each post of the list */
+const MAX_TAGS = 3;
+
 interface PlaylistPlayerProps {
   /** At least one, with valid expressions */
   posts: PostRow[];
@@ -143,7 +146,7 @@ export function PlaylistPlayer({
               ) : (
                 `@${formatAuthorUsername(selected.author_username)}`
               )}{' '}
-              · {pluralize(selected.expression.length, 'character')}
+              · {pluralize(new TextEncoder().encode(selected.expression).length, 'byte')}
             </span>
           </div>
           <div className="playlist-player-links smaller">
@@ -187,10 +190,19 @@ export function PlaylistPlayer({
               <span className="playlist-player-author secondary-text">
                 @{formatAuthorUsername(post.author_username)}
               </span>
-              <span className="playlist-player-length secondary-text">
-                {pluralize(post.expression.length, 'character')}
-              </span>
             </button>
+            {!!post.tags?.length && (
+              <div className="playlist-player-tags chips">
+                {[...post.tags]
+                  .sort((a, b) => a.localeCompare(b))
+                  .slice(0, MAX_TAGS)
+                  .map((tag) => (
+                    <Link key={tag} href={`/tags/${tag}`} className="chip tag-chip">
+                      #{tag}
+                    </Link>
+                  ))}
+              </div>
+            )}
           </li>
         ))}
       </ol>
