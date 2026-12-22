@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { useRouter } from 'next/router';
-import { PropsWithChildren, useEffect, useState } from 'react';
+import { PropsWithChildren, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useSupabaseAuth } from '../hooks/useSupabaseAuth';
 import { warmUpBytebeatEngine } from '../hooks/useBytebeatPlayer';
 import { supabase } from '../lib/supabaseClient';
@@ -32,6 +32,19 @@ export function Layout({ children }: Readonly<PropsWithChildren>) {
   const { theme, setTheme } = useTheme();
   const { customThemes } = useCustomThemes(theme);
   useAudioWarmup();
+
+  // Pages scroll inside <main>, not the window, so Next.js does not bring a new page to the
+  // top. Do it when the path changes, not on query or hash changes, which pages handle
+  // themselves (tabs, the post panel of Explore). A layout effect runs before the pages'
+  // effects, so a page that restores its own scroll position still wins.
+  const mainRef = useRef<HTMLElement>(null);
+  const path = router.asPath.split(/[?#]/)[0];
+  const previousPathRef = useRef(path);
+  useLayoutEffect(() => {
+    if (previousPathRef.current === path) return;
+    previousPathRef.current = path;
+    mainRef.current?.scrollTo(0, 0);
+  }, [path]);
 
   const [notificationsCount, setNotificationsCount] = useState<number | null>(null);
   const userId = (user as any)?.id as string | undefined;
@@ -214,7 +227,7 @@ export function Layout({ children }: Readonly<PropsWithChildren>) {
               </Link> */}
             </div>
           </nav>
-          <main>{children}</main>
+          <main ref={mainRef}>{children}</main>
         </div>
         <AudioErrorBar />
         <FooterPlayer />
