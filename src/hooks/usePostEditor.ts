@@ -10,6 +10,7 @@ import { useExpressionPlayer } from './useExpressionPlayer';
 import { useCtrlEnterPlayShortcut } from './useCtrlEnterPlayShortcut';
 import { useFocusModeShortcut } from './useFocusModeShortcut';
 import { useCurrentUserProfile } from './useCurrentUserProfile';
+import { toPostCategory } from '../model/postCategory';
 import { isTextmodeProgram } from '../model/textmode';
 
 export interface UsePostEditorOptions extends UsePostEditorStateOptions {
@@ -116,6 +117,7 @@ export function usePostEditor(options: UsePostEditorOptions) {
         liveUpdateEnabled: draft.liveUpdateEnabled,
         autoSkipDuration: draft.autoSkipDuration ?? null,
         textmodeProgram: isTextmodeProgram(draft.textmodeProgram) ? draft.textmodeProgram : null,
+        category: toPostCategory(draft.category),
       });
     }
     setIsStateLoaded(true);
@@ -140,6 +142,9 @@ export function usePostEditor(options: UsePostEditorOptions) {
       textmodeProgram: isTextmodeProgram(draft?.textmodeProgram)
         ? draft.textmodeProgram
         : postLoader.data.textmodeProgram,
+      // null is a choice too: the category was removed in the draft
+      category:
+        draft?.category === undefined ? postLoader.data.category : toPostCategory(draft.category),
     });
 
     setIsStateLoaded(true);
@@ -157,6 +162,7 @@ export function usePostEditor(options: UsePostEditorOptions) {
       isDraft: false,
       autoSkipDuration: editorState.autoSkipDuration,
       textmodeProgram: editorState.textmodeProgram,
+      category: editorState.category,
     });
 
     if (savedPostId) {
@@ -177,6 +183,7 @@ export function usePostEditor(options: UsePostEditorOptions) {
       isDraft: true,
       autoSkipDuration: editorState.autoSkipDuration,
       textmodeProgram: editorState.textmodeProgram,
+      category: editorState.category,
     });
 
     if (savedPostId) {
@@ -199,6 +206,7 @@ export function usePostEditor(options: UsePostEditorOptions) {
       isDraft: asDraft,
       autoSkipDuration: editorState.autoSkipDuration,
       textmodeProgram: editorState.textmodeProgram,
+      category: editorState.category,
     });
 
     if (postId) {
@@ -220,6 +228,7 @@ export function usePostEditor(options: UsePostEditorOptions) {
     license: editorState.license,
     autoSkipDuration: editorState.autoSkipDuration,
     textmodeProgram: editorState.textmodeProgram,
+    category: editorState.category,
   };
 
   const handleMetaChange = (next: typeof meta) => {

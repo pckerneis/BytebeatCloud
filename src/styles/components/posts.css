@@ -69,7 +69,12 @@ h3 mark {
   font-size: 14px;
 }
 
-.search-filter label {
+.search-filter-wide {
+  grid-column: 1 / -1;
+}
+
+.search-filter label,
+.search-filter > span {
   color: var(--secondary-text-color);
 }
 

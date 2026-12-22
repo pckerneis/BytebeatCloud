@@ -33,6 +33,7 @@ export default function EditPostPage() {
       isDraft: asDraft,
       autoSkipDuration: editor.autoSkipDuration,
       textmodeProgram: editor.textmodeProgram,
+      category: editor.category,
     });
 
     if (postId && !asDraft) {
@@ -88,6 +89,7 @@ export default function EditPostPage() {
     license: editor.license,
     autoSkipDuration: editor.autoSkipDuration,
     textmodeProgram: editor.textmodeProgram,
+    category: editor.category,
   };
 
   const handleMetaChange = (next: typeof meta) => {

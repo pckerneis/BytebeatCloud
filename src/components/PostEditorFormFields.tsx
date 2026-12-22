@@ -2,6 +2,7 @@ import { useState, useRef, useCallback, useEffect } from 'react';
 import { ExpressionEditor, ExpressionErrorSnippet, SnippetCodeEditor } from './ExpressionEditor';
 import { AutocompleteTextarea } from './AutocompleteTextarea';
 import { AutocompleteInput } from './AutocompleteInput';
+import { CategoryField } from './CategoryField';
 import { TextmodePlayer } from './TextmodePlayer';
 import {
   ModeOption,
@@ -639,6 +640,11 @@ export function PostEditorFormFields(props: Readonly<PostEditorFormFieldsProps>)
       </label>
       {showActions && (
         <>
+          <CategoryField
+            value={meta.category}
+            onChange={(category) => onMetaChange({ ...meta, category })}
+          />
+
           <div className="field license-field">
             {isShareAlikeFork ? (
               <div className="license-locked">

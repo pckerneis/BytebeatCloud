@@ -236,6 +236,26 @@ test.describe('Create page - authenticated', () => {
     await expect(page.getByRole('heading', { name: 'E2E Test Post' })).toBeVisible();
   });
 
+  test('publishes with the picked category', async ({ page }) => {
+    await page.goto('/create');
+
+    await page.getByPlaceholder('Name your bytebeat expression').fill('Categorized post');
+    await typeInExpressionEditor(page, 't >> 4');
+
+    // Optional: nothing is picked at first, and a pick can be undone
+    const group = page.getByRole('radiogroup', { name: 'Category' });
+    await expect(group.getByRole('radio', { name: 'None' })).toBeChecked();
+    await group.getByRole('radio', { name: 'Track' }).check();
+    await group.getByRole('radio', { name: 'None' }).check();
+    await expect(group.getByRole('radio', { name: 'Track' })).not.toBeChecked();
+
+    await group.getByRole('radio', { name: 'Casual' }).check();
+    await page.getByRole('button', { name: 'Publish' }).click();
+
+    await page.waitForURL(/\/post\/[a-f0-9-]+/);
+    await expect(page.getByRole('link', { name: 'Casual', exact: true })).toBeVisible();
+  });
+
   test('title field accepts input', async ({ page }) => {
     await page.goto('/create');
 

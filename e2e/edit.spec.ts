@@ -183,6 +183,24 @@ test.describe('Edit page - saving changes', () => {
     await expect(page.locator('.post-description-detail')).toContainText('New description added');
   });
 
+  test('can remove the category and publish', async ({ page }) => {
+    await supabaseAdmin.from('posts').update({ category: 'track' }).eq('id', testPostId);
+    await page.goto(`/edit/${testPostId}`);
+
+    const group = page.getByRole('radiogroup', { name: 'Category' });
+    await expect(group.getByRole('radio', { name: 'Track' })).toBeChecked({ timeout: 10000 });
+    await group.getByRole('radio', { name: 'None' }).check();
+    await page.getByRole('button', { name: 'Publish' }).click();
+
+    await page.waitForURL(`/post/${testPostId}`);
+    const { data } = await supabaseAdmin
+      .from('posts')
+      .select('category')
+      .eq('id', testPostId)
+      .single();
+    expect(data!.category).toBeNull();
+  });
+
   test('can change mode and publish', async ({ page }) => {
     await page.goto(`/edit/${testPostId}`);
 

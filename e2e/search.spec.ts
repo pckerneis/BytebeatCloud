@@ -172,6 +172,30 @@ test.describe('filters', () => {
     await expect(page.getByText('2 results')).toBeVisible();
   });
 
+  test('searches the posts of several categories', async ({ page }) => {
+    for (const [title, category] of [
+      ['bur', 'track'],
+      ['Quiet song', 'casual'],
+    ]) {
+      const { error } = await supabaseAdmin.from('posts').update({ category }).eq('title', title);
+      expect(error).toBeNull();
+    }
+    await page.goto('/search?terms=bur');
+
+    await page.getByRole('button', { name: 'Filters' }).click();
+    const group = page.getByRole('group', { name: 'Category' });
+    await group.getByRole('button', { name: 'Track' }).click();
+    await group.getByRole('button', { name: 'Casual' }).click();
+    await page.getByRole('button', { name: 'Apply filters' }).click();
+
+    await expect(page).toHaveURL(/category=track(,|%2C)casual/);
+    await expect(page.getByText('2 results for "bur"')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Remove filter Track' }).click();
+    await expect(page.getByText('1 result for "bur"')).toBeVisible();
+    await expect(page.locator('.post-title').first()).toHaveText('Quiet song');
+  });
+
   test('tells when an author does not exist', async ({ page }) => {
     await page.goto('/search?by=nobody_here');
     await expect(page.getByText('No user named @nobody_here.')).toBeVisible();

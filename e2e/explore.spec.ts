@@ -277,3 +277,63 @@ test.describe('Explore page - tabs with active challenge', () => {
     await expect(page.locator('.tab-button.active')).toHaveText('Weekly Challenge');
   });
 });
+
+test.describe('Explore page - categories', () => {
+  test.beforeEach(async ({ page }) => {
+    await clearSupabaseSession(page);
+    await ensureTestUserProfile(TEST_USER_EMAIL, TEST_USERNAME);
+
+    const { error } = await supabaseAdmin.from('posts').insert(
+      [
+        { title: 'Finished piece', category: 'track' },
+        { title: 'Silly idea', category: 'casual' },
+        { title: 'Unsorted', category: null },
+      ].map((post) => ({
+        ...post,
+        profile_id: testUserId,
+        expression: 't >> 3',
+        is_draft: false,
+        sample_rate: 8000,
+        mode: 'uint8',
+      })),
+    );
+    expect(error).toBeNull();
+  });
+
+  for (const tab of ['feed', 'recent', 'random']) {
+    test(`filters the ${tab} tab`, async ({ page }) => {
+      await page.goto(`/explore?tab=${tab}`);
+      const posts = page.locator('.post-item');
+      const filter = page.getByRole('group', { name: 'Categories' });
+      await expect(posts).toHaveCount(3, { timeout: 10000 });
+
+      await filter.getByRole('button', { name: 'Track' }).click();
+      await expect(posts).toHaveCount(1);
+      await expect(posts).toContainText('Finished piece');
+
+      await filter.getByRole('button', { name: 'Casual' }).click();
+      await expect(posts).toHaveCount(2);
+      await expect(page).toHaveURL(/category=track(,|%2C)casual/);
+
+      await filter.getByRole('button', { name: 'Casual' }).click();
+      await filter.getByRole('button', { name: 'Track' }).click();
+      await filter.getByRole('button', { name: 'No category' }).click();
+      await expect(posts).toHaveCount(1);
+      await expect(posts).toContainText('Unsorted');
+
+      await filter.getByRole('button', { name: 'All' }).click();
+      await expect(posts).toHaveCount(3);
+    });
+  }
+
+  test('the category of a post filters the current tab', async ({ page }) => {
+    await page.goto('/explore?tab=recent');
+    const posts = page.locator('.post-item');
+    await expect(posts).toHaveCount(3, { timeout: 10000 });
+
+    await posts.getByRole('link', { name: 'Casual', exact: true }).click();
+    await expect(posts).toHaveCount(1);
+    await expect(posts).toContainText('Silly idea');
+    await expect(page.locator('.tab-button.active')).toHaveText('Recent');
+  });
+});

@@ -1,4 +1,5 @@
 import { ModeOption } from './expression';
+import { PostCategory } from './postCategory';
 import { TextmodeProgram } from './textmode';
 
 export type LicenseOption = 'all-rights-reserved' | 'cc-by' | 'cc0' | 'cc-by-sa';
@@ -46,4 +47,5 @@ export interface PostMetadataModel {
   license: LicenseOption;
   autoSkipDuration: number | null;
   textmodeProgram: TextmodeProgram | null;
+  category: PostCategory | null;
 }

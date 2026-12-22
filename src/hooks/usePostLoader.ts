@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabaseClient';
 import { ModeOption, DEFAULT_SAMPLE_RATE } from '../model/expression';
 import { LicenseOption, DEFAULT_LICENSE } from '../model/postEditor';
+import { PostCategory, toPostCategory } from '../model/postCategory';
 import { TextmodeProgram, isTextmodeProgram } from '../model/textmode';
 import { convertMentionsToUsernames } from '../utils/mentions';
 
@@ -18,6 +19,7 @@ export interface LoadedPostData {
   originalAuthor?: string | null;
   autoSkipDuration: number | null;
   textmodeProgram: TextmodeProgram | null;
+  category: PostCategory | null;
 }
 
 export interface UsePostLoaderOptions {
@@ -54,7 +56,7 @@ export function usePostLoader(options: UsePostLoaderOptions): UsePostLoaderResul
 
       const selectFields =
         mode === 'edit'
-          ? 'title,description,expression,is_draft,sample_rate,mode,profile_id,license,published_at,auto_skip_duration,textmode_program'
+          ? 'title,description,expression,is_draft,sample_rate,mode,profile_id,license,published_at,auto_skip_duration,textmode_program,category'
           : 'title,description,expression,is_draft,sample_rate,mode,license,auto_skip_duration,textmode_program,profiles(username)';
 
       const { data: postData, error: fetchError } = await supabase
@@ -115,6 +117,8 @@ export function usePostLoader(options: UsePostLoaderOptions): UsePostLoaderResul
         originalAuthor: post.profiles?.username ?? null,
         autoSkipDuration: post.auto_skip_duration ?? null,
         textmodeProgram: isTextmodeProgram(post.textmode_program) ? post.textmode_program : null,
+        // Not loaded for a fork: its author has their own reason to publish it
+        category: toPostCategory(post.category),
       };
 
       setData(loadedData);

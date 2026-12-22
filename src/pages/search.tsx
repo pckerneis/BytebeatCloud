@@ -20,6 +20,7 @@ import {
   type SearchFilters,
   type SearchSort,
 } from '../model/searchFilters';
+import { CATEGORY_FILTERS } from '../model/postCategory';
 import { fetchPostLabel, findUnknownUsername } from '../services/searchClient';
 
 const PERIOD_LABELS = { week: 'Past week', month: 'Past month', year: 'Past year' };
@@ -248,6 +249,13 @@ export default function SearchPage() {
     chips.push({
       label: filters.type === 'fork' ? 'Forks only' : 'Originals only',
       reset: { type: '' },
+    });
+  }
+  for (const { value, label } of CATEGORY_FILTERS) {
+    if (!filters.categories.includes(value)) continue;
+    chips.push({
+      label,
+      reset: { categories: filters.categories.filter((category) => category !== value) },
     });
   }
 

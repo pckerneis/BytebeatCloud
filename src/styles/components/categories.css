@@ -1,0 +1,84 @@
+/* Post categories */
+
+.chips .category-chip {
+  border-radius: 4px;
+  border-color: var(--accent-color);
+  color: var(--accent-color);
+  font-weight: bold;
+}
+
+.category-filter {
+  margin-top: 14px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.category-filter button {
+  min-height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--button-border-color);
+  border-radius: 999px;
+  background: var(--button-bg-color);
+  color: var(--text-color);
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.search-filter .category-filter {
+  margin-top: 0;
+}
+
+.category-filter button[aria-pressed='true'] {
+  border-color: var(--accent-color);
+  background: var(--accent-color);
+  color: var(--button-primary-text-color);
+}
+
+.category-field {
+  margin: 6px 0 2px;
+  font-size: 12px;
+  color: var(--secondary-text-color);
+}
+
+.category-options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.category-option {
+  position: relative;
+  padding: 3px 9px;
+  border: 1px solid var(--chip-border-color);
+  border-radius: 1rem;
+  background: var(--chip-background-color);
+  color: var(--text-color);
+  cursor: pointer;
+}
+
+/* The whole chip is the radio button */
+.category-option input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.category-option:has(input:checked) {
+  border-color: var(--accent-color);
+  background: var(--accent-color);
+  color: var(--button-primary-text-color);
+}
+
+.category-option:has(input:focus-visible) {
+  outline: 2px solid var(--accent-color);
+  outline-offset: 2px;
+}
+
+.category-description {
+  margin: 6px 0 0;
+}
