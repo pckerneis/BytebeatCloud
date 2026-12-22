@@ -1,4 +1,5 @@
 import Head from 'next/head';
+import { PUBLISHER_NAME } from '../constants';
 
 export default function LegalMentions() {
   return (
@@ -14,24 +15,27 @@ export default function LegalMentions() {
             Le site <strong>bytebeat.cloud</strong> est édité par :
           </p>
           <p>
-            <strong>Nom et prénom :</strong> {process.env.NEXT_PUBLIC_LEGAL_PUBLISHER_NAME}
-            <br />
-            <strong>Adresse :</strong> {process.env.NEXT_PUBLIC_LEGAL_PUBLISHER_ADDRESS}
+            <strong>Pseudonyme :</strong> {PUBLISHER_NAME}
             <br />
             <strong>Email :</strong> {process.env.NEXT_PUBLIC_LEGAL_CONTACT_EMAIL}
             <br />
-            <strong>Responsable de la publication :</strong>{' '}
-            {process.env.NEXT_PUBLIC_LEGAL_PUBLISHER_NAME}
+            <strong>Responsable de la publication :</strong> {PUBLISHER_NAME}
+          </p>
+          <p>
+            Ce site est édité à titre non professionnel. L’éditeur préserve son anonymat, comme le
+            permet l’article 1-1, II de la loi n° 2004-575 du 21 juin 2004 (LCEN).
           </p>
 
           <h2>2. Hébergement</h2>
           <p>
             Le site est hébergé par :<br />
-            <strong>GitHub, Inc.</strong>
+            <strong>Vercel Inc.</strong>
             <br />
-            88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis
+            440 N Barranca Avenue #4133, Covina, CA 91723, États-Unis
             <br />
-            Site : https://github.com
+            Téléphone : +1 559 288 7060
+            <br />
+            Site : https://vercel.com
           </p>
 
           <p>
@@ -91,24 +95,28 @@ export default function LegalMentions() {
             The website <strong>bytebeat.cloud</strong> is published by:
           </p>
           <p>
-            <strong>Name:</strong> {process.env.NEXT_PUBLIC_LEGAL_PUBLISHER_NAME}
-            <br />
-            <strong>Address:</strong> {process.env.NEXT_PUBLIC_LEGAL_PUBLISHER_ADDRESS}
+            <strong>Pseudonym:</strong> {PUBLISHER_NAME}
             <br />
             <strong>Email:</strong> {process.env.NEXT_PUBLIC_LEGAL_CONTACT_EMAIL}
             <br />
-            <strong>Publication manager:</strong> {process.env.NEXT_PUBLIC_LEGAL_PUBLISHER_NAME}
+            <strong>Publication manager:</strong> {PUBLISHER_NAME}
+          </p>
+          <p>
+            This site is published on a non-professional basis. The publisher remains anonymous, as
+            allowed by article 1-1, II of French law no. 2004-575 of 21 June 2004 (LCEN).
           </p>
 
           <h2>2. Hosting</h2>
           <p>
             The site is hosted by:
             <br />
-            <strong>GitHub, Inc.</strong>
+            <strong>Vercel Inc.</strong>
             <br />
-            88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA
+            440 N Barranca Avenue #4133, Covina, CA 91723, USA
             <br />
-            Site: https://github.com
+            Phone: +1 559 288 7060
+            <br />
+            Site: https://vercel.com
           </p>
 
           <p>
@@ -159,7 +167,7 @@ export default function LegalMentions() {
         </div>
 
         <footer>
-          <p>Last updated: 2025-12-02</p>
+          <p>Last updated: 2026-12-22</p>
         </footer>
       </section>
     </>

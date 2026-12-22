@@ -40,8 +40,6 @@ jobs:
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
           NEXT_PUBLIC_BASE_PATH: ''
           NEXT_PUBLIC_LEGAL_CONTACT_EMAIL: ${{ secrets.NEXT_PUBLIC_LEGAL_CONTACT_EMAIL }}
-          NEXT_PUBLIC_LEGAL_PUBLISHER_ADDRESS: ${{ secrets.NEXT_PUBLIC_LEGAL_PUBLISHER_ADDRESS }}
-          NEXT_PUBLIC_LEGAL_PUBLISHER_NAME: ${{ secrets.NEXT_PUBLIC_LEGAL_PUBLISHER_NAME }}
         run: npm run build
 
       - name: Upload static site artifact

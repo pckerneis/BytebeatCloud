@@ -12,3 +12,6 @@ export const AUTOPLAY_DEFAULT_DURATION = 120;
 export const AUTO_SKIP_DURATION_PRESETS = [30, 60, 120, 180];
 export const MIN_AUTO_SKIP_DURATION = 10;
 export const MAX_AUTO_SKIP_DURATION = 600;
+
+// Shown as the publisher on the legal notice and privacy pages.
+export const PUBLISHER_NAME = 'pck404';
