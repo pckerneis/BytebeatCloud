@@ -171,5 +171,8 @@ INSERT INTO public.snippets (name, profile_id, description, snippet, is_public) 
   ('kick', '00000000-0000-4000-8000-000000000002', 'Pitch-swept sine', 'kick = p => sin(60 * sqrt(p % 24000 / 1000))', true),
   ('scratch', '00000000-0000-4000-8000-000000000001', '', 't >> 4 & 15', false);
 
+INSERT INTO public.announcements (message) VALUES
+  ('This is a demo announcement. [See what is new](/changelog) or [read the challenge rules](/about-weekly#voting).');
+
 END
 $seed$;

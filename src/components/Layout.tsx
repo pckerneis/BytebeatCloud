@@ -8,6 +8,7 @@ import { DEFAULT_THEME_ID, getUiTheme, UI_THEMES } from '../theme/themes';
 import { ThemeContext } from '../theme/ThemeContext';
 import { useUserGate } from '../hooks/useUserGate';
 import FooterPlayer from './FooterPlayer';
+import { AnnouncementBanner } from './AnnouncementBanner';
 import { AudioErrorBar } from './AudioErrorBar';
 import { useTheme } from '../hooks/useTheme';
 import { useCustomThemes } from '../hooks/useCustomThemes';
@@ -169,6 +170,9 @@ export function Layout({ children }: Readonly<PropsWithChildren>) {
   return (
     <ThemeContext.Provider value={theme ?? DEFAULT_THEME_ID}>
       <div className="root">
+        {userId && gate.checked && !gate.needsOnboarding && !gate.needsTosUpdate && (
+          <AnnouncementBanner key={userId} userId={userId} />
+        )}
         <div className="top-content">
           <nav>
             <div className="app-title">

@@ -57,7 +57,7 @@ export default function AboutWeekly() {
           participation will be discarded.
         </p>
 
-        <h3>3. Community Voting</h3>
+        <h3 id="voting">3. Community Voting</h3>
 
         <p>
           Throughout the week, others can{' '}
