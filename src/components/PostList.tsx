@@ -6,6 +6,7 @@ import { useBytebeatPlayer } from '../hooks/useBytebeatPlayer';
 import { useSupabaseAuth } from '../hooks/useSupabaseAuth';
 import { useCurrentWeeklyChallenge } from '../hooks/useCurrentWeeklyChallenge';
 import { favoritePost, unfavoritePost, getFavoritedByUsers } from '../services/favoritesClient';
+import { VoteButton } from './VoteButton';
 import { PostExpressionPlayer } from './PostExpressionPlayer';
 import {
   TextmodePlayer,
@@ -599,6 +600,7 @@ export function PostList({
                   </svg>
                   <span className="favorite-count">{favoriteCount}</span>
                 </button>
+                <VoteButton post={post} />
                 {onCommentClick ? (
                   <a
                     href={`/post/${post.id}#comments`}

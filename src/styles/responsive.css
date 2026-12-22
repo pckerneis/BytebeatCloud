@@ -352,7 +352,9 @@
     font-size: 14px;
   }
 
-  .favorite-button {
+  .favorite-button,
+  .vote-button,
+  .vote-count-readonly {
     font-size: 14px;
     padding: 3px 8px;
   }

@@ -1,7 +1,10 @@
 import Head from 'next/head';
 import Link from 'next/link';
+import { useCurrentWeeklyChallenge } from '../hooks/useCurrentWeeklyChallenge';
 
 export default function AboutWeekly() {
+  const { votesPerPerson } = useCurrentWeeklyChallenge();
+
   return (
     <>
       <Head>
@@ -59,12 +62,32 @@ export default function AboutWeekly() {
 
         <h3 id="voting">3. Community Voting</h3>
 
-        <p>
-          Throughout the week, others can{' '}
-          <Link href="/explore?tab=weekly">explore and favorite</Link> submissions. At the end of
-          the period (next Saturday at 20:00 UTC), the <b>most-favorited post</b> among eligible
-          entries becomes the week&#39;s winner.
-        </p>
+        {votesPerPerson ? (
+          <>
+            <p>
+              Throughout the week, everyone can <b>vote for up to {votesPerPerson} entries</b> in
+              the <Link href="/explore?tab=weekly">Weekly Challenge tab</Link>. You can&#39;t vote
+              for your own posts, and you can take a vote back until the end of the week.
+            </p>
+            <p>
+              At the end of the period (next Saturday at 20:00 UTC), the entry with the{' '}
+              <b>most votes</b> becomes the week&#39;s winner. Favorites only decide between tied
+              entries.
+            </p>
+            <p>
+              During the week, only the author of a post can see how many votes it received. Once
+              the week is over, the three best entries appear on the homepage with their votes.
+              Nobody can see who voted for what.
+            </p>
+          </>
+        ) : (
+          <p>
+            Throughout the week, others can{' '}
+            <Link href="/explore?tab=weekly">explore and favorite</Link> submissions. At the end of
+            the period (next Saturday at 20:00 UTC), the <b>most-favorited post</b> among eligible
+            entries becomes the week&#39;s winner.
+          </p>
+        )}
 
         <p>
           Only engagement gathered <b>within the challenge week</b> is counted.

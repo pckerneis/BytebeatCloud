@@ -4,6 +4,7 @@ import { Layout } from '../components/Layout';
 import Head from 'next/head';
 import { ReactElement, ReactNode, useEffect } from 'react';
 import { WeeklyChallengeProvider } from '../hooks/useCurrentWeeklyChallenge';
+import { WeeklyVotesProvider } from '../hooks/useWeeklyVotes';
 import { NextPage } from 'next';
 
 export type NextPageWithLayout = NextPage & {
@@ -36,13 +37,15 @@ export default function App({ Component, pageProps }: AppPropsWithLayout) {
         <title>BytebeatCloud</title>
       </Head>
       <WeeklyChallengeProvider>
-        {getLayout ? (
-          getLayout(<Component {...pageProps} />)
-        ) : (
-          <Layout>
-            <Component {...pageProps} />
-          </Layout>
-        )}
+        <WeeklyVotesProvider>
+          {getLayout ? (
+            getLayout(<Component {...pageProps} />)
+          ) : (
+            <Layout>
+              <Component {...pageProps} />
+            </Layout>
+          )}
+        </WeeklyVotesProvider>
       </WeeklyChallengeProvider>
     </>
   );

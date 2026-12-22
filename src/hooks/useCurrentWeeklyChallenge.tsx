@@ -2,22 +2,32 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import { supabase } from '../lib/supabaseClient';
 
 type WeeklyChallengeInfo = {
+  id: number | null;
   weekNumber: number | null;
   theme: string;
   tag: string | null;
+  startsAt: Date | null;
   endsAt: Date | null;
+  /** Number of entries each person can vote for. Null: favorites decide the winner. */
+  votesPerPerson: number | null;
   isLoading: boolean;
 };
 
 const WeeklyChallengeContext = createContext<WeeklyChallengeInfo>({
+  id: null,
   weekNumber: null,
   theme: '',
   tag: null,
+  startsAt: null,
   endsAt: null,
+  votesPerPerson: null,
   isLoading: true,
 });
 
 export function WeeklyChallengeProvider({ children }: { children: ReactNode }) {
+  const [id, setId] = useState<number | null>(null);
+  const [startsAt, setStartsAt] = useState<Date | null>(null);
+  const [votesPerPerson, setVotesPerPerson] = useState<number | null>(null);
   const [weekNumber, setWeekNumber] = useState<number | null>(null);
   const [theme, setTheme] = useState<string>('');
   const [endsAt, setEndsAt] = useState<Date | null>(null);
@@ -40,6 +50,9 @@ export function WeeklyChallengeProvider({ children }: { children: ReactNode }) {
         if (week && nextTheme) {
           setWeekNumber(week);
           setTheme(nextTheme);
+          setId((row as any).id);
+          setStartsAt(new Date((row as any).starts_at));
+          setVotesPerPerson((row as any).votes_per_person ?? null);
           const endsAtStr = (row as any)?.ends_at as string | null | undefined;
           const endsAtDate = endsAtStr ? new Date(endsAtStr) : null;
           setEndsAt(endsAtDate);
@@ -75,11 +88,13 @@ export function WeeklyChallengeProvider({ children }: { children: ReactNode }) {
           }
         } else {
           setWeekNumber(null);
+          setVotesPerPerson(null);
           setTheme('');
           setEndsAt(null);
         }
       } else {
         setWeekNumber(null);
+        setVotesPerPerson(null);
         setTheme('');
         setEndsAt(null);
       }
@@ -110,8 +125,8 @@ export function WeeklyChallengeProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<WeeklyChallengeInfo>(() => {
     const tag = weekNumber ? `week${weekNumber}` : null;
-    return { weekNumber, theme, tag, endsAt, isLoading };
-  }, [weekNumber, theme, endsAt, isLoading]);
+    return { id, weekNumber, theme, tag, startsAt, endsAt, votesPerPerson, isLoading };
+  }, [id, weekNumber, theme, startsAt, endsAt, votesPerPerson, isLoading]);
 
   return (
     <WeeklyChallengeContext.Provider value={value}>{children}</WeeklyChallengeContext.Provider>
