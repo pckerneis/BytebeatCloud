@@ -43,7 +43,7 @@ export function PlaylistCard({ id, name, description, postsCount }: Readonly<Pla
       const { data: entries, error: entErr } = await supabase
         .from('playlist_entries')
         .select(
-          'position, post:posts_with_meta!playlist_entries_post_id_fkey(id,title,description,expression,is_draft,sample_rate,mode,created_at,profile_id,fork_of_post_id,is_fork,author_username,origin_title,origin_username,favorites_count,is_weekly_winner,license,comments_count)',
+          'position, post:posts_with_meta!playlist_entries_post_id_fkey(id,title,description,expression,is_draft,sample_rate,mode,created_at,profile_id,fork_of_post_id,is_fork,author_username,origin_title,origin_username,favorites_count,votes_count,is_weekly_winner,license,comments_count)',
         )
         .eq('playlist_id', id)
         .eq('post.is_draft', false)
@@ -69,11 +69,13 @@ export function PlaylistCard({ id, name, description, postsCount }: Readonly<Pla
             profile_id: p.profile_id,
             created_at: p.created_at,
             favorites_count: p.favorites_count ?? 0,
+            votes_count: p.votes_count ?? 0,
             is_draft: p.is_draft,
             license: p.license,
             description: p.description,
             author_username: p.author_username ?? null,
             favorited_by_current_user: false,
+            voted_by_current_user: false,
             fork_of_post_id: p.fork_of_post_id ?? null,
             is_fork: p.is_fork ?? false,
             origin_title: p.origin_title ?? null,
