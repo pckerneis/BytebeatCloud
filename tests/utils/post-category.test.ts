@@ -8,7 +8,7 @@ import {
 
 describe('parseCategories', () => {
   it('reads known categories, without duplicates', () => {
-    expect(parseCategories('none,meme,track,nope,track')).toEqual(['track', 'meme', 'none']);
+    expect(parseCategories('none,casual,track,nope,track')).toEqual(['track', 'casual', 'none']);
   });
 
   it('is empty when there is no usable value', () => {
@@ -25,7 +25,7 @@ describe('toggleCategory', () => {
   });
 
   it('goes back to all posts when everything is picked', () => {
-    expect(toggleCategory(['track', 'cover', 'experiment', 'meme'], 'none')).toEqual([]);
+    expect(toggleCategory(['track', 'cover', 'experiment', 'casual'], 'none')).toEqual([]);
   });
 });
 
