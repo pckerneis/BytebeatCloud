@@ -8,6 +8,10 @@ import { minimizeExpression } from '../utils/minimize-expression';
 import { formatAuthorUsername, formatPostTitle } from '../utils/post-format';
 import { CroppedCode } from './CroppedCode';
 import type { PostRow } from './PostList';
+import { TextmodePlayer } from './TextmodePlayer';
+
+/** Of the code or the visual, as in playlist-player.css */
+const VIEW_HEIGHT = 170;
 
 /** Shown for each post of the list */
 const MAX_TAGS = 3;
@@ -30,7 +34,7 @@ function pluralize(count: number, noun: string) {
   return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
 
-/** Player of a playlist: the last one played is shown large with its code, above the whole list. */
+/** Player of a playlist: the last one played is shown large with its code or its textmode visual, above the whole list. */
 export function PlaylistPlayer({
   posts: loadedPosts,
   currentUserId,
@@ -122,11 +126,25 @@ export function PlaylistPlayer({
   return (
     <>
       <article className={`playlist-player-selected${isActive(selected) ? ' playing' : ''}`}>
-        <CroppedCode
-          className="playlist-player-code"
-          // The block shows a few lines only
-          code={minimizeExpression(selected.expression).slice(0, 1000)}
-        />
+        {selected.textmode_program ? (
+          <div className="playlist-player-visual">
+            <TextmodePlayer
+              // Another post needs a new sandbox
+              key={selected.id}
+              program={selected.textmode_program}
+              isActive={isActive(selected)}
+              onTogglePlay={() => handlePlay(selected)}
+              height={VIEW_HEIGHT}
+              hideOverlay
+            />
+          </div>
+        ) : (
+          <CroppedCode
+            className="playlist-player-code"
+            // The block shows a few lines only
+            code={minimizeExpression(selected.expression).slice(0, 1000)}
+          />
+        )}
         <div className="playlist-player-info">
           <button
             type="button"
