@@ -15,6 +15,7 @@ import { PostDetailView } from '../components/PostDetailView';
 import { PlaylistCard } from '../components/PlaylistCard';
 import { PullToRefreshIndicator } from '../components/PullToRefreshIndicator';
 import { CategoryFilter } from '../components/CategoryFilter';
+import { VotesLeft } from '../components/VotesLeft';
 import { SearchForm } from '../components/SearchForm';
 import {
   parseCategories,
@@ -604,6 +605,7 @@ export default function ExplorePage() {
                   <Link href={'/about-weekly'}>Bytebeat of the Week challenge</Link>.
                 </div>
                 {weekTheme && <div>This week&apos;s theme is &quot;{weekTheme}&quot;</div>}
+                <VotesLeft />
               </div>
             )}
             {loading && <p className="text-centered">Loading posts…</p>}

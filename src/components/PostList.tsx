@@ -6,7 +6,7 @@ import { useBytebeatPlayer } from '../hooks/useBytebeatPlayer';
 import { useSupabaseAuth } from '../hooks/useSupabaseAuth';
 import { useCurrentWeeklyChallenge } from '../hooks/useCurrentWeeklyChallenge';
 import { favoritePost, unfavoritePost, getFavoritedByUsers } from '../services/favoritesClient';
-import { castVote, removeVote } from '../services/votesClient';
+import { VoteButton } from './VoteButton';
 import { PostExpressionPlayer } from './PostExpressionPlayer';
 import {
   TextmodePlayer,
@@ -38,8 +38,6 @@ export interface PostRow {
   origin_username?: string | null;
   favorites_count?: number;
   favorited_by_current_user?: boolean;
-  votes_count?: number;
-  voted_by_current_user?: boolean;
   comments_count?: number;
   fork_of_post_id?: string | null;
   is_fork?: boolean;
@@ -183,8 +181,6 @@ export function PostList({
     stopPlayTracking,
   } = usePlayerStore();
   const [favoritePending, setFavoritePending] = useState<Record<string, boolean>>({});
-  const [voteState, setVoteState] = useState<Record<string, { voted: boolean }>>({});
-  const [votePending, setVotePending] = useState<Record<string, boolean>>({});
   const [toTopVisible, setToTopVisible] = useState(false);
   const [portalTarget, setPortalTarget] = useState<Element | null>(null);
   const [favoritesTooltip, setFavoritesTooltip] = useState<{
@@ -338,48 +334,6 @@ export function PostList({
     }
   };
 
-  const handleVoteClick = async (post: PostRow) => {
-    if (votePending[post.id]) {
-      return;
-    }
-
-    if (!user) {
-      await router.push('/login');
-      return;
-    }
-
-    const userId = (user as any).id as string;
-    const current = voteState[post.id];
-    const isCurrentlyVoted =
-      current?.voted !== undefined ? current.voted : !!post.voted_by_current_user;
-
-    setVotePending((prev) => ({ ...prev, [post.id]: true }));
-
-    try {
-      if (!isCurrentlyVoted) {
-        const { error } = await castVote(userId, post.id);
-
-        if (error) {
-          console.warn('Error voting for post', error.message);
-          return;
-        }
-
-        setVoteState((prev) => ({ ...prev, [post.id]: { voted: true } }));
-      } else {
-        const { error } = await removeVote(userId, post.id);
-
-        if (error) {
-          console.warn('Error removing vote', error.message);
-          return;
-        }
-
-        setVoteState((prev) => ({ ...prev, [post.id]: { voted: false } }));
-      }
-    } finally {
-      setVotePending((prev) => ({ ...prev, [post.id]: false }));
-    }
-  };
-
   const handleFavoriteMouseEnter = async (
     post: PostRow,
     event: React.MouseEvent<HTMLButtonElement>,
@@ -506,11 +460,6 @@ export function PostList({
           const lengthCategory = getLengthCategoryChip(post.expression);
           const sortedTags = post.tags?.sort((a, b) => a.localeCompare(b));
           const highlight = highlights?.[post.id];
-          const isChallengePost = Boolean(currentWeekTag && sortedTags?.includes(currentWeekTag));
-          const vote = voteState[post.id];
-          const isVoted = vote?.voted !== undefined ? vote.voted : !!post.voted_by_current_user;
-          const isVotePending = votePending[post.id];
-          const voteCount = post.votes_count ?? 0;
 
           return (
             <li key={post.id} className={`post-item ${isActive ? 'playing' : ''}`}>
@@ -651,34 +600,7 @@ export function PostList({
                   </svg>
                   <span className="favorite-count">{favoriteCount}</span>
                 </button>
-                {isChallengePost &&
-                  (canEdit ? (
-                    <span className="vote-count-readonly" aria-label="Votes for your post">
-                      {voteCount} vote{voteCount === 1 ? '' : 's'}
-                    </span>
-                  ) : (
-                    <button
-                      type="button"
-                      className={`vote-button${isVoted ? ' voted' : ''}${
-                        isVotePending ? ' pending' : ''
-                      }`}
-                      onClick={() => void handleVoteClick(post)}
-                      disabled={isVotePending}
-                      aria-label="Vote"
-                    >
-                      <svg
-                        className="vote-icon"
-                        width="64"
-                        height="64"
-                        viewBox="0 0 64 64"
-                        fill="currentColor"
-                        xmlns="http://www.w3.org/2000/svg"
-                      >
-                        <polygon points="32,2 39.05,22.29 60.53,22.73 43.41,35.71 49.63,56.27 32,44 14.37,56.27 20.59,35.71 3.47,22.73 24.95,22.29" />
-                      </svg>
-                      <span className="vote-label">{isVoted ? 'Voted' : 'Vote'}</span>
-                    </button>
-                  ))}
+                <VoteButton post={post} />
                 {onCommentClick ? (
                   <a
                     href={`/post/${post.id}#comments`}

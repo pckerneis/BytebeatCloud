@@ -234,6 +234,11 @@ h3 mark {
   opacity: 0.4;
 }
 
+.vote-button:disabled:not(.pending) {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .vote-count-readonly {
   display: inline-flex;
   align-items: center;

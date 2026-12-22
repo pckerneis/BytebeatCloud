@@ -152,6 +152,10 @@ JOIN public.posts p ON p.id = ('00000000-0000-4000-9000-' || lpad(f.n::text, 12,
 PERFORM public.finalize_current_week();
 PERFORM public.finalize_current_week();
 
+INSERT INTO public.votes (profile_id, post_id) VALUES
+  ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-9000-000000000014'),
+  ('00000000-0000-4000-8000-000000000003', '00000000-0000-4000-9000-000000000014');
+
 INSERT INTO public.comments (id, post_id, author_id, content, created_at, deleted_at, reply_to_comment_id) VALUES
   ('00000000-0000-4000-a000-000000000001', '00000000-0000-4000-9000-000000000001', '00000000-0000-4000-8000-000000000002', 'Still the best one.', now() - interval '10 days', NULL, NULL),
   ('00000000-0000-4000-a000-000000000002', '00000000-0000-4000-9000-000000000001', '00000000-0000-4000-8000-000000000001', 'Thanks!', now() - interval '9 days', NULL, '00000000-0000-4000-a000-000000000001'),
