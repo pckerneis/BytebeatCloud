@@ -291,6 +291,27 @@ test.describe('Playlists - view and play', () => {
     await expect(selected.getByRole('button', { name: 'Play Second Post' })).toBeVisible();
   });
 
+  test('should show the textmode visual of a post instead of its code', async ({ page }) => {
+    const { error } = await supabaseAdmin
+      .from('posts')
+      .update({
+        textmode_program: { code: 'module.exports.char = () => "#"', cols: 40, rows: 12, fps: 30 },
+      })
+      .eq('id', postId2);
+    expect(error).toBeNull();
+
+    await page.goto(`/playlists/${playlistId}`);
+
+    const selected = page.locator('.playlist-player-selected');
+    const visual = selected.getByTitle('Textmode visualizer');
+    await expect(selected).toContainText('t*5');
+    await expect(visual).toHaveCount(0);
+
+    await playlistRow(page, 'Second Post').getByRole('button').click();
+    await expect(visual.contentFrame().locator('#grid')).toContainText('####');
+    await expect(selected).not.toContainText('t*7');
+  });
+
   test('should show the size of the code in bytes and three tags at most', async ({ page }) => {
     await supabaseAdmin.from('posts').update({ expression: 't*5//é' }).eq('id', postId1);
     const names = ['pl-d', 'pl-b', 'pl-a', 'pl-c'];

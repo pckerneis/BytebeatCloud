@@ -15,8 +15,20 @@
 }
 
 /* Fixed height: the list must not move when another post is selected */
-.playlist-player-code {
+.playlist-player-code,
+.playlist-player-visual {
   height: 170px;
+}
+
+/* The characters of visuals are light gray by default, whatever the theme */
+.playlist-player-visual {
+  display: flex;
+  align-items: center;
+  background: #0d0d0d;
+}
+
+.playlist-player-visual .textmode-visualizer {
+  flex: 1;
 }
 
 .playlist-player-code .code {
