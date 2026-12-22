@@ -157,7 +157,13 @@ test.describe('filters', () => {
     const authors = page.getByRole('combobox', { name: 'Authors' });
     await authors.fill('search_fork');
     await page.getByRole('option', { name: `@${FORKER_USERNAME}` }).click();
-    // A name can also be typed in full
+    await expect(page.getByRole('button', { name: `Remove @${FORKER_USERNAME}` })).toBeVisible();
+    await authors.press('Backspace');
+    await expect(page.getByRole('button', { name: `Remove @${FORKER_USERNAME}` })).toHaveCount(0);
+
+    // Names can also be typed in full
+    await authors.fill(`${FORKER_USERNAME},`);
+    await expect(page.getByRole('button', { name: `Remove @${FORKER_USERNAME}` })).toBeVisible();
     await authors.fill(`@${TEST_USERNAME}`);
     await authors.press('Enter');
 

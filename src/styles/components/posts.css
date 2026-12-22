@@ -74,7 +74,8 @@ h3 mark {
 }
 
 .search-filter input,
-.search-filter select {
+.search-filter select,
+.tag-field {
   width: 100%;
   min-height: 34px;
   padding: 6px 10px;
@@ -91,11 +92,31 @@ h3 mark {
   color: var(--error-text-color);
 }
 
-.search-filter-values {
+/* Looks like a text field, and holds the picked values and the real one */
+.tag-field {
+  --tag-height: 24px;
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
-  margin: 4px 0 8px;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  cursor: text;
+}
+
+.tag-field:focus-within {
+  outline: 2px solid var(--accent-color);
+  outline-offset: -1px;
+}
+
+.search-filter .tag-field input {
+  flex: 1 1 80px;
+  width: 0;
+  min-width: 80px;
+  min-height: var(--tag-height);
+  padding: 0 6px;
+  border: none;
+  outline: none;
+  background: none;
 }
 
 .search-filters-apply {
@@ -130,6 +151,15 @@ h3 mark {
   font-family: inherit;
   font-size: 14px;
   cursor: pointer;
+}
+
+.tag-field .search-filter-chip {
+  min-height: var(--tag-height);
+  max-width: 100%;
+  padding: 0 8px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .post-actions {

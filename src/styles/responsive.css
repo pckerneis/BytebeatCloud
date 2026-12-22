@@ -168,10 +168,15 @@
 
   .search-filter input,
   .search-filter select,
+  .tag-field,
   .search-filter-chip,
   .search-filters-apply,
   .search-links .button {
     min-height: 44px;
+  }
+
+  .tag-field {
+    --tag-height: 34px;
   }
 
   .search-filters-apply {

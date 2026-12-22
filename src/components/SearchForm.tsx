@@ -104,7 +104,8 @@ export function SearchForm({
           <SuggestInput
             id="filter-author"
             label="Authors"
-            placeholder={draft.by.length > 0 ? 'Add another author' : '@username'}
+            placeholder={draft.by.length > 0 ? 'Add…' : '@username'}
+            tags={draft.by}
             text={authorText}
             fetchSuggestions={suggestAuthors}
             onTextChange={handleAuthorChange}
@@ -112,23 +113,8 @@ export function SearchForm({
               update({ by: addUsernames(draft.by, value) });
               setAuthorText('');
             }}
-          >
-            {draft.by.length > 0 && (
-              <div className="search-filter-values">
-                {draft.by.map((username) => (
-                  <button
-                    key={username}
-                    type="button"
-                    className="search-filter-chip"
-                    aria-label={`Remove author @${username}`}
-                    onClick={() => update({ by: draft.by.filter((name) => name !== username) })}
-                  >
-                    @{username} ×
-                  </button>
-                ))}
-              </div>
-            )}
-          </SuggestInput>
+            onRemoveTag={(username) => update({ by: draft.by.filter((name) => name !== username) })}
+          />
           <SuggestInput
             id="filter-fork-of"
             label="Fork of"
