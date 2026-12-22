@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import {
   ensureTestUser,
   clearProfilesTable,
@@ -69,6 +69,10 @@ async function addPostToPlaylist(playlistId: string, postId: string, position: n
   expect(error).toBeNull();
 }
 
+/** Row of a post in the list. The post shown large has its title there too. */
+const playlistRow = (page: Page, title: string) =>
+  page.locator('.playlist-player-list li').filter({ hasText: title });
+
 async function clearPlaylistsAndEntries() {
   await supabaseAdmin.from('playlist_entries').delete().not('playlist_id', 'is', null);
   await supabaseAdmin.from('playlists').delete().not('id', 'is', null);
@@ -122,7 +126,7 @@ test.describe('Playlists - unauthenticated', () => {
     await page.goto(`/playlists/${playlistId}`);
     await expect(page.getByRole('heading', { name: 'Public Test Playlist' })).toBeVisible();
     await expect(page.getByText('A public playlist')).toBeVisible();
-    await expect(page.getByText('Test Post')).toBeVisible();
+    await expect(playlistRow(page, 'Test Post')).toBeVisible();
   });
 
   test('should not show Edit button for public playlist when unauthenticated', async ({ page }) => {
@@ -220,7 +224,7 @@ test.describe('Playlists - create', () => {
     await page.click('button[type="submit"]');
 
     await page.waitForURL(/\/playlists\/[a-f0-9-]+$/);
-    await expect(page.getByText('Source Post', { exact: true })).toBeVisible();
+    await expect(playlistRow(page, 'Source Post')).toBeVisible();
   });
 });
 
@@ -266,8 +270,62 @@ test.describe('Playlists - view and play', () => {
 
     await expect(page.getByRole('heading', { name: 'Test Playlist' })).toBeVisible();
     await expect(page.getByText('A test playlist with multiple posts')).toBeVisible();
-    await expect(page.getByText('First Post')).toBeVisible();
-    await expect(page.getByText('Second Post')).toBeVisible();
+    await expect(playlistRow(page, 'First Post')).toBeVisible();
+    await expect(playlistRow(page, 'Second Post')).toBeVisible();
+  });
+
+  test('should show the code of the post being played', async ({ page }) => {
+    await page.goto(`/playlists/${playlistId}`);
+
+    const selected = page.locator('.playlist-player-selected');
+    await expect(selected).toContainText('First Post');
+    await expect(selected).toContainText('t*5');
+
+    await playlistRow(page, 'Second Post').getByRole('button').click();
+    await expect(selected).toContainText('Second Post');
+    await expect(selected).toContainText('t*7');
+    await expect(selected.getByRole('button', { name: 'Stop Second Post' })).toBeVisible();
+
+    // The selected post stays when playback stops
+    await selected.getByRole('button', { name: 'Stop Second Post' }).click();
+    await expect(selected.getByRole('button', { name: 'Play Second Post' })).toBeVisible();
+  });
+
+  test('should show the size of the code in bytes and three tags at most', async ({ page }) => {
+    await supabaseAdmin.from('posts').update({ expression: 't*5//é' }).eq('id', postId1);
+    const names = ['pl-d', 'pl-b', 'pl-a', 'pl-c'];
+    const { data: tags, error } = await supabaseAdmin
+      .from('tags')
+      .upsert(
+        names.map((name) => ({ name })),
+        { onConflict: 'name' },
+      )
+      .select('id');
+    expect(error).toBeNull();
+    const { error: linkError } = await supabaseAdmin
+      .from('post_tags')
+      .insert(tags!.map((tag) => ({ post_id: postId1, tag_id: tag.id })));
+    expect(linkError).toBeNull();
+
+    await page.goto(`/playlists/${playlistId}`);
+
+    await expect(page.locator('.playlist-player-selected')).toContainText('7 bytes');
+    await expect(playlistRow(page, 'First Post').getByRole('link')).toHaveText([
+      '#pl-a',
+      '#pl-b',
+      '#pl-c',
+    ]);
+    await expect(playlistRow(page, 'Second Post').getByRole('link')).toHaveCount(0);
+  });
+
+  test('should copy the link of the playlist', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto(`/playlists/${playlistId}?from=explore`);
+
+    await page.getByRole('button', { name: 'Share' }).click();
+    await expect(page.getByRole('button', { name: 'Link copied' })).toBeVisible();
+    const copied = await page.evaluate(() => navigator.clipboard.readText());
+    expect(copied).toMatch(new RegExp(`/playlists/${playlistId}$`));
   });
 
   test('should show Edit button for own playlist', async ({ page }) => {
@@ -390,9 +448,9 @@ test.describe('Playlists - edit', () => {
     await page.click('button:has-text("Save changes")');
 
     await page.waitForURL(`/playlists/${playlistId}`);
-    await expect(page.getByText('Post One')).toBeVisible();
-    await expect(page.getByText('Post Two')).not.toBeVisible();
-    await expect(page.getByText('Post Three')).toBeVisible();
+    await expect(playlistRow(page, 'Post One')).toBeVisible();
+    await expect(playlistRow(page, 'Post Two')).not.toBeVisible();
+    await expect(playlistRow(page, 'Post Three')).toBeVisible();
   });
 
   test('should cancel editing without saving changes', async ({ page }) => {
@@ -483,7 +541,7 @@ test.describe('Playlists - add to playlist from post detail', () => {
 
     // Navigate to playlist and verify post is there
     await page.goto(`/playlists/${playlistId}`);
-    await expect(page.getByText('Test Post for Playlist')).toBeVisible();
+    await expect(playlistRow(page, 'Test Post for Playlist')).toBeVisible();
   });
 
   test('should show "Already in playlist" when post is already added', async ({ page }) => {
@@ -543,6 +601,7 @@ test.describe('Playlists - visibility', () => {
   test('should access private playlist as owner', async ({ page }) => {
     await page.goto(`/playlists/${privatePlaylistId}`);
     await expect(page.getByRole('heading', { name: 'Private Playlist' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Share' })).toHaveCount(0);
   });
 });
 

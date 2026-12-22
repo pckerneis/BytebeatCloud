@@ -67,7 +67,7 @@ test('home page shows the last entries of the featured playlist, newest first', 
 
   await page.goto('/');
 
-  await expect(featured(page).locator('.featured-list .featured-title')).toHaveText([
+  await expect(featured(page).locator('.playlist-player-list .playlist-player-title')).toHaveText([
     'Pick 7',
     'Pick 6',
     'Pick 5',
