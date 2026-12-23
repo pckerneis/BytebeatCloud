@@ -139,7 +139,7 @@ h3 mark {
 .button.search-link {
   background: var(--button-secondary-bg-color);
   border-color: var(--accent-color);
-  color: var(--accent-color);
+  color: var(--accent-text-color);
 }
 
 .search-filter-chip {
@@ -148,7 +148,7 @@ h3 mark {
   border: 1px solid var(--accent-color);
   border-radius: 999px;
   background: var(--card-bg-color);
-  color: var(--accent-color);
+  color: var(--accent-text-color);
   font-family: inherit;
   font-size: 14px;
   cursor: pointer;
@@ -352,7 +352,7 @@ h3 mark {
   border: 1px solid var(--panel-border-color);
   padding: 4px 10px;
   background: var(--bg-color);
-  color: var(--accent-color);
+  color: var(--accent-text-color);
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -402,7 +402,7 @@ h3 mark {
 .post-description-detail .tag-link,
 .post-description-detail .mention-link,
 .post-description-detail .post-link {
-  color: var(--accent-color);
+  color: var(--accent-text-color);
   text-decoration: none;
 }
 
@@ -428,7 +428,7 @@ h3 mark {
 }
 
 .post-license a:hover {
-  color: var(--accent-color);
+  color: var(--accent-text-color);
 }
 
 .post-license-attribution {

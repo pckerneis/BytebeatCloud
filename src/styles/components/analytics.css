@@ -32,7 +32,7 @@
 .analytics-stat-card .stat-value {
   font-size: 1.5rem;
   font-weight: bold;
-  color: var(--accent-color);
+  color: var(--accent-text-color);
 }
 
 .analytics-stat-card .stat-label {
@@ -77,5 +77,5 @@
 }
 
 .analytics-post-link:hover {
-  color: var(--accent-color);
+  color: var(--accent-text-color);
 }

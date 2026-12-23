@@ -59,7 +59,7 @@ h1 {
   display: none;
   width: 22px;
   height: 22px;
-  background-color: var(--accent-color);
+  background-color: var(--accent-text-color);
   -webkit-mask-image: url('/icons/icon.svg');
   -webkit-mask-size: cover;
   mask-image: url('/icons/icon.svg');

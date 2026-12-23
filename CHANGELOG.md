@@ -33,6 +33,7 @@ Entries up to November 2026 were reconstructed from the Git history and the merg
 - Lists of playlists show their author, their last update and their first posts, with a single Play button. Explore leaves out empty playlists (#122).
 - Create, Edit and Fork pages reorganised: the weekly challenge fits on one line with a "Take part" button, editor tools sit in bars above and below the code, and the license is picked from a list that explains it (#92).
 - The site and its code editor use the Inconsolata font everywhere. It was only shown to visitors who had it installed (#113).
+- The "Princess" theme gets new pastel colors from its author, princesspriscillapt, and is now called "Skyblossom" (#127).
 - Feeds load faster (#82).
 - The Analytics page loads faster (#109).
 

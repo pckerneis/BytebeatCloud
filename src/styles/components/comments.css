@@ -48,7 +48,7 @@
 .comment-content .tag-link,
 .comment-content .mention-link,
 .comment-content .post-link {
-  color: var(--accent-color);
+  color: var(--accent-text-color);
   text-decoration: none;
 }
 
@@ -83,7 +83,7 @@
 }
 
 .comment-reply-indicator:hover {
-  color: var(--accent-color);
+  color: var(--accent-text-color);
 }
 
 .comment-item.highlighted {

@@ -3,7 +3,7 @@
 .chips .category-chip {
   border-radius: 4px;
   border-color: var(--accent-color);
-  color: var(--accent-color);
+  color: var(--accent-text-color);
   font-weight: bold;
 }
 

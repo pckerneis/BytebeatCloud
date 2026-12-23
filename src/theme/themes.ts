@@ -52,7 +52,7 @@ export const UI_THEMES: UiTheme[] = [
   uiTheme('mint', 'mint'),
   uiTheme('indigo', 'indigo'),
   uiTheme('carmine', 'carmine'),
-  uiTheme('princess', 'princess'),
+  uiTheme('princess', 'skyblossom'),
   uiTheme('dark-graphite', 'dark graphite'),
   uiTheme('dark-minimal', 'dark minimal'),
   uiTheme('dark-cyber', 'dark cyber'),

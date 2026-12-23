@@ -43,7 +43,7 @@
 }
 
 .lineage-link:hover {
-  color: var(--accent-color);
+  color: var(--accent-text-color);
 }
 
 .lineage-link .secondary-text {
@@ -58,5 +58,5 @@
 
 .lineage-item.is-current > .lineage-link {
   font-weight: bold;
-  color: var(--accent-color);
+  color: var(--accent-text-color);
 }
