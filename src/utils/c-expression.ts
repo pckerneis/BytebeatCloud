@@ -84,7 +84,7 @@ const mod = (a, b) => (b === 0 ? 0 : a % b | 0);
 const divu = (a, b) => (b === 0 ? 0 : (a / b) >>> 0);
 const modu = (a, b) => (b === 0 ? 0 : a % b);
 // The end of a string is a 0. What comes after is undefined in C
-const char = (text, index) => text.charCodeAt(index) | 0;
+const char = (bytes, index) => (bytes.charCodeAt(index) << 24) >> 24;
 const fmod = (a, b) => a % b;
 const round = (x) => {
   const whole = Math.trunc(x);
@@ -143,9 +143,12 @@ const CAST_OPERATORS: Record<string, string> = {
 function parse(source: string): Node {
   // Every replacement keeps the length of the text, so that errors are located in the source
   const blank = (text: string) => text.replace(/[^\n\r]/g, ' ');
-  // The content of strings is hidden from the checks below, and read in the source afterwards
+  // The content of strings, except backslashes, is hidden from the checks below. It is read in
+  // the source afterwards.
   const code = source.replace(/"[^"\n\r]*"|'[^'\n\r]*'|\/\*[\s\S]*?\*\/|\/\/[^\n\r]*/g, (text) =>
-    text.startsWith('/') ? blank(text) : text[0] + '_'.repeat(text.length - 2) + text[0],
+    text.startsWith('/')
+      ? blank(text)
+      : text[0] + text.slice(1, -1).replace(/[^\\]/g, '_') + text[0],
   );
 
   // Texts that C and JavaScript would not split into the same tokens
@@ -153,10 +156,16 @@ function parse(source: string): Node {
     const match = pattern.exec(text);
     if (match) throw new CError(message, match.index, match.index + match[0].length);
   };
+  // C joins the two lines, even in a comment
   failOnMatch(
-    /[^\t\n\r\x20-\x7e]|\\/,
-    'C mode only accepts ASCII characters, without backslashes.',
+    /\\[ \t]*[\n\r]/,
+    'C mode does not support a backslash at the end of a line.',
     source,
+  );
+  failOnMatch(/\\/, 'C mode only supports backslashes in comments.');
+  failOnMatch(
+    /[^\t\n\r\x20-\x7e]+/,
+    'C mode only accepts these characters in comments and in strings.',
   );
   failOnMatch(/<!--|-->/, 'Add spaces: JavaScript reads this as a comment.');
   failOnMatch(
@@ -253,8 +262,11 @@ function translateLiteral(node: Node, source: string): Typed {
       fail('C mode only accepts a string to read one of its characters: "0123"[t>>13&3]', node);
     }
     const text = source.slice(node.start + 1, node.end - 1);
-    if (text.length !== 1) {
-      fail("Single quotes are for one character in C: '0'. Use double quotes for a string.", node);
+    if (!/^[\x20-\x7e]$/.test(text)) {
+      fail(
+        "Single quotes are for one ASCII character in C: '0'. Use double quotes for a string.",
+        node,
+      );
     }
     return int(String(text.charCodeAt(0)));
   }
@@ -364,7 +376,9 @@ function translateExpression(node: Node, variables: Set<string>, source: string)
       if (node.computed && object.type === 'Literal' && object.raw.startsWith('"')) {
         const index = translate(property);
         if (index.type === 'double') fail('C does not allow a decimal number here.', property);
-        const text = JSON.stringify(source.slice(object.start + 1, object.end - 1));
+        // Characters are the bytes of the UTF-8 encoding, from -128 to 127
+        const bytes = new TextEncoder().encode(source.slice(object.start + 1, object.end - 1));
+        const text = JSON.stringify(String.fromCharCode(...bytes));
         return int(`char(${text},${index.js})`);
       }
       return fail('C mode does not support arrays and properties.', node);

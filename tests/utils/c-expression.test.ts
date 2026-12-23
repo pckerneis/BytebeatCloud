@@ -70,6 +70,13 @@ describe('compileC', () => {
     expect(sample(`/* it's */ t // "`, 5)).toBe(5);
   });
 
+  it('accepts any character in comments and strings', () => {
+    expect(sample('/* été 🌧️ \\o/ */ t // 夜の雨', 5)).toBe(5);
+    // The bytes of "é" are 0xc3 and 0xa9, and characters are signed
+    expect([0, 1, 2].map((t) => sample('"é"[t]', t))).toEqual([0xc3, 0xa9, 0]);
+    expect(sample('"é"[t]/2', 0)).toBe(226);
+  });
+
   it('ignores comments', () => {
     expect(sample('/* (long) typeof 0xe+1 */ t // (int)', 5)).toBe(5);
   });
@@ -108,8 +115,8 @@ describe('compileC', () => {
     ['"12".length', 'properties'],
     ['"12"[0][0]', 'properties'],
     ["'12'[t&1]", 'properties'],
-    ["t*'12'", 'one character'],
-    ["t*''", 'one character'],
+    ["t*'12'", 'one ASCII character'],
+    ["t*''", 'one ASCII character'],
     ['"\\x01"[0]', 'backslashes'],
     ['"12[0]', 'Parse error'],
     ['t<<09', '09'],
@@ -123,7 +130,12 @@ describe('compileC', () => {
     ['t=>t', 'syntax'],
     ['t;t', 'single expression'],
     ['if(t)t', 'statements'],
-    ['t+é', 'ASCII'],
+    ['t+é', 'in comments and in strings'],
+    ['été=t,été', 'in comments and in strings'],
+    ['t\u00a0+1', 'in comments and in strings'],
+    ["'é'", 'one ASCII character'],
+    ['t // \\\n+1', 'end of a line'],
+    ['t\\', 'backslashes'],
     ['t+', 'Parse error'],
     ['/* t */', 'expects an expression'],
     ['constructor(t)', 'constructor'],
