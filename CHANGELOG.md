@@ -38,6 +38,7 @@ Entries up to November 2026 were reconstructed from the Git history and the merg
 - The "Princess" theme gets new pastel colors from its author, princesspriscillapt, and is now called "Skyblossom" (#127).
 - Feeds load faster (#82).
 - The Analytics page loads faster (#109).
+- Snippets are sorted by how many users inserted them, instead of how many times they were inserted (#138).
 
 ### Fixed
 
