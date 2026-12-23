@@ -4,6 +4,10 @@ import * as acorn from 'acorn';
 //   for (int t = 0; ; t++) putchar(<expression>);
 // It is parsed as JavaScript, whose syntax is the same for the accepted subset, then translated
 // to JavaScript code that computes what C does.
+//
+// Posts are stored as they were written, so a change here also applies to the published ones.
+// Accepting more syntax is safe, but accepted expressions must keep their sound and stay
+// accepted. tests/c-mode compares them with gcc.
 
 type Type = 'int' | 'unsigned' | 'double';
 
@@ -31,13 +35,19 @@ const MATH_FUNCTIONS: Record<string, string> = {
   sinh: 'Math.sinh',
   cosh: 'Math.cosh',
   tanh: 'Math.tanh',
+  asinh: 'Math.asinh',
+  acosh: 'Math.acosh',
+  atanh: 'Math.atanh',
   exp: 'Math.exp',
+  expm1: 'Math.expm1',
   log: 'Math.log',
+  log1p: 'Math.log1p',
   log2: 'Math.log2',
   log10: 'Math.log10',
   sqrt: 'Math.sqrt',
   cbrt: 'Math.cbrt',
   pow: 'Math.pow',
+  hypot: 'Math.hypot',
   floor: 'Math.floor',
   ceil: 'Math.ceil',
   trunc: 'Math.trunc',
@@ -45,7 +55,7 @@ const MATH_FUNCTIONS: Record<string, string> = {
   fmod: 'fmod',
   round: 'round',
 };
-const ARITY: Record<string, number> = { atan2: 2, pow: 2, fmod: 2 };
+const ARITY: Record<string, number> = { atan2: 2, pow: 2, hypot: 2, fmod: 2 };
 
 /** Functions available in C mode */
 export const C_FUNCTIONS = ['abs', ...Object.keys(MATH_FUNCTIONS)];
@@ -55,7 +65,7 @@ const RESERVED = new Set(
   (
     'auto char const double enum extern float goto inline int long register restrict short signed ' +
     'sizeof static struct typedef union unsigned volatile asm typeof main putchar ' +
-    'NULL EOF stdin stdout stderr NAN INFINITY'
+    'NULL EOF stdin stdout stderr NAN INFINITY M_PI'
   ).split(' '),
 );
 
@@ -160,8 +170,15 @@ function parse(source: string): Node {
 
   let program: Node;
   try {
-    program = acorn.parse(withoutCasts, { ecmaVersion: 2021, sourceType: 'script' });
+    program = acorn.parse(withoutCasts, {
+      ecmaVersion: 2021,
+      sourceType: 'script',
+      onTrailingComma: (position) => {
+        throw new CError('C does not allow a comma here.', position, position + 1);
+      },
+    });
   } catch (e) {
+    if (e instanceof CError) throw e;
     const { pos = 0, message } = e as { pos?: number; message: string };
     throw new CError(`Parse error: ${message}`, pos, pos + 1);
   }
@@ -257,6 +274,7 @@ function translateExpression(node: Node, variables: Set<string>): Typed {
 
     case 'Identifier':
       if (node.name === 't') return int('t');
+      if (node.name === 'M_PI') return double(String(Math.PI));
       if (variables.has(node.name)) return int(`v_${node.name}`);
       return fail(`"${node.name}" is not defined in C mode.`, node);
 

@@ -87,6 +87,7 @@ describe('compileC', () => {
     ['typeof t', 'syntax'],
     ['Math.sin(t)', 'function'],
     ['pow(t)', '2 arguments'],
+    ['pow(t,2,)', 'comma'],
     ['PI*t', 'PI'],
     ['t*[1,2][t&1]', 'arrays'],
     ['t*"12"[t&1]', 'arrays'],

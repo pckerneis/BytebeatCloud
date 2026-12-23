@@ -1,0 +1,93 @@
+import { describe, it, expect } from 'vitest';
+import { compileC, C_FUNCTIONS } from '../../src/utils/c-expression';
+import { compareWithGcc, hasGcc } from './gcc';
+import { RandomExpressions } from './random-expressions';
+
+// Add here any expression that did not behave like C
+const EXPRESSIONS = [
+  't',
+  't*(42&t>>10)',
+  't*((t>>12|t>>8)&63&t>>4)',
+  '(t*5&t>>7)|(t*3&t>>10)',
+  't*(t>>5|t>>8)>>(t>>16&31)',
+  't*(0xdeadbeef>>(t>>11&31)&15)/2|t>>3|t>>(t>>10&31)',
+  't/3*4',
+  't*t*t>>8',
+  't*t%255',
+  't*((t>>12&3)||4)',
+  't*1.5',
+  '(int)(t*1.5)&64',
+  '(int)t*1.5',
+  '(double)t/3*2',
+  '-t/3&63',
+  '-t%7',
+  '(unsigned)-t/3',
+  '(unsigned)-t%7',
+  '-1<0xffffffff',
+  't-3000000<0x80000000',
+  't?-1:0xffffffff',
+  '(t&1?-1:0xffffffff)/2',
+  '(t&1?t:1.5)*3',
+  't*0x10+010',
+  'abs(100-t%200)',
+  'abs(-1.9)+t',
+  'a+=t&3,a>>4;',
+  'a=t*1.5,a&64',
+  'a=t>>4,b=a*3,a^b',
+  'a=0xffffffff,a/2',
+  'a^=0xdeadbeef,a>>3',
+  'a*=1.5,a+=t&1,a',
+  't- -1',
+  't+ +1',
+  '- -t',
+  '!t+!1.5+~t',
+  't /* comment */ +1 // end',
+  't&128?t:t>>1,t*3',
+];
+
+const MATH_ARGUMENTS: Record<string, string> = {
+  acosh: '1+t%50/10.',
+  asin: 't%20/10.-1',
+  acos: 't%20/10.-1',
+  atanh: 't%19/10.-.9',
+  log: '1+t%1000/10.',
+  log2: '1+t%1000/10.',
+  log10: '1+t%1000/10.',
+  log1p: 't%1000/10.',
+  sqrt: 't%1000/10.',
+  atan2: 't%100-50,3.7',
+  hypot: 't%100/10.,3.7',
+  pow: '1+t%12/12.,2.3',
+  fmod: 't%100/10.-5,1.7',
+};
+
+// GitHub sets CI: the tests must not be skipped there
+describe.runIf(hasGcc || process.env.CI)('C mode compared with gcc', { timeout: 120_000 }, () => {
+  it('gives the same samples for known expressions', () => {
+    const { same, differences } = compareWithGcc(EXPRESSIONS);
+    expect(differences).toEqual([]);
+    expect(same).toBeGreaterThan(EXPRESSIONS.length * 3);
+  });
+
+  it('gives the same samples for every function', () => {
+    const calls = C_FUNCTIONS.map(
+      // The offset keeps results away from whole numbers, where the last digit would matter
+      (name) => `${name}(${MATH_ARGUMENTS[name] ?? 't%60/10.-3'})*20+100.0137`,
+    );
+    const { differences, undefinedInC } = compareWithGcc([...calls, 'sin(t*2*M_PI/100)*99.7+128']);
+    expect(differences).toEqual([]);
+    expect(undefinedInC).toBe(0);
+  });
+
+  it('gives the same samples for random expressions, and only accepts valid C', () => {
+    const random = new RandomExpressions(1);
+    const accepted: string[] = [];
+    while (accepted.length < 2500) {
+      const source = random.program();
+      if (compileC(source).ok) accepted.push(source);
+    }
+    const { same, differences } = compareWithGcc(accepted);
+    expect(differences).toEqual([]);
+    expect(same).toBeGreaterThan(5000);
+  });
+});
