@@ -11,13 +11,13 @@ import { useBytebeatPlayer } from '../hooks/useBytebeatPlayer';
 import { usePlayerStore } from '../hooks/usePlayerStore';
 import { ModeOption } from '../model/expression';
 import { FeaturedPosts } from '../components/FeaturedPosts';
-import { getLatestPlaylistPosts } from '../services/playlistsClient';
+import { getRandomPlaylistPosts } from '../services/playlistsClient';
 import { WeeklyPodium } from '../components/WeeklyPodium';
 import { useCurrentWeeklyChallenge } from '../hooks/useCurrentWeeklyChallenge';
 import { formatPostByAuthor } from '../utils/post-format';
 
 const FEATURED_PLAYLIST_ID = process.env.NEXT_PUBLIC_FEATURED_PLAYLIST_ID;
-const FEATURED_COUNT = 6;
+const FEATURED_COUNT = 5;
 
 function shortenVersion(version: string | undefined): string | undefined {
   return version?.slice(0, 7);
@@ -52,7 +52,7 @@ export default function Home() {
     if (!FEATURED_PLAYLIST_ID) return;
 
     let cancelled = false;
-    void getLatestPlaylistPosts(FEATURED_PLAYLIST_ID, FEATURED_COUNT).then((posts) => {
+    void getRandomPlaylistPosts(FEATURED_PLAYLIST_ID, FEATURED_COUNT).then((posts) => {
       if (!cancelled) setFeaturedPosts(posts);
     });
     return () => {
@@ -263,11 +263,7 @@ export default function Home() {
         </p>
 
         {FEATURED_PLAYLIST_ID && !showTrending && (
-          <FeaturedPosts
-            playlistId={FEATURED_PLAYLIST_ID}
-            posts={featuredPosts}
-            currentUserId={userId}
-          />
+          <FeaturedPosts posts={featuredPosts} currentUserId={userId} />
         )}
 
         {currentTheme && (
