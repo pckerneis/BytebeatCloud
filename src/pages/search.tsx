@@ -8,6 +8,7 @@ import { useInfiniteScroll } from '../hooks/useInfiniteScroll';
 import { enrichWithTags } from '../utils/tags';
 import { validateExpression } from '../utils/expression-validator';
 import { highlightTerms } from '../utils/highlight';
+import { hasVisibleTitle } from '../utils/post-format';
 import { SearchForm } from '../components/SearchForm';
 import {
   EMPTY_SEARCH_FILTERS,
@@ -146,7 +147,7 @@ export default function SearchPage() {
         const newHighlights: Record<string, PostHighlight> = {};
         for (const row of terms ? rawRows : []) {
           newHighlights[row.id] = {
-            title: row.title ? highlightTerms(row.title, termTokens) : undefined,
+            title: hasVisibleTitle(row.title) ? highlightTerms(row.title, termTokens) : undefined,
             description: row.description ? highlightTerms(row.description, termTokens) : undefined,
           };
         }

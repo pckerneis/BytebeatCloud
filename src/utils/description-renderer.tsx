@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import type { JSX } from 'react';
-import { formatPostTitle, formatAuthorUsername } from './post-format';
+import { formatPostByAuthor } from './post-format';
 
 /**
  * Build a regex to match post URLs for the current app domain.
@@ -140,7 +140,7 @@ export function renderDescriptionWithTagsAndMentions(
       if (postInfo) {
         nodes.push(
           <Link key={`post-${i}`} href={`/post/${m.value}`} className="post-link">
-            {postInfo.title} by @{postInfo.authorUsername}
+            {formatPostByAuthor(postInfo.title, postInfo.authorUsername)}
           </Link>,
         );
       } else {
