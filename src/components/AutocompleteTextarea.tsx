@@ -14,6 +14,7 @@ interface AutocompleteTextareaProps {
   placeholder?: string;
   rows?: number;
   maxLength?: number;
+  ariaLabel?: string;
 }
 
 // Debounce helper
@@ -35,6 +36,7 @@ export function AutocompleteTextarea({
   placeholder,
   rows,
   maxLength,
+  ariaLabel,
 }: AutocompleteTextareaProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -235,6 +237,7 @@ export function AutocompleteTextarea({
         placeholder={placeholder}
         rows={rows}
         maxLength={maxLength}
+        aria-label={ariaLabel}
       />
       {suggestions.length > 0 && (
         <div ref={dropdownRef} className="autocomplete-dropdown">
