@@ -31,10 +31,7 @@ export function ExportWavModal({
     setExporting(true);
 
     try {
-      // Use setTimeout to allow UI to update before blocking render
-      await new Promise((resolve) => setTimeout(resolve, 50));
-
-      const buffer = renderToWav({
+      const buffer = await renderToWav({
         expression,
         mode,
         sampleRate,
