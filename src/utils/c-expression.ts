@@ -1,11 +1,11 @@
 import * as acorn from 'acorn';
 
-// C mode: the source is a C expression, with int (32 bits) and double values, as in
+// C mode: the source is a C expression, with int, unsigned int (32 bits) and double values, as in
 //   for (int t = 0; ; t++) putchar(<expression>);
 // It is parsed as JavaScript, whose syntax is the same for the accepted subset, then translated
 // to JavaScript code that computes what C does.
 
-type Type = 'int' | 'double';
+type Type = 'int' | 'unsigned' | 'double';
 
 interface Typed {
   type: Type;
@@ -61,14 +61,18 @@ const RESERVED = new Set(
 
 const INT_LITERAL = /^(0[xX][\da-fA-F]+|0[0-7]*|[1-9]\d*)$/;
 const DOUBLE_LITERAL = /^(\d+\.\d*|\.\d+|\d+(?=[eE]))([eE][+-]?\d+)?$/;
-const INT_MAX = 2147483647;
+const INT_MAX = 0x7fffffff;
+const UNSIGNED_MAX = 0xffffffff;
 
 // Cases that C leaves undefined follow x86, except the division by zero, which gives 0 instead
 // of stopping the program.
 const RUNTIME = `
 const d2i = (x) => (x > -2147483649 && x < 2147483648 ? Math.trunc(x) | 0 : -2147483648);
+const d2u = (x) => Math.trunc(x) >>> 0;
 const div = (a, b) => (b === 0 ? 0 : (a / b) | 0);
 const mod = (a, b) => (b === 0 ? 0 : a % b | 0);
+const divu = (a, b) => (b === 0 ? 0 : (a / b) >>> 0);
+const modu = (a, b) => (b === 0 ? 0 : a % b);
 const fmod = (a, b) => a % b;
 const round = (x) => {
   const whole = Math.trunc(x);
@@ -91,12 +95,38 @@ function fail(message: string, node: Node): never {
 }
 
 const int = (js: string): Typed => ({ type: 'int', js });
+const unsigned = (js: string): Typed => ({ type: 'unsigned', js });
 const double = (js: string): Typed => ({ type: 'double', js });
-const toInt = (value: Typed) => (value.type === 'int' ? value.js : `d2i(${value.js})`);
+
+function toInt({ type, js }: Typed): string {
+  if (type === 'double') return `d2i(${js})`;
+  return type === 'int' ? js : `(${js}|0)`;
+}
+
+function toUnsigned({ type, js }: Typed): string {
+  if (type === 'double') return `d2u(${js})`;
+  return type === 'unsigned' ? js : `(${js}>>>0)`;
+}
+
+// Type to which C converts two operands before an operation
+function commonType(a: Typed, b: Typed): Type {
+  if (a.type === 'double' || b.type === 'double') return 'double';
+  return a.type === 'unsigned' || b.type === 'unsigned' ? 'unsigned' : 'int';
+}
+
+// A number of any type is a valid double as it is
+function convert(value: Typed, type: Type): string {
+  if (type === 'double') return value.js;
+  return type === 'int' ? toInt(value) : toUnsigned(value);
+}
 
 // JavaScript has no casts, but it has unary operators with the same precedence. Neither exists in
 // C, so they can stand for casts once the source is known not to use them.
-const CAST_OPERATORS: Record<string, string> = { int: 'void', double: 'typeof' };
+const CAST_OPERATORS: Record<string, string> = {
+  int: 'void',
+  unsigned: 'delete',
+  double: 'typeof',
+};
 
 function parse(source: string): Node {
   // Every replacement keeps the length of the text, so that errors are located in the source
@@ -118,13 +148,14 @@ function parse(source: string): Node {
     /\b0[xX][\da-fA-F]*[eE][+-]/,
     'Add a space before the sign: C reads this as a single number.',
   );
-  failOnMatch(/\b(void|typeof)\b/, 'C mode does not support this syntax.');
+  failOnMatch(/\b(void|typeof|delete)\b/, 'C mode does not support this syntax.');
   failOnMatch(
-    /\(\s*(unsigned|signed|char|short|long|float)\b[\w\s]*\)/,
-    'C mode only supports the casts (int) and (double).',
+    /\(\s*(?!unsigned(\s+int)?\s*\))(unsigned|signed|char|short|long|float)\b[\w\s]*\)/,
+    'C mode only supports the casts (int), (unsigned) and (double).',
   );
-  const withoutCasts = code.replace(/(?<!\w)\(\s*(int|double)\s*\)/g, (cast, type) =>
-    CAST_OPERATORS[type].padEnd(cast.length),
+  const withoutCasts = code.replace(
+    /(?<!\w)\(\s*(int|unsigned|double)(?:(?<=unsigned)\s+int)?\s*\)/g,
+    (cast, type) => CAST_OPERATORS[type].padEnd(cast.length),
   );
 
   let program: Node;
@@ -144,34 +175,52 @@ function parse(source: string): Node {
   return statement.expression;
 }
 
-function translateBinary(operator: string, a: Typed, b: Typed, node: Node): Typed {
-  const areInts = a.type === 'int' && b.type === 'int';
+function translateBinary(operator: string, left: Typed, right: Typed, node: Node): Typed {
+  const type = commonType(left, right);
+  const a = convert(left, type);
+  const b = convert(right, type);
+
   switch (operator) {
     // The spaces keep signs apart: "a- -1"
     case '+':
     case '-':
-      return areInts
-        ? int(`(${a.js} ${operator} ${b.js}|0)`)
-        : double(`(${a.js} ${operator} ${b.js})`);
+      if (type === 'double') return double(`(${a} ${operator} ${b})`);
+      return type === 'int'
+        ? int(`(${a} ${operator} ${b}|0)`)
+        : unsigned(`(${a} ${operator} ${b}>>>0)`);
     case '*':
-      return areInts ? int(`Math.imul(${a.js},${b.js})`) : double(`(${a.js}*${b.js})`);
+      if (type === 'double') return double(`(${a}*${b})`);
+      return type === 'int' ? int(`Math.imul(${a},${b})`) : unsigned(`(Math.imul(${a},${b})>>>0)`);
     case '/':
-      return areInts ? int(`div(${a.js},${b.js})`) : double(`(${a.js}/${b.js})`);
+      if (type === 'double') return double(`(${a}/${b})`);
+      return type === 'int' ? int(`div(${a},${b})`) : unsigned(`divu(${a},${b})`);
     case '==':
     case '!=':
     case '<':
     case '>':
     case '<=':
     case '>=':
-      return int(`(${a.js}${operator}${b.js}?1:0)`);
+      return int(`(${a}${operator}${b}?1:0)`);
     case '%':
     case '&':
     case '|':
     case '^':
     case '<<':
     case '>>':
-      if (!areInts) fail(`C does not allow "${operator}" on a decimal number.`, node);
-      return int(operator === '%' ? `mod(${a.js},${b.js})` : `(${a.js}${operator}${b.js})`);
+      if (type === 'double') fail(`C does not allow "${operator}" on a decimal number.`, node);
+      if (operator === '<<' || operator === '>>') {
+        // The result has the type of the left operand
+        if (left.type === 'int') return int(`(${left.js}${operator}${right.js})`);
+        return unsigned(
+          operator === '>>' ? `(${left.js}>>>${right.js})` : `(${left.js}<<${right.js}>>>0)`,
+        );
+      }
+      if (operator === '%') {
+        return type === 'int' ? int(`mod(${a},${b})`) : unsigned(`modu(${a},${b})`);
+      }
+      return type === 'int'
+        ? int(`(${a}${operator}${b})`)
+        : unsigned(`((${a}${operator}${b})>>>0)`);
   }
   return fail(`"${operator}" does not exist in C.`, node);
 }
@@ -179,8 +228,18 @@ function translateBinary(operator: string, a: Typed, b: Typed, node: Node): Type
 function translateLiteral(node: Node): Typed {
   if (typeof node.value !== 'number') fail('C mode only accepts numbers.', node);
   if (INT_LITERAL.test(node.raw)) {
-    if (node.value > INT_MAX) fail('This number is too large for an int.', node);
-    return int(String(node.value));
+    if (node.value <= INT_MAX) return int(String(node.value));
+    // C only makes a number unsigned by itself when it is hexadecimal or octal. In decimal, it
+    // would be a 64-bit long.
+    if (node.value <= UNSIGNED_MAX && node.raw.startsWith('0')) {
+      return unsigned(String(node.value));
+    }
+    fail(
+      node.value <= UNSIGNED_MAX
+        ? `C mode does not support 64-bit numbers. Write 0x${node.value.toString(16)} instead.`
+        : 'C mode does not support numbers of more than 32 bits.',
+      node,
+    );
   }
   if (DOUBLE_LITERAL.test(node.raw)) {
     if (!Number.isFinite(node.value)) fail('This number is too large.', node);
@@ -206,17 +265,20 @@ function translateExpression(node: Node, variables: Set<string>): Typed {
       switch (node.operator) {
         case CAST_OPERATORS.int:
           return int(toInt(value));
+        case CAST_OPERATORS.unsigned:
+          return unsigned(toUnsigned(value));
         case CAST_OPERATORS.double:
           return double(value.js);
         case '+':
           return value;
         case '-':
-          return value.type === 'int' ? int(`(- ${value.js}|0)`) : double(`(- ${value.js})`);
+          if (value.type === 'double') return double(`(- ${value.js})`);
+          return value.type === 'int' ? int(`(- ${value.js}|0)`) : unsigned(`(- ${value.js}>>>0)`);
         case '!':
           return int(`(${value.js}!=0?0:1)`);
         case '~':
-          if (value.type !== 'int') fail('C does not allow "~" on a decimal number.', node);
-          return int(`(~${value.js})`);
+          if (value.type === 'double') fail('C does not allow "~" on a decimal number.', node);
+          return value.type === 'int' ? int(`(~${value.js})`) : unsigned(`(~${value.js}>>>0)`);
       }
       return fail(`"${node.operator}" does not exist in C.`, node);
     }
@@ -234,8 +296,8 @@ function translateExpression(node: Node, variables: Set<string>): Typed {
       const test = translate(node.test);
       const a = translate(node.consequent);
       const b = translate(node.alternate);
-      const type = a.type === 'int' && b.type === 'int' ? 'int' : 'double';
-      return { type, js: `(${test.js}!=0?${a.js}:${b.js})` };
+      const type = commonType(a, b);
+      return { type, js: `(${test.js}!=0?${convert(a, type)}:${convert(b, type)})` };
     }
 
     case 'CallExpression': {

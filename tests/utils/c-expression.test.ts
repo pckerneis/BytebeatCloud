@@ -46,6 +46,18 @@ describe('compileC', () => {
     expect(sample('(int)(double)t%3', 5)).toBe(2);
   });
 
+  it('computes with unsigned ints', () => {
+    const melody = 't*(0xdeadbeef>>(t>>11)&15)/2|t>>3|t>>(t>>10)';
+    expect([5000, 15000, 19999].map(sampler(melody))).toEqual([125, 223, 235]);
+    expect(sample('0xdeadbeef>>28')).toBe(13);
+    expect(sample('(int)0xdeadbeef>>28')).toBe(253);
+    expect(sample('0xffffffff/2>>24')).toBe(127);
+    expect(sample('-1<0xffffffff')).toBe(0);
+    expect(sample('(unsigned)-t>>28', 5)).toBe(15);
+    expect(sample('(unsigned int)-t/3', 5)).toBe(83);
+    expect(sample('a=0xffffffff,a/2')).toBe(0);
+  });
+
   it('ignores comments', () => {
     expect(sample('/* (long) typeof 0xe+1 */ t // (int)', 5)).toBe(5);
   });
@@ -66,7 +78,8 @@ describe('compileC', () => {
     ['int(t*1.5)', 'int'],
     ['random()', 'random'],
     ['(int)t*1.5&64', '&'],
-    ['(unsigned)t', 'casts'],
+    ['(long)t', 'casts'],
+    ['delete t', 'syntax'],
     ['(unsigned char)t', 'casts'],
     ['(int)', 'Parse error'],
     ['sinvoid=1,sin(int)', '"int"'],
@@ -80,7 +93,8 @@ describe('compileC', () => {
     ['t<<09', '09'],
     ['0xe+t', 'space'],
     ['t<!--1', 'spaces'],
-    ['2147483648', 'too large'],
+    ['2147483648', '0x80000000'],
+    ['0x100000000', '32 bits'],
     ['(a=t)+a', 'assignments'],
     ['t=3,t', 'changing t'],
     ['long=3,long', 'long'],
