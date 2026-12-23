@@ -4,6 +4,7 @@ import Head from 'next/head';
 import { supabase } from '../lib/supabaseClient';
 import { useSupabaseAuth } from '../hooks/useSupabaseAuth';
 import { BackButton } from '../components/BackButton';
+import { SignOutButton } from '../components/SignOutButton';
 import { useCurrentUserProfile } from '../hooks/useCurrentUserProfile';
 import { validateUsername } from '../utils/username-validator';
 import {
@@ -434,11 +435,6 @@ export default function UpdateProfilePage() {
     setIsDeleteModalOpen(false);
   };
 
-  const handleSignOut = async () => {
-    await supabase.auth.signOut();
-    await router.push('/');
-  };
-
   const handleSocialLinkChange = (index: number, value: string) => {
     const updated = [...socialLinks];
     updated[index] = value;
@@ -593,9 +589,7 @@ export default function UpdateProfilePage() {
             <h2>Update profile</h2>
             <p>Logged in as {user?.email ?? ''}</p>
 
-            <button type="button" className="button secondary" onClick={handleSignOut}>
-              Sign out
-            </button>
+            <SignOutButton className="button secondary" />
 
             <h3>Username</h3>
             <label className="field">
