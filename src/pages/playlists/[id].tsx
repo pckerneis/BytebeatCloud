@@ -48,11 +48,10 @@ export default function PlaylistDetailPage() {
 
       // Load playlist metadata
       const { data: pl, error: plErr } = await supabase
-        .from('playlists')
+        .rpc('get_playlist', { p_playlist_id: playlistId })
         .select(
           'id, title, description, visibility, owner_id, created_at, updated_at, owner:profiles!playlists_owner_id_fkey(username)',
         )
-        .eq('id', playlistId)
         .maybeSingle();
 
       if (cancelled) return;

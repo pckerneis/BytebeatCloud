@@ -50,6 +50,9 @@ Entries up to November 2026 were reconstructed from the Git history and the merg
 - The sample rate of a post is checked by the server: a negative one could be sent through the API (#133).
 - "All rights reserved" posts can no longer be forked through the API: only the site refused it (#132). A post can no longer be declared as a fork of itself. Forks of "Share alike" posts always keep that license (#134).
 - Private snippets and post tags are better protected against direct API access, and WAV and video exports run the code of a post in isolation (#135).
+- An interrupted save no longer mixes up the order of a playlist, and the playlists already affected are repaired (#136).
+- Blocks also apply to the random feed, and to comments, favorites, follows and notifications sent through the API (#136).
+- Listening statistics and snippet uses can no longer be recorded in the name of someone else (#136).
 - Posts whose title is only spaces or invisible characters appear as "(untitled)", so their links can be seen, for example in notifications (#131).
 
 ## 2026.11

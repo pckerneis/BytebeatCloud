@@ -2,6 +2,7 @@ import { useRouter } from 'next/router';
 import Head from 'next/head';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '../../../lib/supabaseClient';
+import { PLAYLIST_DESCRIPTION_MAX } from '../../../constants';
 import { useSupabaseAuth } from '../../../hooks/useSupabaseAuth';
 import { BackButton } from '../../../components/BackButton';
 import type { PostRow } from '../../../components/PostList';
@@ -250,42 +251,12 @@ export default function PlaylistEditPage() {
         .eq('id', playlistId);
       if (updateErr) throw updateErr;
 
-      // First, delete removed items
-      for (const postId of removedPostIds) {
-        const { error: delErr } = await supabase
-          .from('playlist_entries')
-          .delete()
-          .eq('playlist_id', playlistId)
-          .eq('post_id', postId);
-        if (delErr) throw delErr;
-      }
-
-      // Filter out removed items from reorderItems
-      const finalItems = reorderItems.filter((p) => !removedPostIds.has(p.id));
-
-      // Phase 1: set temporary positions to avoid unique constraint violation
-      for (let i = 0; i < finalItems.length; i++) {
-        const post = finalItems[i];
-        const tempPosition = -i - 1;
-        const { error: tempErr } = await supabase
-          .from('playlist_entries')
-          .update({ position: tempPosition })
-          .eq('playlist_id', playlistId)
-          .eq('post_id', post.id);
-        if (tempErr) throw tempErr;
-      }
-
-      // Phase 2: set final sequential positions (1-based) in the desired order
-      for (let i = 0; i < finalItems.length; i++) {
-        const post = finalItems[i];
-        const finalPosition = i + 1;
-        const { error: finalErr } = await supabase
-          .from('playlist_entries')
-          .update({ position: finalPosition })
-          .eq('playlist_id', playlistId)
-          .eq('post_id', post.id);
-        if (finalErr) throw finalErr;
-      }
+      const { error: entriesErr } = await supabase.rpc('save_playlist_entries', {
+        p_playlist_id: playlistId,
+        p_post_ids: reorderItems.filter((p) => !removedPostIds.has(p.id)).map((p) => p.id),
+        p_removed_post_ids: [...removedPostIds],
+      });
+      if (entriesErr) throw entriesErr;
 
       // Navigate back to playlist detail page
       void router.push(`/playlists/${playlistId}`);
@@ -355,6 +326,7 @@ export default function PlaylistEditPage() {
                   value={editDescription}
                   onChange={(e) => setEditDescription(e.target.value)}
                   placeholder="Playlist description (optional)"
+                  maxLength={PLAYLIST_DESCRIPTION_MAX}
                   rows={3}
                   className="border-bottom-accent-focus"
                   disabled={savePending}
