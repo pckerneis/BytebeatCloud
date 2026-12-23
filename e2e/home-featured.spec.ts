@@ -21,7 +21,8 @@ async function createFeaturedPlaylist(
   const { userId } = await ensureTestUserProfile(EMAIL, 'e2e_featured');
   const { error } = await supabaseAdmin
     .from('playlists')
-    .insert({ id: PLAYLIST_ID, owner_id: userId, title: 'Featured' });
+    // Visitors can read it, but it is not listed anywhere
+    .insert({ id: PLAYLIST_ID, owner_id: userId, title: 'Featured', visibility: 'unlisted' });
   expect(error).toBeNull();
 
   for (const [index, post] of posts.entries()) {
@@ -76,10 +77,8 @@ test('home page shows 5 random posts of the featured playlist', async ({ page })
   await expect(page.getByRole('heading', { name: 'Trending posts' })).toHaveCount(0);
 
   // Going back to the page shows the same posts
-  await featured(page)
-    .getByRole('link', { name: /see the whole selection/i })
-    .click();
-  await expect(page).toHaveURL(new RegExp(`/playlists/${PLAYLIST_ID}$`));
+  await featured(page).getByRole('link', { name: 'Open' }).click();
+  await expect(page).toHaveURL(/\/post\/[^/]+$/);
   await page.goBack();
   await expect(listTitles(page)).toHaveText(drawn);
 

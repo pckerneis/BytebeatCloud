@@ -101,7 +101,8 @@ NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54321
 # Publishable key
 NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_*****
 
-# Optional: id of the public playlist featured on the homepage
+# Optional: id of the playlist featured on the homepage. It must be public or unlisted:
+# only its owner can read a private playlist
 NEXT_PUBLIC_FEATURED_PLAYLIST_ID=
 ```
 

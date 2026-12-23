@@ -152,6 +152,11 @@ export function PostDetailView({
   const { weekNumber: currentWeekNumber, theme: currentWeekTheme } = useCurrentWeeklyChallenge();
 
   const { user } = useSupabaseAuth();
+  const userId: string | undefined = (user as any)?.id;
+  // Unlisted playlists can be read by anyone who has their link, but are only shown to their owner
+  const listedPlaylists = userId
+    ? `visibility.eq.public,owner_id.eq.${userId}`
+    : 'visibility.eq.public';
   const { username: currentUsername } = useCurrentUserProfile();
   useMemo(() => (user ? (user as any).id : null), [user]);
   const postPlaylistIdSet = useMemo(() => new Set(postPlaylists.map((p) => p.id)), [postPlaylists]);
@@ -239,6 +244,7 @@ export function PostDetailView({
               'id, title, description, created_at, owner:profiles!playlists_owner_id_fkey(username), entries:playlist_entries(count)',
             )
             .in('id', ids)
+            .or(listedPlaylists)
             .order('updated_at', { ascending: false });
           const rows: Playlist[] = (pls ?? []).map((p: any) => ({
             id: p.id as string,
@@ -594,6 +600,7 @@ export function PostDetailView({
           'id, title, description, created_at, owner:profiles!playlists_owner_id_fkey(username), entries:playlist_entries(count)',
         )
         .in('id', ids)
+        .or(listedPlaylists)
         .order('updated_at', { ascending: false });
 
       if (cancelled) return;
@@ -622,7 +629,7 @@ export function PostDetailView({
     return () => {
       cancelled = true;
     };
-  }, [postId, posts.length]);
+  }, [postId, posts.length, listedPlaylists]);
 
   const handleSubmitComment = async () => {
     if (!user || !newComment.trim() || posts.length === 0) return;

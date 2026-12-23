@@ -597,6 +597,25 @@ test.describe('Playlists - add to playlist from post detail', () => {
     await expect(addButton).toBeDisabled();
     await expect(addButton).toHaveText('Added');
   });
+
+  test('should list an unlisted playlist on its posts for its owner only', async ({ page }) => {
+    const unlistedId = await createTestPlaylist({
+      userId,
+      title: 'Unlisted Target',
+      visibility: 'unlisted',
+    });
+    await addPostToPlaylist(playlistId, postId, 1);
+    await addPostToPlaylist(unlistedId, postId, 1);
+
+    await page.goto(`/post/${postId}`);
+    await expect(page.getByText('Playlists (2)')).toBeVisible();
+
+    await clearSupabaseSession(page);
+    await page.goto(`/post/${postId}`);
+    await page.getByText('Playlists (1)').click();
+    await expect(page.getByText('Target Playlist')).toBeVisible();
+    await expect(page.getByText('Unlisted Target')).toHaveCount(0);
+  });
 });
 
 test.describe('Playlists - visibility', () => {

@@ -263,11 +263,7 @@ export default function Home() {
         </p>
 
         {FEATURED_PLAYLIST_ID && !showTrending && (
-          <FeaturedPosts
-            playlistId={FEATURED_PLAYLIST_ID}
-            posts={featuredPosts}
-            currentUserId={userId}
-          />
+          <FeaturedPosts posts={featuredPosts} currentUserId={userId} />
         )}
 
         {currentTheme && (
