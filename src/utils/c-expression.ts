@@ -134,13 +134,32 @@ function convert(value: Typed, type: Type): string {
 
 // JavaScript has no casts, but it has unary operators with the same precedence. Neither exists in
 // C, so they can stand for casts once the source is known not to use them.
-const CAST_OPERATORS: Record<string, string> = {
+const CAST_OPERATORS: Record<Type, string> = {
   int: 'void',
   unsigned: 'delete',
   double: 'typeof',
 };
 
-function parse(source: string): Node {
+// A reading or an assignment of a variable
+interface Access {
+  name: string;
+  position: number;
+  isWrite: boolean;
+}
+
+interface Program {
+  source: string;
+  root: Node;
+  /** The source as given to the JavaScript parser, with the same positions */
+  code: string;
+  /** Types of the elements of the arrays, by position of their opening brace */
+  arrays: Map<number, Type>;
+  accesses: Access[];
+}
+
+const ARRAY_HINT = 'write (int[]){1,2,3}[t>>12&3], with int, unsigned or double numbers.';
+
+function parse(source: string): Program {
   // Every replacement keeps the length of the text, so that errors are located in the source
   const blank = (text: string) => text.replace(/[^\n\r]/g, ' ');
   // The content of strings, except backslashes, is hidden from the checks below. It is read in
@@ -177,17 +196,37 @@ function parse(source: string): Node {
     /\(\s*(?!unsigned(\s+int)?\s*\))(unsigned|signed|char|short|long|float)\b[\w\s]*\)/,
     'C mode only supports the casts (int), (unsigned) and (double).',
   );
-  const withoutCasts = code.replace(
+  let translated = code.replace(
     /(?<!\w)\(\s*(int|unsigned|double)(?:(?<=unsigned)\s+int)?\s*\)/g,
-    (cast, type) => CAST_OPERATORS[type].padEnd(cast.length),
+    (cast, type: Type) => CAST_OPERATORS[type].padEnd(cast.length),
+  );
+
+  // (int[]){1,2} becomes [1,2]. The innermost arrays come first, as an element can read an array.
+  const arrays = new Map<number, Type>();
+  for (let previous = ''; previous !== translated; ) {
+    previous = translated;
+    translated = previous.replace(
+      /(\(\s*(int|unsigned|double)(?:(?<=unsigned)\s+int)?\s*\[\s*\]\s*\)\s*)\{([^{}]*)\}/g,
+      (_, prefix: string, type: Type, elements: string, position: number) => {
+        arrays.set(position + prefix.length, type);
+        return `${blank(prefix)}[${elements}]`;
+      },
+    );
+  }
+  failOnMatch(
+    /\(\s*[a-z][\w\s]*\[[^()[\]{}]*\][^(){}]*\)\s*\{/,
+    `C mode does not support this array: ${ARRAY_HINT}`,
+    translated,
   );
 
   let program: Node;
   try {
-    program = acorn.parse(withoutCasts, {
+    program = acorn.parse(translated, {
       ecmaVersion: 2021,
       sourceType: 'script',
       onTrailingComma: (position) => {
+        // Unlike a call, an array can end with a comma
+        if (/^\s*\]/.test(translated.slice(position + 1))) return;
         throw new CError('C does not allow a comma here.', position, position + 1);
       },
     });
@@ -203,7 +242,54 @@ function parse(source: string): Node {
     fail('C mode only accepts an expression, without statements.', statement);
   }
   if (extra) fail('C mode only accepts a single expression.', extra);
-  return statement.expression;
+  const root: Node = statement.expression;
+  return { source, root, code: translated, arrays, accesses: findAccesses(root) };
+}
+
+/** Fails on the assignments that are not possible in C */
+function findAccesses(root: Node): Access[] {
+  const accesses: Access[] = [];
+  const written = new Set<Node>();
+  // Not recursive, for the expressions with many nested levels
+  const nodes = [root];
+  while (nodes.length > 0) {
+    const node = nodes.pop()!;
+    if (node.type === 'AssignmentExpression' || node.type === 'UpdateExpression') {
+      const left = node.left ?? node.argument;
+      if (left.type !== 'Identifier') fail('C mode only accepts assignments to variables.', left);
+      if (left.name === 't') fail('C mode does not allow changing t.', left);
+      if (RESERVED.has(left.name) || C_FUNCTIONS.includes(left.name) || left.name.includes('$')) {
+        fail(`"${left.name}" cannot be the name of a variable in C.`, left);
+      }
+      written.add(left);
+    }
+    if (node.type === 'Identifier') {
+      accesses.push({ name: node.name, position: node.start, isWrite: written.has(node) });
+    }
+    for (const value of Object.values(node)) {
+      for (const child of Array.isArray(value) ? value : [value]) {
+        if (typeof child?.type === 'string') nodes.push(child);
+      }
+    }
+  }
+  return accesses;
+}
+
+/**
+ * C does not define which operand is computed first. Fails if `node` assigns a variable that
+ * `other` uses, as the sound would depend on the compiler.
+ */
+function checkOrder(node: Node, other: Node, writes: Access[], accesses: Access[]) {
+  const isIn = ({ start, end }: Node, { position }: Access) => position >= start && position < end;
+  for (const write of writes) {
+    if (!isIn(node, write)) continue;
+    if (accesses.some((access) => access.name === write.name && isIn(other, access))) {
+      fail(
+        `C does not define if "${write.name}" is read before or after this assignment. Assign it first, followed by a comma.`,
+        node,
+      );
+    }
+  }
 }
 
 function translateBinary(operator: string, left: Typed, right: Typed, node: Node): Typed {
@@ -292,8 +378,21 @@ function translateLiteral(node: Node, source: string): Typed {
   return fail(`"${node.raw}" is not a number in C.`, node);
 }
 
-function translateExpression(node: Node, variables: Set<string>, source: string): Typed {
-  const translate = (child: Node) => translateExpression(child, variables, source);
+interface Context extends Program {
+  /** Variables are static ints: they start at 0 and keep their value between samples */
+  variables: Set<string>;
+  writes: Access[];
+}
+
+function translateExpression(node: Node, context: Context): Typed {
+  const { variables, source, code, arrays, writes, accesses } = context;
+  const translate = (child: Node) => translateExpression(child, context);
+  const checkAnyOrder = (nodes: Node[]) => {
+    if (writes.length === 0) return;
+    for (const a of nodes) {
+      for (const b of nodes) if (a !== b) checkOrder(a, b, writes, accesses);
+    }
+  };
 
   switch (node.type) {
     case 'Literal':
@@ -329,6 +428,8 @@ function translateExpression(node: Node, variables: Set<string>, source: string)
     }
 
     case 'BinaryExpression':
+      // The other order is common in bytebeats: (x=t>>4)*3+x. Compilers start from the left.
+      checkOrder(node.right, node.left, writes, accesses);
       return translateBinary(node.operator, translate(node.left), translate(node.right), node);
 
     case 'LogicalExpression':
@@ -338,6 +439,12 @@ function translateExpression(node: Node, variables: Set<string>, source: string)
       );
 
     case 'ConditionalExpression': {
+      if (
+        node.alternate.type === 'AssignmentExpression' &&
+        /:\s*$/.test(code.slice(node.consequent.end, node.alternate.start))
+      ) {
+        fail('C needs parentheses around this assignment.', node.alternate);
+      }
       const test = translate(node.test);
       const a = translate(node.consequent);
       const b = translate(node.alternate);
@@ -355,6 +462,7 @@ function translateExpression(node: Node, variables: Set<string>, source: string)
       if (node.arguments.length !== arity) {
         fail(`"${name}" expects ${arity} argument${arity > 1 ? 's' : ''}.`, node);
       }
+      checkAnyOrder(node.arguments);
       const args = (node.arguments as Node[]).map(translate);
       if (name === 'abs') return int(`(Math.abs(${toInt(args[0])})|0)`);
       return double(`${MATH_FUNCTIONS[name]}(${args.map((arg) => arg.js).join(',')})`);
@@ -368,52 +476,67 @@ function translateExpression(node: Node, variables: Set<string>, source: string)
       };
     }
 
-    case 'AssignmentExpression':
-      return fail('C mode only accepts assignments separated by commas: a=t>>4,b=a*3,a^b', node);
+    case 'AssignmentExpression': {
+      const variable = `v_${node.left.name}`;
+      const operator = node.operator.slice(0, -1);
+      checkOrder(node.right, node.left, writes, accesses);
+      const right = translate(node.right);
+      const value = operator ? translateBinary(operator, int(variable), right, node) : right;
+      return int(`(${variable}=${toInt(value)})`);
+    }
+
+    case 'UpdateExpression': {
+      const variable = `v_${node.argument.name}`;
+      const [sign, opposite] = node.operator === '++' ? ['+', '-'] : ['-', '+'];
+      const updated = `(${variable}=(${variable} ${sign} 1|0))`;
+      return int(node.prefix ? updated : `(${updated} ${opposite} 1|0)`);
+    }
 
     case 'MemberExpression': {
       const { object, property } = node;
-      if (node.computed && object.type === 'Literal' && object.raw.startsWith('"')) {
+      const isString = object.type === 'Literal' && object.raw.startsWith('"');
+      const arrayType = object.type === 'ArrayExpression' && arrays.get(object.start);
+      if (node.computed && (isString || arrayType)) {
+        // The brackets of an array that follows something, not of an index: "12"(int[]){0}
+        const bracket = code.indexOf('[', object.end);
+        if (arrays.has(bracket)) fail('C mode does not support this syntax.', node);
         const index = translate(property);
         if (index.type === 'double') fail('C does not allow a decimal number here.', property);
+        if (arrayType) {
+          const elements = object.elements as (Node | null)[];
+          if (elements.length === 0) fail('C does not allow an empty array.', object);
+          const values = elements.map(
+            (element) => element ?? fail('C does not allow a missing element.', object),
+          );
+          checkAnyOrder([...values, property]);
+          const list = values.map((value) => convert(translate(value), arrayType)).join(',');
+          // What is outside the array is undefined in C
+          return { type: arrayType, js: `([${list}][${index.js}]??0)` };
+        }
         // Characters are the bytes of the UTF-8 encoding, from -128 to 127
         const bytes = new TextEncoder().encode(source.slice(object.start + 1, object.end - 1));
         const text = JSON.stringify(String.fromCharCode(...bytes));
         return int(`char(${text},${index.js})`);
       }
-      return fail('C mode does not support arrays and properties.', node);
+      if (object.type === 'ArrayExpression') fail(`In C, ${ARRAY_HINT}`, node);
+      return fail('C mode does not support properties, nor this kind of array.', node);
     }
 
     case 'ArrayExpression':
-      return fail('C mode does not support arrays and properties.', node);
+      return fail(`C mode only accepts an array to read an element: ${ARRAY_HINT}`, node);
   }
   return fail('C mode does not support this syntax.', node);
 }
 
 function translateProgram(source: string): string {
-  const root = parse(source);
+  const program = parse(source);
+  const { root, accesses } = program;
+  const writes = accesses.filter((access) => access.isWrite);
+  const variables = new Set(writes.map((write) => write.name));
+  const context: Context = { ...program, variables, writes };
+
   const items: Node[] = root.type === 'SequenceExpression' ? root.expressions : [root];
-
-  // Variables are static ints: they start at 0 and keep their value between samples
-  const variables = new Set<string>();
-  for (const { type, left } of items) {
-    if (type !== 'AssignmentExpression') continue;
-    if (left.type !== 'Identifier') fail('C mode only accepts assignments to variables.', left);
-    if (left.name === 't') fail('C mode does not allow changing t.', left);
-    if (RESERVED.has(left.name) || C_FUNCTIONS.includes(left.name) || left.name.includes('$')) {
-      fail(`"${left.name}" cannot be the name of a variable in C.`, left);
-    }
-    variables.add(left.name);
-  }
-
-  const values = items.map((item) => {
-    if (item.type !== 'AssignmentExpression') return translateExpression(item, variables, source);
-    const variable = `v_${item.left.name}`;
-    const operator = item.operator.slice(0, -1);
-    const right = translateExpression(item.right, variables, source);
-    const value = operator ? translateBinary(operator, int(variable), right, item) : right;
-    return int(`(${variable}=${toInt(value)})`);
-  });
+  const values = items.map((item) => translateExpression(item, context));
 
   const last = values.pop()!;
   const steps = [...values.map((value) => value.js), `${toInt(last)}&255`];

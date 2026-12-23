@@ -77,6 +77,24 @@ describe('compileC', () => {
     expect(sample('"é"[t]/2', 0)).toBe(226);
   });
 
+  it('reads the elements of arrays', () => {
+    const steps = sampler('(int[]){10,20.9,t,}[t]');
+    // What is outside the array is undefined in C
+    expect([0, 1, 2, 3].map(steps)).toEqual([10, 20, 2, 0]);
+    expect(sample('(int[]){10}[-1]')).toBe(0);
+    expect(sample('(double[]){1.5,2.5}[t]*2', 1)).toBe(5);
+    expect(sample('(unsigned[]){-1}[t]>>28')).toBe(15);
+    expect(sample('(int[]){(int[]){7,8}[t],9}[0]', 1)).toBe(8);
+  });
+
+  it('assigns variables inside an expression', () => {
+    expect(sample('(a=t*2.5)+a', 3)).toBe(14);
+    expect(sample('a=b=t,(a+=1)*b', 3)).toBe(12);
+    expect(sample('a=t,a++*10+a', 3)).toBe(34);
+    expect(sample('a=t,--a*10+a', 3)).toBe(22);
+    expect(sample('t?(a=5):(a=6),a', 0)).toBe(6);
+  });
+
   it('ignores comments', () => {
     expect(sample('/* (long) typeof 0xe+1 */ t // (int)', 5)).toBe(5);
   });
@@ -108,7 +126,19 @@ describe('compileC', () => {
     ['pow(t)', '2 arguments'],
     ['pow(t,2,)', 'comma'],
     ['PI*t', 'PI'],
-    ['t*[1,2][t&1]', 'arrays'],
+    ['t*[1,2][t&1]', 'In C, write (int[]){'],
+    ['(int[]){1,2}', 'read an element'],
+    ['(char[]){1,2}[0]', 'this array'],
+    ['(int[2]){1,2}[0]', 'this array'],
+    ['(int[]){{1},{2}}[0]', 'this array'],
+    ['(int[]){}[0]', 'empty'],
+    ['(int[]){1,,2}[0]', 'missing'],
+    ['(int[]){1,2}[1.5]', 'decimal'],
+    ['(int[]){1,2}.length', 'In C'],
+    ['(int[]){...t}[0]', 'syntax'],
+    ['"12"(int[]){0}', 'syntax'],
+    ['(int[]){1,2}(int[]){0}', 'syntax'],
+    ['t(int[]){0}', 'properties'],
     ['"12"', 'characters'],
     ['t*"12"', 'characters'],
     ['"12"[t/2.]', 'decimal'],
@@ -124,7 +154,19 @@ describe('compileC', () => {
     ['t<!--1', 'spaces'],
     ['2147483648', '0x80000000'],
     ['0x100000000', '32 bits'],
-    ['(a=t)+a', 'assignments'],
+    ['a+(a=t)', 'before or after'],
+    ['(a=t)+(a=2)', 'before or after'],
+    ['a+=(a=t)', 'before or after'],
+    ['a+a++', 'before or after'],
+    ['t++', 'changing t'],
+    ['1++', 'Parse error'],
+    ['pow((a=t),a)', 'before or after'],
+    ['(int[]){a=t,a}[0]', 'before or after'],
+    ['(int[]){1,2}[a=t&1]+(t=3)', 'changing t'],
+    ['t?a=1:a=2', 'parentheses'],
+    ['(a+1)=2', 'Parse error'],
+    ['"12"[0]=2', 'to variables'],
+    ['a=1,b', '"b" is not defined'],
     ['t=3,t', 'changing t'],
     ['long=3,long', 'long'],
     ['t=>t', 'syntax'],

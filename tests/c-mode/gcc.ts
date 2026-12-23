@@ -26,7 +26,10 @@ function toFunction(source: string, index: number): string {
   const declaration = variables.length > 0 ? `static int ${variables.join(', ')};` : '';
   const expression = source.trim().replace(/;$/, '');
   // On its own line because it can end with a comment
-  return `int f${index}(int t) { ${declaration} return (int)(\n${expression}\n); }`;
+  const body = `(int t) { ${declaration} return (int)(\n${expression}\n); }`;
+  // The sanitizer changes the order in which gcc computes the operands. So the samples come from
+  // a function without it.
+  return `int checked${index}${body}\n__attribute__((no_sanitize("undefined"))) int f${index}${body}`;
 }
 
 // Prints, for each range of each expression, its samples then 1. In case of undefined behavior,
@@ -41,6 +44,7 @@ function toProgram(sources: string[]): string {
 #include <unistd.h>
 ${sources.map((source, i) => toFunction(source, i)).join('\n')}
 int (*functions[])(int) = { ${sources.map((_, i) => `f${i}`).join(', ')} };
+int (*checked[])(int) = { ${sources.map((_, i) => `checked${i}`).join(', ')} };
 int starts[] = { ${RANGE_STARTS.join(', ')} };
 unsigned char range[${RANGE_LENGTH + 1}];
 // Without this, the system saves a report for each stopped process, which takes minutes on CI
@@ -54,7 +58,10 @@ int main(void) {
       pid_t child = fork();
       if (child < 0) return 1;
       if (child == 0) {
-        for (int i = 0; i < ${RANGE_LENGTH}; i++) range[i] = functions[f](starts[s] + i);
+        for (int i = 0; i < ${RANGE_LENGTH}; i++) {
+          checked[f](starts[s] + i);
+          range[i] = functions[f](starts[s] + i);
+        }
         range[${RANGE_LENGTH}] = 1;
         _exit(write(1, range, sizeof range) != sizeof range);
       }
