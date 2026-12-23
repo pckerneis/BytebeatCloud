@@ -94,25 +94,42 @@ const int = (js: string): Typed => ({ type: 'int', js });
 const double = (js: string): Typed => ({ type: 'double', js });
 const toInt = (value: Typed) => (value.type === 'int' ? value.js : `d2i(${value.js})`);
 
+// JavaScript has no casts, but it has unary operators with the same precedence. Neither exists in
+// C, so they can stand for casts once the source is known not to use them.
+const CAST_OPERATORS: Record<string, string> = { int: 'void', double: 'typeof' };
+
 function parse(source: string): Node {
+  // Every replacement keeps the length of the text, so that errors are located in the source
+  const blank = (text: string) => text.replace(/[^\n\r]/g, ' ');
+  const code = source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n\r]*/g, blank);
+
   // Texts that C and JavaScript would not split into the same tokens
-  const failOnMatch = (pattern: RegExp, message: string) => {
-    const match = pattern.exec(source);
+  const failOnMatch = (pattern: RegExp, message: string, text = code) => {
+    const match = pattern.exec(text);
     if (match) throw new CError(message, match.index, match.index + match[0].length);
   };
   failOnMatch(
     /[^\t\n\r\x20-\x7e]|\\/,
     'C mode only accepts ASCII characters, without backslashes.',
+    source,
   );
   failOnMatch(/<!--|-->/, 'Add spaces: JavaScript reads this as a comment.');
   failOnMatch(
     /\b0[xX][\da-fA-F]*[eE][+-]/,
     'Add a space before the sign: C reads this as a single number.',
   );
+  failOnMatch(/\b(void|typeof)\b/, 'C mode does not support this syntax.');
+  failOnMatch(
+    /\(\s*(unsigned|signed|char|short|long|float)\b[\w\s]*\)/,
+    'C mode only supports the casts (int) and (double).',
+  );
+  const withoutCasts = code.replace(/(?<!\w)\(\s*(int|double)\s*\)/g, (cast, type) =>
+    CAST_OPERATORS[type].padEnd(cast.length),
+  );
 
   let program: Node;
   try {
-    program = acorn.parse(source, { ecmaVersion: 2021, sourceType: 'script' });
+    program = acorn.parse(withoutCasts, { ecmaVersion: 2021, sourceType: 'script' });
   } catch (e) {
     const { pos = 0, message } = e as { pos?: number; message: string };
     throw new CError(`Parse error: ${message}`, pos, pos + 1);
@@ -187,6 +204,10 @@ function translateExpression(node: Node, variables: Set<string>): Typed {
     case 'UnaryExpression': {
       const value = translate(node.argument);
       switch (node.operator) {
+        case CAST_OPERATORS.int:
+          return int(toInt(value));
+        case CAST_OPERATORS.double:
+          return double(value.js);
         case '+':
           return value;
         case '-':
@@ -219,6 +240,7 @@ function translateExpression(node: Node, variables: Set<string>): Typed {
 
     case 'CallExpression': {
       const name: string = node.callee.type === 'Identifier' ? node.callee.name : '';
+      if (name === 'int') fail('In C, write (int)(...) instead of int(...).', node.callee);
       if (node.optional || !C_FUNCTIONS.includes(name)) {
         fail(`${name ? `"${name}"` : 'This'} is not a function in C mode.`, node.callee);
       }

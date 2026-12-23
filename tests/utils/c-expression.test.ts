@@ -37,6 +37,19 @@ describe('compileC', () => {
     expect(sample('a=t*.5,a*2', 3)).toBe(2);
   });
 
+  it('casts with the precedence of C', () => {
+    expect(sample('(int)(t*1.5)&64', 50)).toBe(64);
+    expect(sample('(int)t*1.5', 5)).toBe(7);
+    expect(sample('( int )-1.5*t', 5)).toBe(251);
+    expect(sample('(double)t/2*2', 5)).toBe(5);
+    expect(sample('(double)(t/2)*2', 5)).toBe(4);
+    expect(sample('(int)(double)t%3', 5)).toBe(2);
+  });
+
+  it('ignores comments', () => {
+    expect(sample('/* (long) typeof 0xe+1 */ t // (int)', 5)).toBe(5);
+  });
+
   it('gives 0 for a division by zero', () => {
     expect(sample('t/0+t%0', 5)).toBe(0);
   });
@@ -52,6 +65,13 @@ describe('compileC', () => {
     ['floor(t/3.)&7', '&'],
     ['int(t*1.5)', 'int'],
     ['random()', 'random'],
+    ['(int)t*1.5&64', '&'],
+    ['(unsigned)t', 'casts'],
+    ['(unsigned char)t', 'casts'],
+    ['(int)', 'Parse error'],
+    ['sinvoid=1,sin(int)', '"int"'],
+    ['void t', 'syntax'],
+    ['typeof t', 'syntax'],
     ['Math.sin(t)', 'function'],
     ['pow(t)', '2 arguments'],
     ['PI*t', 'PI'],
