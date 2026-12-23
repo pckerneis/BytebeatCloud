@@ -13,6 +13,7 @@ import { useTabState } from '../hooks/useTabState';
 import { useSwipeGesture } from '../hooks/useSwipeGesture';
 import { PostDetailView } from '../components/PostDetailView';
 import { PlaylistCard } from '../components/PlaylistCard';
+import { PlaylistSearchForm } from '../components/PlaylistSearchForm';
 import { getPlaylistSummaries, type PlaylistSummary } from '../services/playlistsClient';
 import { PullToRefreshIndicator } from '../components/PullToRefreshIndicator';
 import { CategoryFilter } from '../components/CategoryFilter';
@@ -142,6 +143,24 @@ export default function ExplorePage() {
     const query = { ...router.query };
     if (next.length > 0) query.category = next.join(',');
     else delete query.category;
+    void router.replace({ pathname: router.pathname, query }, undefined, { shallow: true });
+  };
+
+  // Also in the address, so that going back from a playlist returns to the results
+  const playlistSearch = typeof router.query.q === 'string' ? router.query.q.trim() : '';
+  const previousPlaylistSearchRef = useRef(playlistSearch);
+
+  // Has to stay above the effect that loads the playlists, which relies on this reset
+  useEffect(() => {
+    if (previousPlaylistSearchRef.current === playlistSearch) return;
+    previousPlaylistSearchRef.current = playlistSearch;
+    resetPlaylistsPagination();
+  }, [playlistSearch, resetPlaylistsPagination]);
+
+  const handlePlaylistSearch = (text: string) => {
+    const query = { ...router.query };
+    if (text) query.q = text;
+    else delete query.q;
     void router.replace({ pathname: router.pathname, query }, undefined, { shallow: true });
   };
 
@@ -404,7 +423,11 @@ export default function ExplorePage() {
       if (pagePlaylists === 0) setPlaylistsLoading(true);
       setPlaylistsError('');
 
-      const rows = await getPlaylistSummaries({ nonEmpty: true, range: [from, to] });
+      const rows = await getPlaylistSummaries({
+        nonEmpty: true,
+        search: playlistSearch,
+        range: [from, to],
+      });
 
       if (cancelled || fetchId !== playlistsCurrentFetchRef.current) return;
 
@@ -430,7 +453,7 @@ export default function ExplorePage() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [contentType, pagePlaylists]);
+  }, [contentType, pagePlaylists, playlistSearch]);
 
   const handleTabClick = (tab: TabName) => {
     setActiveTab(tab);
@@ -528,12 +551,14 @@ export default function ExplorePage() {
           </select>
         </p>
 
-        {contentType === 'posts' && (
+        {contentType === 'posts' ? (
           <SearchForm
             filters={EMPTY_SEARCH_FILTERS}
             placeholder="Search posts…"
             onSubmit={handleSearch}
           />
+        ) : (
+          <PlaylistSearchForm value={playlistSearch} onSubmit={handlePlaylistSearch} />
         )}
 
         {contentType === 'posts' ? (
@@ -634,7 +659,9 @@ export default function ExplorePage() {
               <p className="error-message">{playlistsError}</p>
             )}
             {!playlistsLoading && !playlistsError && playlists.length === 0 && (
-              <p className="text-centered">No playlists yet.</p>
+              <p className="text-centered">
+                {playlistSearch ? `No playlists match “${playlistSearch}”.` : 'No playlists yet.'}
+              </p>
             )}
             {!playlistsLoading && !playlistsError && playlists.length > 0 && (
               <div className="playlists-section mt-30">

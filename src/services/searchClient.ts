@@ -1,11 +1,7 @@
 import { supabase } from '../lib/supabaseClient';
 import type { Suggestion } from '../components/SuggestInput';
+import { escapeLike } from '../utils/like';
 import { formatPostByAuthor } from '../utils/post-format';
-
-/** LIKE wildcards typed by the user are matched literally */
-function escapeLike(text: string): string {
-  return text.replace(/[\\%_]/g, '\\$&');
-}
 
 export async function suggestAuthors(text: string, limit = 8): Promise<Suggestion[]> {
   const { data } = await supabase
