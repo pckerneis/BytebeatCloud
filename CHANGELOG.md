@@ -48,6 +48,7 @@ Entries up to November 2026 were reconstructed from the Git history and the merg
 - Unlisted playlists no longer appear on the pages of their posts, except for their owner (#119).
 - The dates of a post are always set by the server: a false creation date could be sent through the API (#121). Same for playlists, snippets and favorites (#123).
 - The sample rate of a post is checked by the server: a negative one could be sent through the API (#133).
+- "All rights reserved" posts can no longer be forked through the API: only the site refused it (#132). A post can no longer be declared as a fork of itself.
 - Posts whose title is only spaces or invisible characters appear as "(untitled)", so their links can be seen, for example in notifications (#131).
 
 ## 2026.11
