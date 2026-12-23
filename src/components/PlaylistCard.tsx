@@ -1,132 +1,113 @@
 import Link from 'next/link';
 import { useState } from 'react';
-import { supabase } from '../lib/supabaseClient';
-import { usePlayerStore } from '../hooks/usePlayerStore';
 import { useBytebeatPlayer } from '../hooks/useBytebeatPlayer';
-import type { PostRow } from './PostList';
+import { usePlayerStore } from '../hooks/usePlayerStore';
+import { getPlaylistPosts, type PlaylistSummary } from '../services/playlistsClient';
+import { pluralize } from '../utils/pluralize';
+import { formatAuthorUsername, formatPostTitle } from '../utils/post-format';
+import { formatRelativeTime } from '../utils/time';
+import { PlayIcon } from './PlayIcon';
 
 interface PlaylistCardProps {
-  id: string;
-  name: string;
-  description?: string | null;
-  postsCount?: number;
+  playlist: PlaylistSummary;
+  showAuthor?: boolean;
 }
 
-// Module-level storage for the currently loaded playlist ID
-let currentLoadedPlaylistId: string | null = null;
+// Last playlist played from a card. Kept when leaving the page.
+let playedPlaylist: { id: string; postIds: Set<string> } | null = null;
 
-function setLoadedPlaylistId(playlistId: string | null) {
-  currentLoadedPlaylistId = playlistId;
-}
-
-export function PlaylistCard({ id, name, description, postsCount }: Readonly<PlaylistCardProps>) {
+export function PlaylistCard({
+  playlist: { id, title, description, updated_at, owner_username, postsCount, firstPostTitles },
+  showAuthor = true,
+}: Readonly<PlaylistCardProps>) {
   const [loading, setLoading] = useState(false);
-  const { setPlaylist, setCurrentPostById, playlist } = usePlayerStore();
+  const [error, setError] = useState('');
+  const {
+    playlist: queue,
+    currentPost,
+    setPlaylist,
+    setCurrentPostById,
+    startPlayTracking,
+    stopPlayTracking,
+  } = usePlayerStore();
   const { toggle, isPlaying, stop } = useBytebeatPlayer();
 
-  // Check if this specific playlist is loaded by comparing the playlist ID
-  const isThisPlaylistLoaded = currentLoadedPlaylistId === id && playlist.length > 0;
-  const isPlayingThisPlaylist = isThisPlaylistLoaded && isPlaying;
+  // Something else may have been played since
+  const isActive =
+    isPlaying &&
+    !!currentPost &&
+    playedPlaylist?.id === id &&
+    queue.every((post) => playedPlaylist?.postIds.has(post.id));
 
-  const handlePlay = async (e: React.MouseEvent) => {
-    e.preventDefault();
+  const handlePlay = async () => {
     if (loading) return;
 
-    // If a different playlist is playing, stop it first
-    if (isPlaying && currentLoadedPlaylistId !== id) {
-      await stop();
-    }
-
     setLoading(true);
+    setError('');
     try {
-      // Load playlist entries with posts in a single query
-      const { data: entries, error: entErr } = await supabase
-        .from('playlist_entries')
-        .select(
-          'position, post:posts_with_meta!playlist_entries_post_id_fkey(id,title,description,expression,is_draft,sample_rate,mode,created_at,profile_id,fork_of_post_id,is_fork,author_username,origin_title,origin_username,favorites_count,is_weekly_winner,license,comments_count)',
-        )
-        .eq('playlist_id', id)
-        .eq('post.is_draft', false)
-        .order('position', { ascending: true });
-
-      if (entErr || !entries || entries.length === 0) {
-        console.warn('Error loading playlist entries or empty playlist');
-        setLoading(false);
+      stopPlayTracking();
+      await stop();
+      if (isActive) {
+        setCurrentPostById(null);
         return;
       }
 
-      // Map entries to PostRow format
-      const orderedPosts: PostRow[] = entries
-        .map((entry: any) => {
-          const p = entry.post;
-          if (!p) return null;
-          return {
-            id: p.id,
-            title: p.title,
-            expression: p.expression,
-            mode: p.mode,
-            sample_rate: p.sample_rate,
-            profile_id: p.profile_id,
-            created_at: p.created_at,
-            favorites_count: p.favorites_count ?? 0,
-            is_draft: p.is_draft,
-            license: p.license,
-            description: p.description,
-            author_username: p.author_username ?? null,
-            favorited_by_current_user: false,
-            fork_of_post_id: p.fork_of_post_id ?? null,
-            is_fork: p.is_fork ?? false,
-            origin_title: p.origin_title ?? null,
-            origin_username: p.origin_username ?? null,
-            is_weekly_winner: p.is_weekly_winner ?? false,
-            comments_count: p.comments_count ?? 0,
-          } as PostRow;
-        })
-        .filter((p) => p !== null) as PostRow[];
-
-      if (orderedPosts.length === 0) {
-        console.warn('No valid posts found');
-        setLoading(false);
+      const posts = (await getPlaylistPosts(id))?.filter((post) => !post.is_draft);
+      if (!posts?.length) {
+        setError('Unable to play this playlist.');
         return;
       }
 
-      // Load playlist into player
-      setPlaylist(orderedPosts, orderedPosts[0].id);
-      setCurrentPostById(orderedPosts[0].id);
-      setLoadedPlaylistId(id);
-
-      // Start playing first post
-      const firstPost = orderedPosts[0];
-      await toggle(firstPost.expression, firstPost.mode, firstPost.sample_rate);
-    } catch (err) {
-      console.error('Error playing playlist:', err);
+      const [first] = posts;
+      const started = await toggle(first.expression, first.mode, first.sample_rate);
+      playedPlaylist = { id, postIds: new Set(posts.map((post) => post.id)) };
+      setPlaylist(posts, first.id);
+      if (started) startPlayTracking(first.id);
     } finally {
       setLoading(false);
     }
   };
 
+  const othersCount = postsCount - firstPostTitles.length;
+
   return (
-    <li className={`playlist-card${isPlayingThisPlaylist ? ' playing' : ''}`}>
-      <div className="flex-row flex-end">
-        <Link href={`/playlists/${id}`} className="weight-600">
-          {name}
-        </Link>
-        <span className="secondary-text ml-auto smaller">
-          {postsCount ?? 0} {postsCount === 1 ? 'post' : 'posts'}
-        </span>
-      </div>
-      {description && <div className="secondary-text smaller">{description}</div>}
-      <div className="flex-row">
-        <button
-          onClick={handlePlay}
-          className="button small secondary"
-          disabled={loading || postsCount === 0 || isPlayingThisPlaylist}
-        >
-          {loading ? 'Loading…' : isPlayingThisPlaylist ? 'Playing' : 'Play'}
-        </button>
-        <Link href={`/playlists/${id}`} className="button small secondary ml-10">
-          View
-        </Link>
+    <li className={`playlist-card${isActive ? ' playing' : ''}`}>
+      <button
+        type="button"
+        className="playlist-player-play-button"
+        aria-label={`${isActive ? 'Stop' : 'Play'} ${title}`}
+        aria-busy={loading}
+        disabled={loading || postsCount === 0}
+        onClick={() => void handlePlay()}
+      >
+        <PlayIcon isActive={isActive} />
+      </button>
+      <div className="playlist-card-text">
+        <div className="playlist-card-heading">
+          <Link href={`/playlists/${id}`} className="playlist-card-title">
+            {title}
+          </Link>
+          <span className="secondary-text smaller">{pluralize(postsCount, 'post')}</span>
+        </div>
+        <div className="secondary-text smaller">
+          {showAuthor && owner_username && (
+            <>
+              by <Link href={`/u/${owner_username}`}>@{formatAuthorUsername(owner_username)}</Link>{' '}
+              ·{' '}
+            </>
+          )}
+          {formatRelativeTime(updated_at)}
+        </div>
+        {description && <p className="playlist-card-description">{description}</p>}
+        {firstPostTitles.length > 0 && (
+          <div className="playlist-card-posts secondary-text smaller">
+            <span className="playlist-card-post-titles">
+              ♪ {firstPostTitles.map(formatPostTitle).join(', ')}
+            </span>
+            {othersCount > 0 && <span>+{othersCount}</span>}
+          </div>
+        )}
+        {error && <p className="error-message smaller">{error}</p>}
       </div>
     </li>
   );

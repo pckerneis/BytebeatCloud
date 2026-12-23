@@ -6,6 +6,95 @@ import { enrichWithTags } from '../utils/tags';
 
 type PlaylistEntries = { post: PostRow }[];
 
+export interface PlaylistSummary {
+  id: string;
+  title: string;
+  description: string | null;
+  updated_at: string;
+  owner_username: string | null;
+  postsCount: number;
+  firstPostTitles: string[];
+}
+
+const FIRST_POSTS_COUNT = 2;
+
+interface PlaylistSummariesOptions {
+  ids?: string[];
+  ownerId?: string;
+  /** Public playlists are always returned. Those of this user are too, whatever their visibility. */
+  viewerId?: string;
+  /** Leaves out playlists without any post */
+  nonEmpty?: boolean;
+  /** First and last rows, both included */
+  range?: [number, number];
+}
+
+/** Playlists as shown in lists, last updated first. Null on error. */
+export async function getPlaylistSummaries({
+  ids,
+  ownerId,
+  viewerId,
+  nonEmpty = false,
+  range,
+}: PlaylistSummariesOptions): Promise<PlaylistSummary[] | null> {
+  let query = supabase
+    .from('playlists')
+    .select(
+      `id, title, description, updated_at,
+      owner:profiles!playlists_owner_id_fkey(username),
+      entries:playlist_entries(count),
+      first:playlist_entries${nonEmpty ? '!inner' : ''}(
+        post:posts!playlist_entries_post_id_fkey!inner(title)
+      )`,
+    )
+    // Unlisted playlists can be read by anyone who has their link, but are only listed to their owner
+    .or(viewerId ? `visibility.eq.public,owner_id.eq.${viewerId}` : 'visibility.eq.public')
+    .eq('first.post.is_draft', false);
+  if (ids) query = query.in('id', ids);
+  if (ownerId) query = query.eq('owner_id', ownerId);
+
+  let ordered = query
+    .order('updated_at', { ascending: false })
+    .order('position', { referencedTable: 'first' })
+    .limit(FIRST_POSTS_COUNT, { referencedTable: 'first' });
+  if (range) ordered = ordered.range(...range);
+
+  const { data, error } = await ordered;
+  if (error) {
+    console.warn('Error loading playlists', error.message);
+    return null;
+  }
+
+  return data.map((row: any) => ({
+    id: row.id,
+    title: row.title,
+    description: row.description,
+    updated_at: row.updated_at,
+    owner_username: row.owner?.username ?? null,
+    postsCount: row.entries[0]?.count ?? 0,
+    firstPostTitles: row.first.map((entry: any) => entry.post.title),
+  }));
+}
+
+/** Listed playlists that contain a post. Null on error. */
+export async function getPlaylistsOfPost(
+  postId: string,
+  viewerId?: string,
+): Promise<PlaylistSummary[] | null> {
+  const { data, error } = await supabase
+    .from('playlist_entries')
+    .select('playlist_id')
+    .eq('post_id', postId);
+
+  if (error) {
+    console.warn('Error loading playlists of post', error.message);
+    return null;
+  }
+  if (data.length === 0) return [];
+
+  return getPlaylistSummaries({ ids: data.map((entry) => entry.playlist_id), viewerId });
+}
+
 const ENTRY_COLUMNS = 'position, post:posts_with_meta!playlist_entries_post_id_fkey!inner(*)';
 
 /** Posts with an invalid expression must not be played */

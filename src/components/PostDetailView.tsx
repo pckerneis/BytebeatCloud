@@ -24,6 +24,7 @@ import { AutocompleteTextarea } from './AutocompleteTextarea';
 import { convertMentionsToIds } from '../utils/mentions';
 import { formatRelativeTime } from '../utils/time';
 import { PlaylistCard } from './PlaylistCard';
+import { getPlaylistsOfPost, type PlaylistSummary } from '../services/playlistsClient';
 import { useSwipeGesture } from '../hooks/useSwipeGesture';
 import { BackButton } from './BackButton';
 import { searchLink } from '../model/searchFilters';
@@ -146,17 +147,13 @@ export function PostDetailView({
   const [addToPlaylistError, setAddToPlaylistError] = useState<string>('');
 
   // Playlists that include this post (for the tab display)
-  const [postPlaylists, setPostPlaylists] = useState<Playlist[]>([]);
+  const [postPlaylists, setPostPlaylists] = useState<PlaylistSummary[]>([]);
   const [postPlaylistsLoading, setPostPlaylistsLoading] = useState(false);
 
   const { weekNumber: currentWeekNumber, theme: currentWeekTheme } = useCurrentWeeklyChallenge();
 
   const { user } = useSupabaseAuth();
   const userId: string | undefined = (user as any)?.id;
-  // Unlisted playlists can be read by anyone who has their link, but are only shown to their owner
-  const listedPlaylists = userId
-    ? `visibility.eq.public,owner_id.eq.${userId}`
-    : 'visibility.eq.public';
   const { username: currentUsername } = useCurrentUserProfile();
   useMemo(() => (user ? (user as any).id : null), [user]);
   const postPlaylistIdSet = useMemo(() => new Set(postPlaylists.map((p) => p.id)), [postPlaylists]);
@@ -229,34 +226,7 @@ export function PostDetailView({
       // Refresh playlists containing this post so the tab count updates
       try {
         setPostPlaylistsLoading(true);
-        const { data: entries, error: entErr } = await supabase
-          .from('playlist_entries')
-          .select('playlist_id')
-          .eq('post_id', posts[0].id);
-        if (entErr) throw entErr;
-        const ids = Array.from(new Set((entries ?? []).map((e: any) => e.playlist_id)));
-        if (ids.length === 0) {
-          setPostPlaylists([]);
-        } else {
-          const { data: pls } = await supabase
-            .from('playlists')
-            .select(
-              'id, title, description, created_at, owner:profiles!playlists_owner_id_fkey(username), entries:playlist_entries(count)',
-            )
-            .in('id', ids)
-            .or(listedPlaylists)
-            .order('updated_at', { ascending: false });
-          const rows: Playlist[] = (pls ?? []).map((p: any) => ({
-            id: p.id as string,
-            name: p.title as string,
-            description: (p.description as string) ?? '',
-            created_at: p.created_at as string,
-            author_id: '',
-            author_username: (p.owner?.username as string) ?? null,
-            postsCount: (p.entries?.[0]?.count as number) ?? 0,
-          }));
-          setPostPlaylists(rows);
-        }
+        setPostPlaylists((await getPlaylistsOfPost(posts[0].id, userId)) ?? []);
       } catch (_refreshErr) {
         // Best-effort; ignore
       } finally {
@@ -573,54 +543,10 @@ export function PostDetailView({
       setPostPlaylistsLoading(true);
       setPostPlaylists([]);
 
-      const { data: entries, error: entErr } = await supabase
-        .from('playlist_entries')
-        .select('playlist_id')
-        .eq('post_id', postId);
-
+      const rows = await getPlaylistsOfPost(postId, userId);
       if (cancelled) return;
 
-      if (entErr) {
-        console.warn('Error loading playlist entries', entErr.message);
-        setPostPlaylists([]);
-        setPostPlaylistsLoading(false);
-        return;
-      }
-
-      const ids = Array.from(new Set((entries ?? []).map((e: any) => e.playlist_id)));
-      if (ids.length === 0) {
-        setPostPlaylists([]);
-        setPostPlaylistsLoading(false);
-        return;
-      }
-
-      const { data: pls, error: plErr } = await supabase
-        .from('playlists')
-        .select(
-          'id, title, description, created_at, owner:profiles!playlists_owner_id_fkey(username), entries:playlist_entries(count)',
-        )
-        .in('id', ids)
-        .or(listedPlaylists)
-        .order('updated_at', { ascending: false });
-
-      if (cancelled) return;
-
-      if (plErr) {
-        console.warn('Error loading playlists for post', plErr.message);
-        setPostPlaylists([]);
-      } else {
-        const rows: Playlist[] = (pls ?? []).map((p: any) => ({
-          id: p.id as string,
-          name: p.title as string,
-          description: (p.description as string) ?? '',
-          created_at: p.created_at as string,
-          author_id: '',
-          author_username: (p.owner?.username as string) ?? null,
-          postsCount: (p.entries?.[0]?.count as number) ?? 0,
-        }));
-        setPostPlaylists(rows);
-      }
-
+      setPostPlaylists(rows ?? []);
       setPostPlaylistsLoading(false);
     };
 
@@ -629,7 +555,7 @@ export function PostDetailView({
     return () => {
       cancelled = true;
     };
-  }, [postId, posts.length, listedPlaylists]);
+  }, [postId, posts.length, userId]);
 
   const handleSubmitComment = async () => {
     if (!user || !newComment.trim() || posts.length === 0) return;
@@ -1135,13 +1061,7 @@ export function PostDetailView({
                     {!postPlaylistsLoading && postPlaylists.length > 0 && (
                       <ul>
                         {postPlaylists.map((pl) => (
-                          <PlaylistCard
-                            key={pl.id}
-                            id={pl.id}
-                            name={pl.name}
-                            description={pl.description}
-                            postsCount={pl.postsCount}
-                          />
+                          <PlaylistCard key={pl.id} playlist={pl} />
                         ))}
                       </ul>
                     )}
