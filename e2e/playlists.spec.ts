@@ -554,6 +554,38 @@ test.describe('Playlists - edit', () => {
     await expect(playlistRow(page, 'Post Three')).toBeVisible();
   });
 
+  test('should save the order at once and only for the owner', async () => {
+    const getPostIds = async () => {
+      const { data } = await supabaseAdmin
+        .from('playlist_entries')
+        .select('post_id, position')
+        .eq('playlist_id', playlistId)
+        .order('position');
+      expect(data!.map((entry) => entry.position)).toEqual(data!.map((_, index) => index + 1));
+      return data!.map((entry) => entry.post_id);
+    };
+    const client = createAnonClient();
+    const save = () =>
+      client.rpc('save_playlist_entries', {
+        p_playlist_id: playlistId,
+        p_post_ids: [postId3],
+        p_removed_post_ids: [postId2],
+      });
+
+    expect((await save()).error).not.toBeNull();
+
+    await client.auth.signInWithPassword({
+      email: TEST_USER2_EMAIL,
+      password: TEST_USER2_PASSWORD,
+    });
+    await save();
+    expect(await getPostIds()).toEqual([postId1, postId2, postId3]);
+
+    await client.auth.signInWithPassword({ email: TEST_USER_EMAIL, password: TEST_USER_PASSWORD });
+    expect((await save()).error).toBeNull();
+    expect(await getPostIds()).toEqual([postId3, postId1]);
+  });
+
   test('should cancel editing without saving changes', async ({ page }) => {
     await page.goto(`/playlists/${playlistId}/edit`);
 

@@ -114,9 +114,8 @@ function toPosts(entries: unknown): PostRow[] {
 /** All posts of a playlist, in its order. Drafts are only returned to their author. Null on error. */
 export async function getPlaylistPosts(playlistId: string): Promise<PostRow[] | null> {
   const { data, error } = await supabase
-    .from('playlist_entries')
+    .rpc('get_playlist_entries', { p_playlist_id: playlistId })
     .select(ENTRY_COLUMNS)
-    .eq('playlist_id', playlistId)
     .order('position', { ascending: true });
 
   if (error) {
@@ -130,17 +129,16 @@ export async function getPlaylistPosts(playlistId: string): Promise<PostRow[] | 
 /** In random order, without drafts */
 async function drawPostIds(playlistId: string): Promise<string[]> {
   const { data, error } = await supabase
-    .from('playlist_entries')
-    .select('post_id, post:posts_with_meta!playlist_entries_post_id_fkey!inner(is_draft)')
-    .eq('playlist_id', playlistId)
-    .eq('post.is_draft', false);
+    .rpc('get_playlist_entries', { p_playlist_id: playlistId })
+    .eq('post.is_draft', false)
+    .select('post_id, post:posts_with_meta!playlist_entries_post_id_fkey!inner(is_draft)');
 
   if (error) {
     console.warn('Error loading playlist entries', error.message);
     return [];
   }
 
-  return shuffle(data.map((entry) => entry.post_id as string));
+  return shuffle(data.map((entry: { post_id: string }) => entry.post_id));
 }
 
 const drawnPostIds = new Map<string, string[]>();
