@@ -130,7 +130,6 @@ export async function getPlaylistPosts(playlistId: string): Promise<PostRow[] | 
 async function drawPostIds(playlistId: string): Promise<string[]> {
   const { data, error } = await supabase
     .rpc('get_playlist_entries', { p_playlist_id: playlistId })
-    .eq('post.is_draft', false)
     .select('post_id, post:posts_with_meta!playlist_entries_post_id_fkey!inner(is_draft)');
 
   if (error) {
@@ -138,7 +137,9 @@ async function drawPostIds(playlistId: string): Promise<string[]> {
     return [];
   }
 
-  return shuffle(data.map((entry: { post_id: string }) => entry.post_id));
+  // Filtered here because the API cannot filter the result of a function on a joined table
+  const entries = data as unknown as { post_id: string; post: { is_draft: boolean } }[];
+  return shuffle(entries.filter(({ post }) => !post.is_draft).map((entry) => entry.post_id));
 }
 
 const drawnPostIds = new Map<string, string[]>();
