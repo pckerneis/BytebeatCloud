@@ -29,6 +29,7 @@
 
 .playlist-player-visual .textmode-visualizer {
   flex: 1;
+  height: 100%;
 }
 
 .playlist-player-code .code {

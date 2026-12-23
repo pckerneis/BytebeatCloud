@@ -19,8 +19,8 @@
   margin: 14px 0;
 }
 
-/* The code of the post being played stays in view along a long list, where there is room for both */
-@media (min-width: 769px) and (min-height: 700px) {
+/* The post being played stays in view along the list, except on screens too low for both */
+@media (min-height: 450px) {
   .playlist-page .playlist-player-selected {
     position: sticky;
     /* Cancels the padding of main, where the list would show */
@@ -28,13 +28,32 @@
     z-index: 1;
   }
 
+  .playlist-page .playlist-player-selected:not(.playing) {
+    background: var(--bg-color);
+  }
+
   /* Keeps rows reached with the keyboard from hiding under it */
   .playlist-page .playlist-player-list button {
     scroll-margin-top: 260px;
   }
+}
 
-  .playlist-page .playlist-player-selected:not(.playing) {
-    background: var(--bg-color);
+@media (max-width: 768px) and (min-height: 450px) {
+  .playlist-page .playlist-player-selected {
+    /* main has less padding here */
+    top: -8px;
+  }
+}
+
+/* Leaves more room for the list */
+@media (max-width: 768px), (max-height: 699px) {
+  .playlist-page .playlist-player-code,
+  .playlist-page .playlist-player-visual {
+    height: 110px;
+  }
+
+  .playlist-page .playlist-player-info {
+    padding: 8px 12px;
   }
 }
 

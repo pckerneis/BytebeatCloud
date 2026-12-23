@@ -10,9 +10,6 @@ import { CroppedCode } from './CroppedCode';
 import type { PostRow } from './PostList';
 import { TextmodePlayer } from './TextmodePlayer';
 
-/** Of the code or the visual, as in playlist-player.css */
-const VIEW_HEIGHT = 170;
-
 /** Shown for each post of the list */
 const MAX_TAGS = 3;
 
@@ -134,7 +131,7 @@ export function PlaylistPlayer({
               program={selected.textmode_program}
               isActive={isActive(selected)}
               onTogglePlay={() => handlePlay(selected)}
-              height={VIEW_HEIGHT}
+              fillHeight
               hideOverlay
             />
           </div>
