@@ -51,4 +51,9 @@ CREATE TRIGGER check_fork_origin
 BEFORE INSERT OR UPDATE ON public.posts
 FOR EACH ROW EXECUTE FUNCTION public.check_fork_origin();
 
+-- Repair the post declared as a fork of itself, which made get_post_lineage loop
+UPDATE public.posts
+SET fork_of_post_id = NULL, is_fork = false
+WHERE fork_of_post_id = id;
+
 COMMIT;
