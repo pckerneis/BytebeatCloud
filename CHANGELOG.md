@@ -38,6 +38,7 @@ Entries up to November 2026 were reconstructed from the Git history and the merg
 
 - Play can be pressed again after the audio engine failed to start (#88).
 - Unreadable chips, links and buttons in dark themes (#93).
+- The theme button shows the name of the current theme after loading a page, instead of always "default" (#128).
 - Mentions of users whose name contains a dot or is longer than 30 characters now work (#110), and older mentions without a link are repaired (#111).
 - Unlisted playlists no longer appear on the pages of their posts, except for their owner (#119).
 - The dates of a post are always set by the server: a false creation date could be sent through the API (#121). Same for playlists, snippets and favorites (#123).
