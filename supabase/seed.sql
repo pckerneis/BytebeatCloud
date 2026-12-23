@@ -229,11 +229,11 @@ INSERT INTO public.votes (profile_id, post_id) VALUES
   ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-9000-000000000014'),
   ('00000000-0000-4000-8000-000000000003', '00000000-0000-4000-9000-000000000014');
 
-INSERT INTO public.comments (id, post_id, author_id, content, created_at, deleted_at, reply_to_comment_id) VALUES
-  ('00000000-0000-4000-a000-000000000001', '00000000-0000-4000-9000-000000000001', '00000000-0000-4000-8000-000000000002', 'Still the best one.', now() - interval '10 days', NULL, NULL),
-  ('00000000-0000-4000-a000-000000000002', '00000000-0000-4000-9000-000000000001', '00000000-0000-4000-8000-000000000001', 'Thanks!', now() - interval '9 days', NULL, '00000000-0000-4000-a000-000000000001'),
-  ('00000000-0000-4000-a000-000000000003', '00000000-0000-4000-9000-000000000001', '00000000-0000-4000-8000-000000000004', 'Deleted comment', now() - interval '8 days', now() - interval '7 days', NULL),
-  ('00000000-0000-4000-a000-000000000004', '00000000-0000-4000-9000-000000000004', '00000000-0000-4000-8000-000000000003', 'Nice punch.', now() - interval '1 day', NULL, NULL);
+INSERT INTO public.comments (id, post_id, author_id, content, created_at, edited_at, deleted_at, reply_to_comment_id) VALUES
+  ('00000000-0000-4000-a000-000000000001', '00000000-0000-4000-9000-000000000001', '00000000-0000-4000-8000-000000000002', 'Still the best one.', now() - interval '10 days', NULL, NULL, NULL),
+  ('00000000-0000-4000-a000-000000000002', '00000000-0000-4000-9000-000000000001', '00000000-0000-4000-8000-000000000001', 'Thanks!', now() - interval '9 days', NULL, NULL, '00000000-0000-4000-a000-000000000001'),
+  ('00000000-0000-4000-a000-000000000003', '00000000-0000-4000-9000-000000000001', '00000000-0000-4000-8000-000000000004', 'Deleted comment', now() - interval '8 days', NULL, now() - interval '7 days', NULL),
+  ('00000000-0000-4000-a000-000000000004', '00000000-0000-4000-9000-000000000004', '00000000-0000-4000-8000-000000000003', 'Nice punch.', now() - interval '1 day', now() - interval '1 day' + interval '5 minutes', NULL, NULL);
 
 -- The id of playlist N ends with N. Vercel previews show the first one on the homepage.
 CREATE TEMP TABLE seed_playlists (

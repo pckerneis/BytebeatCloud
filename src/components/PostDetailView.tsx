@@ -21,7 +21,10 @@ import {
 import { formatPostTitle, formatAuthorUsername } from '../utils/post-format';
 import { COMMENT_MAX } from '../constants';
 import { AutocompleteTextarea } from './AutocompleteTextarea';
-import { convertMentionsToIds } from '../utils/mentions';
+import { CommentEditButton } from './CommentEditButton';
+import { CommentEditForm } from './CommentEditForm';
+import { type EditedComment } from '../services/commentsClient';
+import { convertMentionsToIds, convertMentionsToUsernames } from '../utils/mentions';
 import { formatRelativeTime } from '../utils/time';
 import { PlaylistCard } from './PlaylistCard';
 import { getPlaylistsOfPost, type PlaylistSummary } from '../services/playlistsClient';
@@ -34,6 +37,7 @@ interface Comment {
   id: string;
   content: string;
   created_at: string;
+  edited_at: string | null;
   author_id: string;
   author_username: string | null;
   reply_to_comment_id: string | null;
@@ -96,6 +100,7 @@ export function PostDetailView({
   const [deleteAlsoReport, setDeleteAlsoReport] = useState(false);
   const [deleteReportCategory, setDeleteReportCategory] = useState('');
   const [deletePending, setDeletePending] = useState(false);
+  const [editing, setEditing] = useState<{ commentId: string; text: string } | null>(null);
   const [replyToCommentId, setReplyToCommentId] = useState<string | null>(null);
   const [replyToUsername, setReplyToUsername] = useState<string | null>(null);
   const [highlightedCommentId, setHighlightedCommentId] = useState<string | null>(null);
@@ -409,7 +414,7 @@ export function PostDetailView({
       const { data, error } = await supabase
         .from('comments')
         .select(
-          'id, content, created_at, author_id, reply_to_comment_id, author:profiles!comments_author_id_fkey(username)',
+          'id, content, created_at, edited_at, author_id, reply_to_comment_id, author:profiles!comments_author_id_fkey(username)',
         )
         .eq('post_id', postId)
         .is('deleted_at', null)
@@ -425,6 +430,7 @@ export function PostDetailView({
           id: c.id as string,
           content: c.content as string,
           created_at: c.created_at as string,
+          edited_at: (c.edited_at as string) ?? null,
           author_id: c.author_id as string,
           author_username: (c.author?.username as string) ?? null,
           reply_to_comment_id: (c.reply_to_comment_id as string) ?? null,
@@ -557,6 +563,38 @@ export function PostDetailView({
     };
   }, [postId, posts.length, userId]);
 
+  const loadMissingCommentMentions = async (content: string) => {
+    const missingIds = extractMentionUserIds(content).filter(
+      (id) => !commentMentionUserMap.has(id),
+    );
+    if (missingIds.length === 0) return;
+
+    const { data: profiles } = await supabase
+      .from('profiles')
+      .select('id, username')
+      .in('id', missingIds);
+    if (profiles) {
+      setCommentMentionUserMap((prev) => {
+        const newMap = new Map(prev);
+        for (const p of profiles) {
+          newMap.set(p.id, p.username);
+        }
+        return newMap;
+      });
+    }
+  };
+
+  const handleEditComment = async (comment: Comment) => {
+    const { text } = await convertMentionsToUsernames(comment.content);
+    setEditing({ commentId: comment.id, text });
+  };
+
+  const handleCommentSaved = async (edited: EditedComment) => {
+    await loadMissingCommentMentions(edited.content);
+    setComments((prev) => prev.map((c) => (c.id === edited.id ? { ...c, ...edited } : c)));
+    setEditing(null);
+  };
+
   const handleSubmitComment = async () => {
     if (!user || !newComment.trim() || posts.length === 0) return;
     setCommentPending(true);
@@ -583,25 +621,7 @@ export function PostDetailView({
       return;
     }
 
-    const newMentionIds = extractMentionUserIds(data.content);
-    if (newMentionIds.length > 0) {
-      const missingIds = newMentionIds.filter((id) => !commentMentionUserMap.has(id));
-      if (missingIds.length > 0) {
-        const { data: profiles } = await supabase
-          .from('profiles')
-          .select('id, username')
-          .in('id', missingIds);
-        if (profiles) {
-          setCommentMentionUserMap((prev) => {
-            const newMap = new Map(prev);
-            for (const p of profiles) {
-              newMap.set(p.id, p.username);
-            }
-            return newMap;
-          });
-        }
-      }
-    }
+    await loadMissingCommentMentions(data.content);
 
     setComments((prev) => [
       ...prev,
@@ -609,6 +629,7 @@ export function PostDetailView({
         id: data.id,
         content: data.content,
         created_at: data.created_at,
+        edited_at: null,
         author_id: data.author_id,
         author_username: currentUsername ?? null,
         reply_to_comment_id: data.reply_to_comment_id ?? null,
@@ -941,16 +962,31 @@ export function PostDetailView({
                                 </Link>
                                 <span className="comment-date">
                                   {formatRelativeTime(c.created_at)}
+                                  {c.edited_at && (
+                                    <span title={`Edited ${formatRelativeTime(c.edited_at)}`}>
+                                      {' '}
+                                      (edited)
+                                    </span>
+                                  )}
                                 </span>
                               </div>
-                              <p className="comment-content white-space-pre-wrap">
-                                {renderDescriptionWithTagsAndMentions(
-                                  c.content,
-                                  commentMentionUserMap,
-                                  commentPostMap,
-                                )}
-                              </p>
-                              {user && (
+                              {editing?.commentId === c.id ? (
+                                <CommentEditForm
+                                  commentId={c.id}
+                                  initialText={editing.text}
+                                  onSaved={(edited) => void handleCommentSaved(edited)}
+                                  onCancel={() => setEditing(null)}
+                                />
+                              ) : (
+                                <p className="comment-content white-space-pre-wrap">
+                                  {renderDescriptionWithTagsAndMentions(
+                                    c.content,
+                                    commentMentionUserMap,
+                                    commentPostMap,
+                                  )}
+                                </p>
+                              )}
+                              {user && editing?.commentId !== c.id && (
                                 <div className="comment-actions">
                                   <button
                                     type="button"
@@ -959,6 +995,12 @@ export function PostDetailView({
                                   >
                                     Reply
                                   </button>
+                                  {(user as any).id === c.author_id && (
+                                    <CommentEditButton
+                                      createdAt={c.created_at}
+                                      onClick={() => void handleEditComment(c)}
+                                    />
+                                  )}
                                   {((user as any).id === c.author_id ||
                                     posts[0]?.profile_id === (user as any).id) && (
                                     <button

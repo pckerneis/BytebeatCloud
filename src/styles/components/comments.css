@@ -62,7 +62,8 @@
   margin-top: 16px;
 }
 
-.comment-form textarea {
+.comment-form textarea,
+.comment-edit-form textarea {
   width: 100%;
   resize: vertical;
 }
@@ -72,6 +73,11 @@
   justify-content: space-between;
   align-items: center;
   margin-top: 8px;
+}
+
+.comment-edit-buttons {
+  display: flex;
+  gap: 8px;
 }
 
 .comment-reply-indicator {
