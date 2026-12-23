@@ -28,7 +28,7 @@ Entries up to November 2026 were reconstructed from the Git history and the merg
 
 - Playlist pages show the code of the post being played in a large view above the list, like the featured posts of the homepage, and have a Share button (#114). Posts with a textmode visualizer show it there instead of their code (#115). The view stays visible while scrolling through the list, on phones too (#117).
 - The visibility of a playlist can be changed after its creation, on its edit page (#120).
-- Lists of playlists show their author, their last update and their first posts, with a single Play button. Explore leaves out empty playlists (#121).
+- Lists of playlists show their author, their last update and their first posts, with a single Play button. Explore leaves out empty playlists (#122).
 - Create, Edit and Fork pages reorganised: the weekly challenge fits on one line with a "Take part" button, editor tools sit in bars above and below the code, and the license is picked from a list that explains it (#92).
 - The site and its code editor use the Inconsolata font everywhere. It was only shown to visitors who had it installed (#113).
 - Feeds load faster (#82).
