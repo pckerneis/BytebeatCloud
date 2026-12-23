@@ -1,5 +1,6 @@
 import { AUDIO_SANDBOX_HTML } from '../lib/audioSandboxHtml';
 import { ModeOption } from '../model/expression';
+import { toPlayerCode } from './player-code';
 
 export interface RenderAudioOptions {
   expression: string;
@@ -53,7 +54,12 @@ export async function renderExpressionToSamples(
 ): Promise<StereoSamples> {
   const { expression, mode, sampleRate, duration, fadeInSeconds = 0, fadeOutSeconds = 0 } = options;
 
-  const { left, right } = await renderInSandbox({ expression, mode, sampleRate, duration });
+  const { left, right } = await renderInSandbox({
+    expression: toPlayerCode(expression, mode),
+    mode,
+    sampleRate,
+    duration,
+  });
   const totalSamples = left.length;
   const fadeInSamples = Math.floor(sampleRate * fadeInSeconds);
   const fadeOutSamples = Math.floor(sampleRate * fadeOutSeconds);

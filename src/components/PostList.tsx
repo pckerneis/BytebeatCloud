@@ -14,7 +14,7 @@ import {
   getTextmodeAspectRatio,
 } from './TextmodePlayer';
 import { usePlayerStore } from '../hooks/usePlayerStore';
-import { formatSampleRate, ModeOption } from '../model/expression';
+import { formatMode, formatSampleRate, ModeOption } from '../model/expression';
 import type { LicenseOption } from '../model/postEditor';
 import { getCategoryLabel, type PostCategory } from '../model/postCategory';
 import type { TextmodeProgram } from '../model/textmode';
@@ -247,19 +247,13 @@ export function PostList({
     await stop();
 
     // Security: block playback for invalid expressions
-    if (!validateExpression(post.expression).valid) {
+    if (!validateExpression(post.expression, post.mode).valid) {
       return;
     }
 
     const sr = post.sample_rate;
-    const mode: ModeOption =
-      post.mode === 'float'
-        ? ModeOption.Float
-        : post.mode === 'uint8'
-          ? ModeOption.Uint8
-          : ModeOption.Int8;
 
-    const started = await toggle(post.expression, mode, sr);
+    const started = await toggle(post.expression, post.mode, sr);
     setActivePostId(post.id);
     const postsWithFavoriteState = posts.map((p) => {
       const local = favoriteState[p.id];
@@ -534,7 +528,7 @@ export function PostList({
                         {getCategoryLabel(post.category)}
                       </Link>
                     )}
-                    <span className="chip mode">{post.mode}</span>
+                    <span className="chip mode">{formatMode(post.mode)}</span>
                     <span className="chip sample-rate">{formatSampleRate(post.sample_rate)}</span>
                     {lengthCategory && <span className="chip length-chip">{lengthCategory}</span>}
                     {sortedTags &&

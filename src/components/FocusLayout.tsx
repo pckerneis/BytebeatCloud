@@ -12,7 +12,9 @@ import {
   ModeOption,
   SAMPLE_RATE_PRESETS,
   MIN_SAMPLE_RATE,
+  formatMode,
   formatSampleRate,
+  nextMode,
   DEFAULT_SAMPLE_RATE,
 } from '../model/expression';
 import { EXPRESSION_MAX } from '../constants';
@@ -183,7 +185,7 @@ function FocusFooter({
 }) {
   const expressionLength = new TextEncoder().encode(expression).length;
   const isExpressionTooLong = expressionLength > EXPRESSION_MAX;
-  const validationResult = validateExpression(expression.trim());
+  const validationResult = validateExpression(expression.trim(), mode);
   const canSubmit = Boolean(expression.trim()) && validationResult.valid;
   const [shareLinkCopied, setShareLinkCopied] = useState(false);
 
@@ -209,15 +211,7 @@ function FocusFooter({
   };
 
   const toggleMode = () => {
-    if (mode === ModeOption.Float) {
-      onModeChange(ModeOption.Uint8);
-      return;
-    }
-    if (mode === ModeOption.Uint8) {
-      onModeChange(ModeOption.Int8);
-      return;
-    }
-    onModeChange(ModeOption.Float);
+    onModeChange(nextMode(mode));
   };
 
   const rotateSampleRate = () => {
@@ -225,7 +219,7 @@ function FocusFooter({
   };
 
   const canPlay =
-    !isPlaying && (!expression.trim() || !!validateExpression(expression.trim()).issues);
+    !isPlaying && (!expression.trim() || !!validateExpression(expression.trim(), mode).issues);
 
   return (
     <div className="focus-footer px-12 py-8 flex-row align-items-center justify-content-between">
@@ -233,7 +227,7 @@ function FocusFooter({
         <label className="flex-row gap-10 smaller align-items-center">
           <span className="sm-hidden">Mode</span>
           <button type="button" className="chip" onClick={toggleMode}>
-            {mode}
+            {formatMode(mode)}
           </button>
         </label>
         <label className="flex-row gap-10 smaller align-items-center">

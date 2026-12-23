@@ -6,11 +6,12 @@ import { CategoryField } from './CategoryField';
 import { TextmodePlayer } from './TextmodePlayer';
 import { TooltipHint } from './TooltipHint';
 import {
-  ModeOption,
   SAMPLE_RATE_PRESETS,
   MAX_SAMPLE_RATE,
   MIN_SAMPLE_RATE,
+  formatMode,
   formatSampleRate,
+  nextMode,
   normalizeSampleRate,
 } from '../model/expression';
 import { ValidationIssue } from '../utils/expression-validator';
@@ -198,15 +199,7 @@ export function PostEditorFormFields(props: Readonly<PostEditorFormFieldsProps>)
   };
 
   const toggleMode = () => {
-    if (mode === ModeOption.Float) {
-      onMetaChange({ ...meta, mode: ModeOption.Uint8 });
-      return;
-    }
-    if (mode === ModeOption.Uint8) {
-      onMetaChange({ ...meta, mode: ModeOption.Int8 });
-      return;
-    }
-    onMetaChange({ ...meta, mode: ModeOption.Float });
+    onMetaChange({ ...meta, mode: nextMode(mode) });
   };
 
   const rotateSampleRate = () => {
@@ -413,7 +406,7 @@ export function PostEditorFormFields(props: Readonly<PostEditorFormFieldsProps>)
       <div className="editor-box">
         <div className="chips editor-toolbar">
           <button type="button" className="chip" onClick={toggleMode}>
-            {mode}
+            {formatMode(mode)}
           </button>
           <button
             type="button"
@@ -492,7 +485,7 @@ export function PostEditorFormFields(props: Readonly<PostEditorFormFieldsProps>)
         </div>
 
         <div className="expression-input">
-          <ExpressionEditor value={expression} onChange={onExpressionChange} />
+          <ExpressionEditor value={expression} mode={mode} onChange={onExpressionChange} />
         </div>
         <div className="field-footer">
           <button

@@ -198,18 +198,11 @@ export default function ExportVideoPage() {
     setExportError('');
 
     try {
-      const mode =
-        post.mode === 'float'
-          ? ModeOption.Float
-          : post.mode === 'int8'
-            ? ModeOption.Int8
-            : ModeOption.Uint8;
-
       const themeColors = getThemeColors();
 
       const blob = await exportVideo({
         expression: post.expression,
-        mode,
+        mode: post.mode,
         sampleRate: post.sample_rate || 8000,
         duration: settings.length,
         orientation: settings.orientation,

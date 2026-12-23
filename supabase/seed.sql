@@ -167,7 +167,8 @@ ok ? t * 2 ** (notes[step] / 12) & 63 : 0$code$, 'uint8', 8000, false, NULL, 'cc
   (210, 4, 'Four hundred notes, faster', 'Fork with the same long table #melody #longcode',
     '[' || (SELECT string_agg((ARRAY[1, 1.125, 1.25, 1.5, 1.6875, 2, 2.25, 2.5])[1 + (i * i / 3 + i / 5) % 8]::text, ', ' ORDER BY i) FROM generate_series(1, 400) AS i)
     || '][(t >> 9) % 400] * t & 127', 'uint8', 8000, false, 201, 'cc-by'),
-  (211, 1, 'Draft in a playlist', 'Only its author sees it #drone', '(t & 127) + (t * 1.02 & 127)', 'uint8', 8000, true, NULL, 'cc-by')
+  (211, 1, 'Draft in a playlist', 'Only its author sees it #drone', '(t & 127) + (t * 1.02 & 127)', 'uint8', 8000, true, NULL, 'cc-by'),
+  (212, 4, 'Written in C', 'Ints wrap at 32 bits, and dividing them drops the decimals #c', 'a = t * (t >> 11 & 3) / 2, b = t / 3 * 4, (a & 127) + (b >> 2 & 63)', 'c', 8000, false, NULL, 'cc-by')
 ) AS v (n, author, title, description, expression, mode, sample_rate, is_draft, fork_of, license);
 
 INSERT INTO public.posts (

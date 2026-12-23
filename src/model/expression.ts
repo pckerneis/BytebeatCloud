@@ -2,6 +2,18 @@ export enum ModeOption {
   Uint8 = 'uint8',
   Int8 = 'int8',
   Float = 'float',
+  C = 'c',
+}
+
+// Order in which the mode button of the editor goes through the modes
+const MODE_CYCLE = [ModeOption.Uint8, ModeOption.Int8, ModeOption.Float, ModeOption.C];
+
+export function nextMode(mode: ModeOption): ModeOption {
+  return MODE_CYCLE[(MODE_CYCLE.indexOf(mode) + 1) % MODE_CYCLE.length];
+}
+
+export function formatMode(mode: ModeOption): string {
+  return mode === ModeOption.C ? 'C' : mode;
 }
 
 export const MIN_SAMPLE_RATE = 8000;

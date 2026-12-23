@@ -1,4 +1,6 @@
 import * as acorn from 'acorn';
+import { ModeOption } from '../model/expression';
+import { compileC } from './c-expression';
 
 type AcornNode = acorn.Node & {
   [key: string]: unknown;
@@ -125,7 +127,14 @@ class BytebeatValidator {
   }
 }
 
-export function validateExpression(expr: string): ValidationResult {
+export function validateExpression(expr: string, mode: ModeOption): ValidationResult {
+  if (mode === ModeOption.C) {
+    const result = compileC(expr);
+    if (result.ok) return { valid: true, issues: [] };
+    const { message, start, end } = result;
+    return { valid: false, issues: [{ message, start, end }] };
+  }
+
   const validator = new BytebeatValidator();
   return validator.validate(expr);
 }

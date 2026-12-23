@@ -375,7 +375,7 @@ export default function ExplorePage() {
         if (cancelled || fetchId !== currentFetchRef.current) return;
 
         // Security: drop posts with invalid expressions
-        rows = rows.filter((r) => validateExpression(r.expression).valid);
+        rows = rows.filter((r) => validateExpression(r.expression, r.mode).valid);
 
         const newPosts = actualPage === 0 ? rows : [...posts, ...rows];
         const newHasMore = rows.length >= pageSize;
