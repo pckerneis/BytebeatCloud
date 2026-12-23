@@ -2,20 +2,20 @@ import { useSupabaseAuth } from '../hooks/useSupabaseAuth';
 import { useRouter } from 'next/router';
 import { useBytebeatPlayer } from '../hooks/useBytebeatPlayer';
 import { usePlayerStore } from '../hooks/usePlayerStore';
-import { useCallback, useContext, useEffect, useRef, useState } from 'react';
-import { ThemeContext } from '../theme/ThemeContext';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { getPreviewSource, subscribePreviewSource } from '../hooks/previewSource';
 import { PostRow } from './PostList';
 import { formatPostTitle } from '../utils/post-format';
 import { favoritePost, unfavoritePost } from '../services/favoritesClient';
 import { VolumeButton } from './VolumeButton';
+import { WaveformCanvas } from './WaveformCanvas';
 import { AUTOPLAY_DEFAULT_DURATION } from '../constants';
 
 export default function FooterPlayer() {
   const { user } = useSupabaseAuth();
   const router = useRouter();
-  const { isPlaying, toggle, stop, waveform, masterGain, setMasterGain, fadeGain, setFadeGain } =
-    useBytebeatPlayer();
+  const { isPlaying, toggle, stop, masterGain, setMasterGain, fadeGain, setFadeGain } =
+    useBytebeatPlayer({ enableVisualizer: false });
   const {
     currentPost,
     playlist,
@@ -34,11 +34,8 @@ export default function FooterPlayer() {
     setAutoSkip,
     shufflePlaylist,
   } = usePlayerStore();
-  const theme = useContext(ThemeContext);
   const [footerFavoritePending, setFooterFavoritePending] = useState(false);
   const titleRef = useRef<HTMLDivElement | null>(null);
-  const visualizerRef = useRef<HTMLCanvasElement | null>(null);
-  const visualizerAnimationRef = useRef<number | null>(null);
   const [isTitleOverflowing, setIsTitleOverflowing] = useState(false);
   const [preview, setPreview] = useState(getPreviewSource());
   const autoTimerRef = useRef<number | null>(null);
@@ -100,89 +97,6 @@ export default function FooterPlayer() {
       window.removeEventListener('resize', update);
     };
   }, [currentPost?.title]);
-
-  useEffect(() => {
-    const canvas = visualizerRef.current;
-    if (!canvas) return;
-
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    const width = canvas.width;
-    const height = canvas.height;
-
-    const drawFrame = () => {
-      // Read the current theme accent/background color from CSS variables on each frame,
-      // so that theme changes are reflected immediately.
-      let accentColor: string = '#000';
-      let backgroundColor: string = '#fff';
-      if (typeof window !== 'undefined') {
-        const style = window.getComputedStyle(canvas);
-        const fromVar = style.getPropertyValue('--accent-color');
-        if (fromVar?.trim()) {
-          accentColor = fromVar.trim();
-        }
-
-        const fromVar2 = style.getPropertyValue('--card-bg-color');
-        if (fromVar2?.trim()) {
-          backgroundColor = fromVar2.trim();
-        }
-      }
-
-      ctx.fillStyle = backgroundColor;
-      ctx.fillRect(0, 0, width, height);
-
-      if (isPlaying && waveform && waveform.length > 0) {
-        const len = waveform.length;
-        ctx.strokeStyle = accentColor;
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-
-        for (let x = 0; x < width; x += 1) {
-          const idx = Math.min(len - 1, Math.floor((x / width) * len));
-          const sample = waveform[idx]; // [-1, 1]
-          const y = height * 0.5 - sample * (height * 0.45);
-
-          if (x === 0) {
-            ctx.moveTo(x, y);
-          } else {
-            ctx.lineTo(x, y);
-          }
-        }
-
-        ctx.stroke();
-      }
-    };
-
-    const loop = () => {
-      drawFrame();
-      if (isPlaying) {
-        visualizerAnimationRef.current = window.requestAnimationFrame(loop);
-      }
-    };
-
-    if (visualizerAnimationRef.current != null) {
-      window.cancelAnimationFrame(visualizerAnimationRef.current);
-    }
-
-    // Defer the first draw to the next animation frame so that the Layout
-    // theme effect has applied the new body class before we read CSS variables.
-    visualizerAnimationRef.current = window.requestAnimationFrame(() => {
-      // Always draw at least once so that theme changes are reflected even when not playing.
-      drawFrame();
-
-      if (isPlaying) {
-        visualizerAnimationRef.current = window.requestAnimationFrame(loop);
-      }
-    });
-
-    return () => {
-      if (visualizerAnimationRef.current != null) {
-        window.cancelAnimationFrame(visualizerAnimationRef.current);
-        visualizerAnimationRef.current = null;
-      }
-    };
-  }, [isPlaying, currentPost?.id, waveform, theme]);
 
   useEffect(() => {
     syncPlayTracking(isPlaying);
@@ -577,7 +491,7 @@ export default function FooterPlayer() {
         </div>
 
         <div className="visualizer">
-          <canvas ref={visualizerRef} width={150} height={26}></canvas>
+          <WaveformCanvas width={150} height={26} />
           <div className="played-post-info" onClick={handlePlayedPostInfoClick}>
             <div className="played-post-author">
               {currentPost

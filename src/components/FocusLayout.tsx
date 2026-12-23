@@ -7,6 +7,7 @@ import { ThemeContext } from '../theme/ThemeContext';
 import { AudioErrorBar } from './AudioErrorBar';
 import useAudioWarmup from '../hooks/useAudioWarmup';
 import { VolumeButton } from './VolumeButton';
+import { FocusWaveform } from './FocusWaveform';
 import {
   ModeOption,
   SAMPLE_RATE_PRESETS,
@@ -334,7 +335,7 @@ export function FocusLayout({
     }
   };
   const { theme } = useTheme();
-  const { masterGain, setMasterGain } = useBytebeatPlayer();
+  const { masterGain, setMasterGain } = useBytebeatPlayer({ enableVisualizer: false });
   useAudioWarmup();
 
   const handleModeChange = (newMode: ModeOption) => {
@@ -387,6 +388,7 @@ export function FocusLayout({
           </button>
         )}
         <AudioErrorBar />
+        <FocusWaveform />
         <FocusFooter
           expression={expression}
           mode={mode}
