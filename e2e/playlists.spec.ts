@@ -778,6 +778,35 @@ test.describe('Playlists - explore page', () => {
     await expect(page.getByRole('heading', { name: 'Explore Playlist 1' })).toBeVisible();
   });
 
+  test('should search playlists by title and description', async ({ page }) => {
+    await page.goto('/explore?type=playlists');
+    await expect(page.locator('.playlist-card')).toHaveCount(2);
+
+    const field = page.getByRole('searchbox', { name: 'Search playlists' });
+    // One word from the description, one from the title
+    await field.fill('first EXPL');
+    await field.press('Enter');
+    await expect(page.locator('.playlist-card')).toHaveCount(1);
+    await expect(playlistCard(page, 'Explore Playlist 1').locator('mark')).toHaveText([
+      'Expl',
+      'First',
+    ]);
+
+    // The search is still there when coming back from a playlist
+    await page.getByRole('link', { name: 'Explore Playlist 1' }).click();
+    await expect(page.getByRole('heading', { name: 'Explore Playlist 1' })).toBeVisible();
+    await page.goBack();
+    await expect(field).toHaveValue('first EXPL');
+    await expect(page.locator('.playlist-card')).toHaveCount(1);
+
+    await field.fill('100%, (nothing)');
+    await page.getByRole('button', { name: 'Search' }).click();
+    await expect(page.getByText('No playlists match “100%, (nothing)”.')).toBeVisible();
+
+    await field.fill('');
+    await expect(page.locator('.playlist-card')).toHaveCount(2);
+  });
+
   test('should play a playlist from its card', async ({ page }) => {
     await page.goto('/explore');
     await page.selectOption('select', 'playlists');

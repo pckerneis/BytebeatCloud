@@ -131,6 +131,11 @@
   -webkit-line-clamp: 2;
 }
 
+/* A word that was searched for must not be in the hidden part */
+.playlist-card-description:has(mark) {
+  -webkit-line-clamp: none;
+}
+
 .playlist-card-posts {
   display: flex;
   gap: 6px;

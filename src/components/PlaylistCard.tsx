@@ -3,14 +3,18 @@ import { useState } from 'react';
 import { useBytebeatPlayer } from '../hooks/useBytebeatPlayer';
 import { usePlayerStore } from '../hooks/usePlayerStore';
 import { getPlaylistPosts, type PlaylistSummary } from '../services/playlistsClient';
+import { highlightTerms } from '../utils/highlight';
 import { pluralize } from '../utils/pluralize';
 import { formatAuthorUsername, formatPostTitle } from '../utils/post-format';
 import { formatRelativeTime } from '../utils/time';
+import { HighlightedText } from './HighlightedText';
 import { PlayIcon } from './PlayIcon';
 
 interface PlaylistCardProps {
   playlist: PlaylistSummary;
   showAuthor?: boolean;
+  /** Marked in the title and the description */
+  searchTerms?: string[];
 }
 
 // Last playlist played from a card. Kept when leaving the page.
@@ -19,6 +23,7 @@ let playedPlaylist: { id: string; postIds: Set<string> } | null = null;
 export function PlaylistCard({
   playlist: { id, title, description, updated_at, owner_username, postsCount, firstPostTitles },
   showAuthor = true,
+  searchTerms = [],
 }: Readonly<PlaylistCardProps>) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -85,7 +90,7 @@ export function PlaylistCard({
       <div className="playlist-card-text">
         <div className="playlist-card-heading">
           <Link href={`/playlists/${id}`} className="playlist-card-title">
-            {title}
+            <HighlightedText text={highlightTerms(title, searchTerms)} />
           </Link>
           <span className="secondary-text smaller">{pluralize(postsCount, 'post')}</span>
         </div>
@@ -98,7 +103,11 @@ export function PlaylistCard({
           )}
           {formatRelativeTime(updated_at)}
         </div>
-        {description && <p className="playlist-card-description">{description}</p>}
+        {description && (
+          <p className="playlist-card-description">
+            <HighlightedText text={highlightTerms(description, searchTerms)} />
+          </p>
+        )}
         {firstPostTitles.length > 0 && (
           <div className="playlist-card-posts secondary-text smaller">
             <span className="playlist-card-post-titles">

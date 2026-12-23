@@ -1,6 +1,7 @@
 import type { PostRow } from '../components/PostList';
 import { supabase } from '../lib/supabaseClient';
 import { validateExpression } from '../utils/expression-validator';
+import { toWordConditions } from '../utils/like';
 import { shuffle } from '../utils/shuffle';
 import { enrichWithTags } from '../utils/tags';
 
@@ -25,6 +26,8 @@ interface PlaylistSummariesOptions {
   viewerId?: string;
   /** Leaves out playlists without any post */
   nonEmpty?: boolean;
+  /** Each word has to be in the title or the description */
+  search?: string;
   /** First and last rows, both included */
   range?: [number, number];
 }
@@ -35,6 +38,7 @@ export async function getPlaylistSummaries({
   ownerId,
   viewerId,
   nonEmpty = false,
+  search = '',
   range,
 }: PlaylistSummariesOptions): Promise<PlaylistSummary[] | null> {
   let query = supabase
@@ -52,6 +56,9 @@ export async function getPlaylistSummaries({
     .eq('first.post.is_draft', false);
   if (ids) query = query.in('id', ids);
   if (ownerId) query = query.eq('owner_id', ownerId);
+  for (const condition of toWordConditions(search, ['title', 'description'])) {
+    query = query.or(condition);
+  }
 
   let ordered = query
     .order('updated_at', { ascending: false })
