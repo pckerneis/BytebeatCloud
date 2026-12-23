@@ -726,28 +726,38 @@ test.describe('Playlists - visibility', () => {
 });
 
 test.describe('Playlists - explore page', () => {
-  let userId: string;
-
   test.beforeEach(async ({ page }) => {
-    const profile = await ensureTestUserProfile(TEST_USER_EMAIL, TEST_USERNAME);
-    userId = profile.userId;
+    const { userId } = await ensureTestUserProfile(TEST_USER_EMAIL, TEST_USERNAME);
+    const titles = ['Song A', 'Song B', 'Song C'];
+    const postIds: string[] = [];
+    for (const [index, title] of titles.entries()) {
+      postIds.push(
+        await createTestPost({
+          userId,
+          username: TEST_USERNAME,
+          title,
+          expression: `t*${index + 5}`,
+        }),
+      );
+    }
 
-    await createTestPlaylist({
+    const first = await createTestPlaylist({
       userId,
       title: 'Explore Playlist 1',
       description: 'First playlist',
-      visibility: 'public',
     });
-
-    await createTestPlaylist({
-      userId,
-      title: 'Explore Playlist 2',
-      description: 'Second playlist',
-      visibility: 'public',
-    });
+    for (const [index, postId] of postIds.entries()) {
+      await addPostToPlaylist(first, postId, index + 1);
+    }
+    const second = await createTestPlaylist({ userId, title: 'Explore Playlist 2' });
+    await addPostToPlaylist(second, postIds[2], 1);
+    await createTestPlaylist({ userId, title: 'Empty Playlist' });
 
     await signInAndInjectSession(page, { email: TEST_USER_EMAIL, password: TEST_USER_PASSWORD });
   });
+
+  const playlistCard = (page: Page, title: string) =>
+    page.locator('.playlist-card').filter({ hasText: title });
 
   test('should display playlists on explore page', async ({ page }) => {
     await page.goto('/explore');
@@ -755,7 +765,44 @@ test.describe('Playlists - explore page', () => {
     // Switch to playlists tab
     await page.selectOption('select', 'playlists');
 
-    await expect(page.getByText('Explore Playlist 1')).toBeVisible();
-    await expect(page.getByText('Explore Playlist 2')).toBeVisible();
+    const card = playlistCard(page, 'Explore Playlist 1');
+    await expect(card).toContainText(`by @${TEST_USERNAME}`);
+    await expect(card).toContainText('First playlist');
+    await expect(card).toContainText('3 posts');
+    await expect(card).toContainText('Song A, Song B');
+    await expect(card).toContainText('+1');
+    await expect(playlistCard(page, 'Explore Playlist 2')).toContainText('1 post');
+    await expect(page.getByText('Empty Playlist')).toHaveCount(0);
+
+    await card.getByRole('link', { name: 'Explore Playlist 1' }).click();
+    await expect(page.getByRole('heading', { name: 'Explore Playlist 1' })).toBeVisible();
+  });
+
+  test('should play a playlist from its card', async ({ page }) => {
+    await page.goto('/explore');
+    await page.selectOption('select', 'playlists');
+
+    const first = playlistCard(page, 'Explore Playlist 1');
+    const second = playlistCard(page, 'Explore Playlist 2');
+    await first.getByRole('button', { name: 'Play Explore Playlist 1' }).click();
+    await expect(page.locator('.played-post-name')).toContainText('Song A');
+    await expect(first.getByRole('button', { name: 'Stop Explore Playlist 1' })).toBeVisible();
+
+    await second.getByRole('button', { name: 'Play Explore Playlist 2' }).click();
+    await expect(page.locator('.played-post-name')).toContainText('Song C');
+    await expect(first.getByRole('button', { name: 'Play Explore Playlist 1' })).toBeVisible();
+
+    await second.getByRole('button', { name: 'Stop Explore Playlist 2' }).click();
+    await expect(second.getByRole('button', { name: 'Play Explore Playlist 2' })).toBeVisible();
+  });
+
+  test('should show empty playlists on the profile of their owner', async ({ page }) => {
+    await page.goto(`/u/${TEST_USERNAME}?tab=playlists`);
+
+    await expect(playlistCard(page, 'Explore Playlist 1')).toContainText('Song A, Song B');
+    await expect(playlistCard(page, 'Empty Playlist')).toContainText('0 posts');
+    await expect(
+      playlistCard(page, 'Empty Playlist').getByRole('button', { name: 'Play Empty Playlist' }),
+    ).toBeDisabled();
   });
 });

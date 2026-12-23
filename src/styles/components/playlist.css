@@ -58,22 +58,86 @@
 }
 
 .playlists-section ul {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  list-style: none;
-  padding: 0;
   margin: 0;
+  padding: 0;
+  border-top: 1px solid var(--border-color);
+  list-style: none;
 }
 
 .playlist-card {
   display: flex;
-  flex-direction: column;
-  padding: 5px 10px;
-  border-left: 3px solid var(--chip-border-color);
-  gap: 5px;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 14px 10px;
+  border-bottom: 1px solid var(--border-color);
 }
 
 .playlist-card.playing {
-  border-left-color: var(--accent-color);
+  background: var(--post-expression-playing-background-color);
+}
+
+.playlist-card .playlist-player-play-button {
+  width: 42px;
+  height: 42px;
+}
+
+.playlist-card .playlist-player-play-button svg {
+  width: 16px;
+}
+
+.playlist-card .playlist-player-play-button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.playlist-card-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.playlist-card-text p {
+  margin: 0;
+}
+
+.playlist-card-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.playlist-card-heading span {
+  flex-shrink: 0;
+}
+
+.playlist-card-title {
+  overflow: hidden;
+  color: var(--text-color);
+  font-size: 1.1em;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.playlist-card-description {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.playlist-card-posts {
+  display: flex;
+  gap: 6px;
+}
+
+.playlist-card-post-titles {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

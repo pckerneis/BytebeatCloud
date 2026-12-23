@@ -6,7 +6,9 @@ import { usePlayerStore } from '../hooks/usePlayerStore';
 import { favoritePost, unfavoritePost } from '../services/favoritesClient';
 import { minimizeExpression } from '../utils/minimize-expression';
 import { formatAuthorUsername, formatPostTitle } from '../utils/post-format';
+import { pluralize } from '../utils/pluralize';
 import { CroppedCode } from './CroppedCode';
+import { PlayIcon } from './PlayIcon';
 import type { PostRow } from './PostList';
 import { TextmodePlayer } from './TextmodePlayer';
 
@@ -17,18 +19,6 @@ interface PlaylistPlayerProps {
   /** At least one, with valid expressions */
   posts: PostRow[];
   currentUserId?: string;
-}
-
-function PlayIcon({ isActive }: Readonly<{ isActive: boolean }>) {
-  return (
-    <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-      <path d={isActive ? 'M3 3h10v10H3z' : 'M4 2l10 6-10 6z'} />
-    </svg>
-  );
-}
-
-function pluralize(count: number, noun: string) {
-  return `${count} ${noun}${count === 1 ? '' : 's'}`;
 }
 
 /** Player of a playlist: the last one played is shown large with its code or its textmode visual, above the whole list. */

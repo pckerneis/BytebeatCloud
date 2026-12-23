@@ -12,6 +12,7 @@ import { useTabState } from '../hooks/useTabState';
 import { useSwipeGesture } from '../hooks/useSwipeGesture';
 import { ActivityHeatmap } from './ActivityHeatmap';
 import { PlaylistCard } from './PlaylistCard';
+import { getPlaylistSummaries, type PlaylistSummary } from '../services/playlistsClient';
 import { searchLink } from '../model/searchFilters';
 import { SnippetCodeEditor } from './ExpressionEditor';
 import type { SnippetRow } from '../model/snippet';
@@ -188,20 +189,13 @@ export function useUserPosts(profileId: string | null, currentUserId?: string) {
   return { posts, loading, error, hasMore, loadingMoreRef, setPage };
 }
 
-interface PlaylistRow {
-  id: string;
-  title: string;
-  description: string | null;
-  posts_count: number;
-}
-
 function useUserPlaylists(
   profileId: string | null,
   currentUserId: string | null,
   enabled: boolean,
   isOwnProfile: boolean,
 ) {
-  const [playlists, setPlaylists] = useState<PlaylistRow[]>([]);
+  const [playlists, setPlaylists] = useState<PlaylistSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [hasLoaded, setHasLoaded] = useState(false);
@@ -221,41 +215,18 @@ function useUserPlaylists(
       setLoading(true);
       setError('');
 
-      let query = supabase
-        .from('playlists')
-        .select('id, title, description, owner_id')
-        .eq('owner_id', profileId)
-        .order('updated_at', { ascending: false });
-
-      // If not the owner, only show public playlists
-      if (!isOwnProfile) {
-        query = query.eq('visibility', 'public');
-      }
-
-      const { data, error: fetchError } = await query;
+      const rows = await getPlaylistSummaries({
+        ownerId: profileId,
+        viewerId: isOwnProfile ? profileId : undefined,
+      });
 
       if (cancelled) return;
 
-      if (fetchError) {
+      if (!rows) {
         setError('Unable to load playlists.');
         setPlaylists([]);
       } else {
-        // Fetch post counts for each playlist
-        const playlistsWithCounts = await Promise.all(
-          (data ?? []).map(async (pl) => {
-            const { count } = await supabase
-              .from('playlist_entries')
-              .select('*', { count: 'exact', head: true })
-              .eq('playlist_id', pl.id);
-            return {
-              id: pl.id,
-              title: pl.title,
-              description: pl.description,
-              posts_count: count ?? 0,
-            };
-          }),
-        );
-        setPlaylists(playlistsWithCounts);
+        setPlaylists(rows);
         setHasLoaded(true);
       }
 
@@ -1036,13 +1007,7 @@ export function UserProfileContent({
                 playlistsQuery.playlists.length > 0 && (
                   <ul>
                     {playlistsQuery.playlists.map((pl) => (
-                      <PlaylistCard
-                        key={pl.id}
-                        id={pl.id}
-                        name={pl.title}
-                        description={pl.description}
-                        postsCount={pl.posts_count}
-                      />
+                      <PlaylistCard key={pl.id} playlist={pl} showAuthor={false} />
                     ))}
                   </ul>
                 )}

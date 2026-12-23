@@ -13,6 +13,7 @@ import { useTabState } from '../hooks/useTabState';
 import { useSwipeGesture } from '../hooks/useSwipeGesture';
 import { PostDetailView } from '../components/PostDetailView';
 import { PlaylistCard } from '../components/PlaylistCard';
+import { getPlaylistSummaries, type PlaylistSummary } from '../services/playlistsClient';
 import { PullToRefreshIndicator } from '../components/PullToRefreshIndicator';
 import { CategoryFilter } from '../components/CategoryFilter';
 import { VotesLeft } from '../components/VotesLeft';
@@ -63,15 +64,7 @@ export default function ExplorePage() {
   const [scrollToComments, setScrollToComments] = useState(false);
   const isDetailOpen = Boolean(selectedPostId);
 
-  interface PlaylistRow {
-    id: string;
-    title: string;
-    description: string | null;
-    owner_username: string | null;
-    updated_at: string;
-    postsCount?: number;
-  }
-  const [playlists, setPlaylists] = useState<PlaylistRow[]>([]);
+  const [playlists, setPlaylists] = useState<PlaylistSummary[]>([]);
   const [playlistsLoading, setPlaylistsLoading] = useState(true);
   const [playlistsError, setPlaylistsError] = useState('');
   const [pagePlaylists, setPagePlaylists] = useState(0);
@@ -411,31 +404,15 @@ export default function ExplorePage() {
       if (pagePlaylists === 0) setPlaylistsLoading(true);
       setPlaylistsError('');
 
-      const { data, error } = await supabase
-        .from('playlists')
-        .select(
-          'id, title, description, updated_at, owner:profiles!playlists_owner_id_fkey(username), entries:playlist_entries(count)',
-        )
-        .eq('visibility', 'public')
-        .order('updated_at', { ascending: false })
-        .range(from, to);
+      const rows = await getPlaylistSummaries({ nonEmpty: true, range: [from, to] });
 
       if (cancelled || fetchId !== playlistsCurrentFetchRef.current) return;
 
-      if (error) {
-        setPlaylistsError(error.message ?? String(error));
+      if (!rows) {
+        setPlaylistsError('Unable to load playlists.');
         if (pagePlaylists === 0) setPlaylists([]);
         setHasMorePlaylists(false);
       } else {
-        const rows: PlaylistRow[] = (data ?? []).map((p: any) => ({
-          id: p.id as string,
-          title: p.title as string,
-          description: (p.description as string) ?? null,
-          updated_at: p.updated_at as string,
-          owner_username: (p.owner?.username as string) ?? null,
-          postsCount: (p.entries?.[0]?.count as number) ?? 0,
-        }));
-
         const newRows = pagePlaylists === 0 ? rows : [...playlists, ...rows];
         const newHasMore = rows.length >= pageSize;
         setPlaylists(newRows);
@@ -652,9 +629,6 @@ export default function ExplorePage() {
           </div>
         ) : (
           <>
-            <div className="tab-header">
-              <span className="tab-button active">Recently Updated</span>
-            </div>
             {playlistsLoading && <p className="text-centered">Loading playlists…</p>}
             {playlistsError && !playlistsLoading && (
               <p className="error-message">{playlistsError}</p>
@@ -666,13 +640,7 @@ export default function ExplorePage() {
               <div className="playlists-section mt-30">
                 <ul>
                   {playlists.map((pl) => (
-                    <PlaylistCard
-                      key={pl.id}
-                      id={pl.id}
-                      name={pl.title}
-                      description={pl.description}
-                      postsCount={pl.postsCount}
-                    />
+                    <PlaylistCard key={pl.id} playlist={pl} />
                   ))}
                 </ul>
               </div>
