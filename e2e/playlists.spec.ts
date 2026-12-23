@@ -787,7 +787,10 @@ test.describe('Playlists - explore page', () => {
     await field.fill('first EXPL');
     await field.press('Enter');
     await expect(page.locator('.playlist-card')).toHaveCount(1);
-    await expect(playlistCard(page, 'Explore Playlist 1')).toBeVisible();
+    await expect(playlistCard(page, 'Explore Playlist 1').locator('mark')).toHaveText([
+      'Expl',
+      'First',
+    ]);
 
     // The search is still there when coming back from a playlist
     await page.getByRole('link', { name: 'Explore Playlist 1' }).click();

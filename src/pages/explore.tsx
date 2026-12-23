@@ -667,7 +667,11 @@ export default function ExplorePage() {
               <div className="playlists-section mt-30">
                 <ul>
                   {playlists.map((pl) => (
-                    <PlaylistCard key={pl.id} playlist={pl} />
+                    <PlaylistCard
+                      key={pl.id}
+                      playlist={pl}
+                      searchTerms={playlistSearch.split(/\s+/)}
+                    />
                   ))}
                 </ul>
               </div>

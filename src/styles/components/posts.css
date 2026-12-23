@@ -8,13 +8,8 @@
   line-height: 1.4;
 }
 
-.search-description-snippet mark {
-  background: var(--accent-color);
-  color: var(--button-primary-text-color, #fff);
-  border-radius: 2px;
-  padding: 0 2px;
-}
-
+.search-description-snippet mark,
+.playlist-card mark,
 h3 mark {
   background: var(--accent-color);
   color: var(--button-primary-text-color, #fff);
