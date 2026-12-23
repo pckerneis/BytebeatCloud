@@ -34,6 +34,7 @@ function toFunction(source: string, index: number): string {
 function toProgram(sources: string[]): string {
   return `
 #include <math.h>
+#include <signal.h>
 #include <stdlib.h>
 #include <string.h>
 #include <sys/wait.h>
@@ -42,7 +43,12 @@ ${sources.map((source, i) => toFunction(source, i)).join('\n')}
 int (*functions[])(int) = { ${sources.map((_, i) => `f${i}`).join(', ')} };
 int starts[] = { ${RANGE_STARTS.join(', ')} };
 unsigned char range[${RANGE_LENGTH + 1}];
+// Without this, the system saves a report for each stopped process, which takes minutes on CI
+void stop(int signal) { _exit(1); }
 int main(void) {
+  signal(SIGILL, stop);
+  signal(SIGTRAP, stop);
+  signal(SIGFPE, stop);
   for (int f = 0; f < ${sources.length}; f++) {
     for (int s = 0; s < ${RANGE_STARTS.length}; s++) {
       pid_t child = fork();
