@@ -318,7 +318,9 @@ test.describe('Snippets - usage tracking and ranking', () => {
     expect(usages).toHaveLength(1);
   });
 
-  test('snippets are ranked by popularity', async ({ page }) => {
+  test('snippets are ranked by number of users', async ({ page }) => {
+    await ensureTestUserProfile(OTHER_USER_EMAIL, OTHER_USERNAME);
+
     // Seed two public snippets
     const { data: snippetA } = await supabaseAdmin
       .from('snippets')
@@ -344,11 +346,12 @@ test.describe('Snippets - usage tracking and ranking', () => {
       .select('id')
       .single();
 
-    // Seed 5 usages for snippet B (popular) and 0 for A
-    const usageRows = Array.from({ length: 5 }, () => ({
-      snippet_id: snippetB!.id,
-      profile_id: testUserId,
-    }));
+    // Snippet A is used 5 times by one user, snippet B once by two users
+    const usageRows = [
+      ...Array.from({ length: 5 }, () => ({ snippet_id: snippetA!.id, profile_id: testUserId })),
+      { snippet_id: snippetB!.id, profile_id: testUserId },
+      { snippet_id: snippetB!.id, profile_id: otherUserId },
+    ];
     await supabaseAdmin.from('snippet_usages').insert(usageRows);
 
     await page.goto('/create');
