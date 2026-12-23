@@ -7,11 +7,13 @@ import { BackButton } from '../../../components/BackButton';
 import type { PostRow } from '../../../components/PostList';
 import { formatAuthorUsername, formatPostTitle } from '../../../utils/post-format';
 
+type PlaylistVisibility = 'public' | 'unlisted' | 'private';
+
 interface PlaylistRow {
   id: string;
   title: string;
   description: string | null;
-  visibility: 'public' | 'unlisted' | 'private';
+  visibility: PlaylistVisibility;
   owner_id: string;
   owner_username: string;
   created_at: string;
@@ -41,6 +43,7 @@ export default function PlaylistEditPage() {
   const [dropY, setDropY] = useState<number | null>(null);
   const [editTitle, setEditTitle] = useState('');
   const [editDescription, setEditDescription] = useState('');
+  const [editVisibility, setEditVisibility] = useState<PlaylistVisibility>('public');
   const [touchStartY, setTouchStartY] = useState<number | null>(null);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
   const [deletePending, setDeletePending] = useState(false);
@@ -180,6 +183,7 @@ export default function PlaylistEditPage() {
       setPlaylist(playlistRow);
       setEditTitle(pl.title);
       setEditDescription(pl.description ?? '');
+      setEditVisibility(pl.visibility);
 
       const { data: entries, error: entriesError } = await supabase
         .from('playlist_entries')
@@ -235,12 +239,13 @@ export default function PlaylistEditPage() {
     setSavePending(true);
     setSaveError('');
     try {
-      // Update playlist title and description
+      // Update the playlist itself
       const { error: updateErr } = await supabase
         .from('playlists')
         .update({
           title: editTitle.trim(),
           description: editDescription.trim() || null,
+          visibility: editVisibility,
         })
         .eq('id', playlistId);
       if (updateErr) throw updateErr;
@@ -354,6 +359,22 @@ export default function PlaylistEditPage() {
                   className="border-bottom-accent-focus"
                   disabled={savePending}
                 />
+              </div>
+              <div className="field">
+                <label htmlFor="visibility" className="weight-600">
+                  Visibility
+                </label>
+                <select
+                  id="visibility"
+                  value={editVisibility}
+                  onChange={(e) => setEditVisibility(e.target.value as PlaylistVisibility)}
+                  className="border-bottom-accent-focus"
+                  disabled={savePending}
+                >
+                  <option value="public">Public</option>
+                  <option value="unlisted">Unlisted</option>
+                  <option value="private">Private</option>
+                </select>
               </div>
             </div>
 

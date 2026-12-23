@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test';
+import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 import {
   ensureTestUser,
   clearProfilesTable,
@@ -68,6 +69,12 @@ async function addPostToPlaylist(playlistId: string, postId: string, position: n
 
   expect(error).toBeNull();
 }
+
+/** With the rights of a visitor, or of a user once signed in */
+const createAnonClient = () =>
+  createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
 
 /** Row of a post in the list. The post shown large has its title there too. */
 const playlistRow = (page: Page, title: string) =>
@@ -467,6 +474,58 @@ test.describe('Playlists - edit', () => {
     await page.waitForURL(`/playlists/${playlistId}`);
     await expect(page.getByRole('heading', { name: 'Updated Playlist Title' })).toBeVisible();
     await expect(page.getByText('Updated description')).toBeVisible();
+  });
+
+  test('should change the visibility of a playlist', async ({ page }) => {
+    await page.goto(`/playlists/${playlistId}/edit`);
+
+    const visibility = page.getByLabel('Visibility');
+    await expect(visibility).toHaveValue('public');
+    await visibility.selectOption('Unlisted');
+    await page.getByRole('button', { name: 'Save changes' }).click();
+
+    await page.waitForURL(`/playlists/${playlistId}`);
+    await expect(page.getByText('unlisted', { exact: true })).toBeVisible();
+
+    await page.goto(`/playlists/${playlistId}/edit`);
+    await expect(visibility).toHaveValue('unlisted');
+  });
+
+  test('should only let the owner change the visibility in the database', async () => {
+    const setVisibility = async (client: SupabaseClient, visibility: string) => {
+      const { data } = await client
+        .from('playlists')
+        .update({ visibility })
+        .eq('id', playlistId)
+        .select('visibility');
+      return data ?? [];
+    };
+
+    expect(await setVisibility(createAnonClient(), 'private')).toEqual([]);
+
+    await ensureTestUser({ email: TEST_USER2_EMAIL, password: TEST_USER2_PASSWORD });
+    const otherUser = createAnonClient();
+    const { error: otherError } = await otherUser.auth.signInWithPassword({
+      email: TEST_USER2_EMAIL,
+      password: TEST_USER2_PASSWORD,
+    });
+    expect(otherError).toBeNull();
+    expect(await setVisibility(otherUser, 'private')).toEqual([]);
+
+    const { data: unchanged } = await supabaseAdmin
+      .from('playlists')
+      .select('visibility')
+      .eq('id', playlistId)
+      .single();
+    expect(unchanged?.visibility).toBe('public');
+
+    const owner = createAnonClient();
+    const { error: ownerError } = await owner.auth.signInWithPassword({
+      email: TEST_USER_EMAIL,
+      password: TEST_USER_PASSWORD,
+    });
+    expect(ownerError).toBeNull();
+    expect(await setVisibility(owner, 'private')).toEqual([{ visibility: 'private' }]);
   });
 
   test('should display all playlist entries in edit mode', async ({ page }) => {
