@@ -13,6 +13,7 @@ import { AudioErrorBar } from './AudioErrorBar';
 import { SignOutButton } from './SignOutButton';
 import { useTheme } from '../hooks/useTheme';
 import { useCustomThemes } from '../hooks/useCustomThemes';
+import { useHydrated } from '../hooks/useHydrated';
 import useAudioWarmup from '../hooks/useAudioWarmup';
 
 function NavLink({ href, children }: PropsWithChildren<{ href: string }>) {
@@ -33,6 +34,7 @@ export function Layout({ children }: Readonly<PropsWithChildren>) {
   const router = useRouter();
   const { theme, setTheme } = useTheme();
   const { customThemes } = useCustomThemes(theme);
+  const hydrated = useHydrated();
   useAudioWarmup();
 
   // Pages scroll inside <main>, not the window, so Next.js does not bring a new page to the
@@ -123,6 +125,7 @@ export function Layout({ children }: Readonly<PropsWithChildren>) {
   ];
 
   const currentThemeLabel = (() => {
+    if (!hydrated) return getUiTheme(DEFAULT_THEME_ID).label;
     const builtin = UI_THEMES.find((t) => t.id === theme);
     if (builtin) return builtin.label;
     const custom = customThemes.find((t) => t.id === theme);
@@ -212,12 +215,7 @@ export function Layout({ children }: Readonly<PropsWithChildren>) {
               {!user && <NavLink href="/login">Login</NavLink>}
             </ul>
             <div className="theme-switcher">
-              <button
-                type="button"
-                className="theme-toggle-button"
-                onClick={handleCycleTheme}
-                suppressHydrationWarning
-              >
+              <button type="button" className="theme-toggle-button" onClick={handleCycleTheme}>
                 {currentThemeLabel}
               </button>
               {/* <Link href="/theme-editor" className="theme-editor-link" suppressHydrationWarning>
