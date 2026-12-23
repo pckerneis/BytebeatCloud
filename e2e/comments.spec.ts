@@ -168,6 +168,63 @@ test.describe('Comments - basic functionality', () => {
     await expect(page.getByRole('button', { name: 'Delete' })).not.toBeVisible();
   });
 
+  test('can edit own comment', async ({ page }) => {
+    await supabaseAdmin.from('comments').insert({
+      post_id: testPostId,
+      author_id: testUserId,
+      content: `Thanks @[${otherUserId}], graet post`,
+    });
+
+    await page.goto(`/post/${testPostId}`);
+
+    const comment = page.locator('.comment-item');
+    await expect(comment).toContainText('graet post', { timeout: 10000 });
+    await expect(comment).not.toContainText('(edited)');
+
+    // Cancelling changes nothing
+    const textarea = comment.getByLabel('Edit comment');
+    await comment.getByRole('button', { name: 'Edit' }).click();
+    await expect(textarea).toHaveValue(`Thanks @${OTHER_USERNAME}, graet post`);
+    await textarea.fill('Something else');
+    await comment.getByRole('button', { name: 'Cancel' }).click();
+    await expect(comment).toContainText('graet post');
+
+    await comment.getByRole('button', { name: 'Edit' }).click();
+    await textarea.fill(`Thanks @${OTHER_USERNAME}, great post`);
+    await comment.getByRole('button', { name: 'Save' }).click();
+
+    await expect(comment).toContainText('great post');
+    await expect(comment).toContainText('(edited)');
+    await expect(comment.locator('.mention-link')).toHaveText(`@${OTHER_USERNAME}`);
+
+    await page.reload();
+    await expect(comment).toContainText('great post', { timeout: 10000 });
+    await expect(comment).toContainText('(edited)');
+  });
+
+  test('cannot edit an old comment or the comment of someone else', async ({ page }) => {
+    await supabaseAdmin.from('comments').insert([
+      {
+        post_id: testPostId,
+        author_id: testUserId,
+        content: 'My old comment',
+        created_at: new Date(Date.now() - 16 * 60 * 1000).toISOString(),
+      },
+      {
+        post_id: testPostId,
+        author_id: otherUserId,
+        content: 'Other user comment',
+        created_at: new Date().toISOString(),
+      },
+    ]);
+
+    await page.goto(`/post/${testPostId}`);
+
+    await expect(page.locator('.comment-item')).toHaveCount(2, { timeout: 10000 });
+    await expect(page.getByRole('button', { name: 'Reply' })).toHaveCount(2);
+    await expect(page.getByRole('button', { name: 'Edit' })).toHaveCount(0);
+  });
+
   test('comment count updates in tab header', async ({ page }) => {
     await page.goto(`/post/${testPostId}`);
 
