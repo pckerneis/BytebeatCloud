@@ -19,6 +19,7 @@ Entries up to November 2026 were reconstructed from the Git history and the merg
 - The theme of a weekly challenge can be scheduled in advance (#87).
 - **Featured posts:** the homepage opens on a hand-picked selection, with a large view of the code of the post being played. It replaces the trending posts, which stay on Explore (#112). Each visit shows 5 posts drawn at random from the selection (#119).
 - Announcements appear in a banner for signed-in users, until they dismiss it (#108).
+- Focus mode shows the waveform of the formula while it plays (#129).
 
 ![Filtering the Explore page by category](public/images/changelog/post-categories.webp)
 
