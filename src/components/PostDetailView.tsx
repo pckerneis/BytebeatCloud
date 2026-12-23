@@ -18,7 +18,7 @@ import {
   extractPostIds,
   type PostInfo,
 } from '../utils/description-renderer';
-import { formatPostTitle, formatAuthorUsername } from '../utils/post-format';
+import { formatPostTitle, formatAuthorUsername, hasVisibleTitle } from '../utils/post-format';
 import { COMMENT_MAX } from '../constants';
 import { AutocompleteTextarea } from './AutocompleteTextarea';
 import { CommentEditButton } from './CommentEditButton';
@@ -282,7 +282,8 @@ export function PostDetailView({
     const effectiveBaseUrl =
       baseUrl || (typeof window !== 'undefined' ? window.location.origin : '');
     const shareUrl = `${effectiveBaseUrl}/post/${postId}`;
-    const shareTitle = posts[0]?.title || 'Check out this bytebeat';
+    const title = posts[0]?.title;
+    const shareTitle = hasVisibleTitle(title) ? title : 'Check out this bytebeat';
 
     if (navigator.share) {
       try {
