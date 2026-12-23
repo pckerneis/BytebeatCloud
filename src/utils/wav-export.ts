@@ -1,5 +1,5 @@
 import { ModeOption } from '../model/expression';
-import { renderExpressionToSamples } from './audio-render';
+import { renderExpressionToSamples, type StereoSamples } from './audio-render';
 
 interface ExportOptions {
   expression: string;
@@ -10,9 +10,9 @@ interface ExportOptions {
   fadeOut: number; // seconds
 }
 
-export function renderToWav(options: ExportOptions): ArrayBuffer {
+export async function renderToWav(options: ExportOptions): Promise<ArrayBuffer> {
   const { expression, mode, sampleRate, duration, fadeIn, fadeOut } = options;
-  const { left, right } = renderExpressionToSamples({
+  const samples = await renderExpressionToSamples({
     expression,
     mode,
     sampleRate,
@@ -20,7 +20,10 @@ export function renderToWav(options: ExportOptions): ArrayBuffer {
     fadeInSeconds: fadeIn,
     fadeOutSeconds: fadeOut,
   });
+  return encodeWav(samples, sampleRate);
+}
 
+export function encodeWav({ left, right }: StereoSamples, sampleRate: number): ArrayBuffer {
   // Convert to 16-bit PCM stereo WAV
   const bytesPerSample = 2;
   const numChannels = 2;

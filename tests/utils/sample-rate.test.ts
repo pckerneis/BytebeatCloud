@@ -2,11 +2,10 @@ import { describe, it, expect } from 'vitest';
 import {
   MAX_SAMPLE_RATE,
   MIN_SAMPLE_RATE,
-  ModeOption,
   formatSampleRate,
   normalizeSampleRate,
 } from '../../src/model/expression';
-import { renderToWav } from '../../src/utils/wav-export';
+import { encodeWav } from '../../src/utils/wav-export';
 
 describe('normalizeSampleRate', () => {
   it('keeps integers that are not multiples of 10', () => {
@@ -32,17 +31,10 @@ describe('formatSampleRate', () => {
   });
 });
 
-describe('renderToWav', () => {
+describe('encodeWav', () => {
   it('writes a consistent integer header for decimal sample rates', () => {
     const view = new DataView(
-      renderToWav({
-        expression: 't',
-        mode: ModeOption.Uint8,
-        sampleRate: 35498.667,
-        duration: 1,
-        fadeIn: 0,
-        fadeOut: 0,
-      }),
+      encodeWav({ left: new Float32Array(1), right: new Float32Array(1) }, 35498.667),
     );
     expect(view.getUint32(24, true)).toBe(35499);
     expect(view.getUint32(28, true)).toBe(35499 * 4);

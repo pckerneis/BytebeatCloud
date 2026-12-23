@@ -472,7 +472,7 @@ async function exportVideoWithMediabunny(options: VideoExportOptions): Promise<B
 
   // Generate audio samples at bytebeat sample rate
   report('Generating audio...', 5);
-  const { left: bytebeatLeft, right: bytebeatRight } = renderExpressionToSamples({
+  const { left: bytebeatLeft, right: bytebeatRight } = await renderExpressionToSamples({
     expression,
     mode,
     sampleRate,
@@ -634,7 +634,7 @@ async function exportVideoWithMediaRecorder(options: VideoExportOptions): Promis
 
   // Generate audio samples at bytebeat sample rate
   report('Generating audio...', 5);
-  const { left: bytebeatLeft, right: bytebeatRight } = renderExpressionToSamples({
+  const { left: bytebeatLeft, right: bytebeatRight } = await renderExpressionToSamples({
     expression,
     mode,
     sampleRate,
