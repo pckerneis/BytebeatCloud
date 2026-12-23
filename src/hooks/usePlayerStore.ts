@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { PostRow } from '../components/PostList';
 import { recordPlayEvent } from '../services/playEventsClient';
 import { updateMediaMetadata } from '../utils/media-session';
+import { shuffle } from '../utils/shuffle';
 
 interface PlayerStoreState {
   playlist: PostRow[];
@@ -41,15 +42,6 @@ function emit() {
   const snapshot = getSnapshot();
   updateMediaMetadata(snapshot.currentPost);
   listeners.forEach((listener) => listener(snapshot));
-}
-
-function shuffleArray<T>(arr: T[]): T[] {
-  const a = arr.slice();
-  for (let i = a.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [a[i], a[j]] = [a[j], a[i]];
-  }
-  return a;
 }
 
 function setPlaylistInternal(newPlaylist: PostRow[], startPostId: string | null) {
@@ -272,10 +264,10 @@ export function usePlayerStore() {
         // Keep current post at the front, shuffle the rest
         if (current) {
           const rest = playlist.filter((p) => p.id !== current.id);
-          playlist = [current, ...shuffleArray(rest)];
+          playlist = [current, ...shuffle(rest)];
           currentIndex = 0;
         } else {
-          playlist = shuffleArray(playlist);
+          playlist = shuffle(playlist);
         }
         emit();
       }

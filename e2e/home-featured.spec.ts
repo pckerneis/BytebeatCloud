@@ -12,6 +12,8 @@ const EMAIL = 'e2e+featured@example.com';
 const PLAYLIST_ID = 'fea70000-0000-4000-8000-000000000001';
 
 const featured = (page: Page) => page.getByRole('group', { name: 'Featured' });
+const listTitles = (page: Page) =>
+  featured(page).locator('.playlist-player-list .playlist-player-title');
 
 async function createFeaturedPlaylist(
   posts: { title: string; expression?: string; is_draft?: boolean }[],
@@ -57,77 +59,94 @@ test.afterAll(async () => {
   await supabaseAdmin.from('playlists').delete().eq('id', PLAYLIST_ID);
 });
 
-test('home page shows the last entries of the featured playlist, newest first', async ({
-  page,
-}) => {
+test('home page shows 5 random posts of the featured playlist', async ({ page }) => {
+  const picks = Array.from({ length: 12 }, (_, i) => `Pick ${i + 1}`);
   await createFeaturedPlaylist([
-    ...Array.from({ length: 7 }, (_, i) => ({ title: `Pick ${i + 1}` })),
+    ...picks.map((title) => ({ title })),
     { title: 'Hidden draft', is_draft: true },
   ]);
 
   await page.goto('/');
 
-  await expect(featured(page).locator('.playlist-player-list .playlist-player-title')).toHaveText([
-    'Pick 7',
-    'Pick 6',
-    'Pick 5',
-    'Pick 4',
-    'Pick 3',
-    'Pick 2',
-  ]);
-  await expect(featured(page).getByRole('article')).toContainText('Pick 7');
+  await expect(listTitles(page)).toHaveCount(5);
+  const drawn = await listTitles(page).allTextContents();
+  expect(new Set(drawn).size).toBe(5);
+  expect(picks).toEqual(expect.arrayContaining(drawn));
+  await expect(featured(page).getByRole('article')).toContainText(drawn[0]);
   await expect(page.getByRole('heading', { name: 'Trending posts' })).toHaveCount(0);
-  await expect(
-    featured(page).getByRole('link', { name: /see the whole selection/i }),
-  ).toHaveAttribute('href', `/playlists/${PLAYLIST_ID}`);
+
+  // Going back to the page shows the same posts
+  await featured(page)
+    .getByRole('link', { name: /see the whole selection/i })
+    .click();
+  await expect(page).toHaveURL(new RegExp(`/playlists/${PLAYLIST_ID}$`));
+  await page.goBack();
+  await expect(listTitles(page)).toHaveText(drawn);
+
+  // A reload draws again, and may very rarely draw the same posts
+  await expect(async () => {
+    await page.reload();
+    await expect(listTitles(page)).toHaveCount(5);
+    expect(await listTitles(page).allTextContents()).not.toEqual(drawn);
+  }).toPass();
 });
 
 test('the large post is the last one played', async ({ page }) => {
   await createFeaturedPlaylist([
-    { title: 'First pick' },
-    { title: 'Second pick', expression: 't*7' },
+    { title: 'Pick A', expression: 't*5' },
+    { title: 'Pick B', expression: 't*7' },
   ]);
+  const code: Record<string, string> = { 'Pick A': 't*5', 'Pick B': 't*7' };
   await page.goto('/');
+
+  await expect(listTitles(page)).toHaveCount(2);
+  const [first, second] = await listTitles(page).allTextContents();
 
   // The large post is the last one played
   const selected = featured(page).getByRole('article');
   const list = featured(page).getByRole('list');
-  await expect(selected).toContainText('Second pick');
-  await expect(selected).toContainText('t*7');
+  await expect(selected).toContainText(first);
+  await expect(selected).toContainText(code[first]);
 
-  await list.getByRole('button', { name: 'Play First pick' }).click();
-  await expect(page.locator('.played-post-name')).toContainText('First pick');
-  await expect(selected).toContainText('First pick');
-  await expect(selected).toContainText('t*5');
+  await list.getByRole('button', { name: `Play ${second}` }).click();
+  await expect(page.locator('.played-post-name')).toContainText(second);
+  await expect(selected).toContainText(second);
+  await expect(selected).toContainText(code[second]);
 
-  await selected.getByRole('button', { name: 'Stop First pick' }).click();
-  await expect(list.getByRole('button', { name: 'Play First pick' })).toBeVisible();
-  await expect(selected).toContainText('First pick');
+  await selected.getByRole('button', { name: `Stop ${second}` }).click();
+  await expect(list.getByRole('button', { name: `Play ${second}` })).toBeVisible();
+  await expect(selected).toContainText(second);
 
   // It also follows the player bar
-  await list.getByRole('button', { name: 'Play First pick' }).click();
-  await expect(list.getByRole('button', { name: 'Stop First pick' })).toBeVisible();
+  await list.getByRole('button', { name: `Play ${second}` }).click();
+  await expect(list.getByRole('button', { name: `Stop ${second}` })).toBeVisible();
   await page.getByRole('button', { name: '«' }).click();
-  await expect(selected).toContainText('Second pick');
+  await expect(selected).toContainText(first);
 });
 
 test('the large post can be favorited and links to its comments', async ({ page }) => {
-  await createFeaturedPlaylist([{ title: 'First pick' }, { title: 'Second pick' }]);
+  await createFeaturedPlaylist([{ title: 'Pick A' }, { title: 'Pick B' }]);
   await signInAndInjectSession(page, { email: EMAIL, password: 'password123' });
   await page.goto('/');
 
   const selected = featured(page).getByRole('article');
+  const list = featured(page).getByRole('list');
   const favorite = selected.getByRole('button', { name: 'Favorite' });
+
+  await list.getByRole('button', { name: 'Play Pick B' }).click();
+  await expect(selected).toContainText('Pick B');
   await expect(favorite).toContainText('0');
   await favorite.click();
   await expect(favorite).toHaveClass(/favorited/);
   await expect(favorite).toContainText('1');
 
   // Belongs to this post only, and is kept after a reload
-  await featured(page).getByRole('button', { name: 'Play First pick' }).click();
+  await list.getByRole('button', { name: 'Play Pick A' }).click();
+  await expect(selected).toContainText('Pick A');
   await expect(favorite).toContainText('0');
   await page.reload();
-  await expect(selected).toContainText('Second pick');
+  await list.getByRole('button', { name: 'Play Pick B' }).click();
+  await expect(selected).toContainText('Pick B');
   await expect(favorite).toHaveClass(/favorited/);
   await favorite.click();
   await expect(favorite).not.toHaveClass(/favorited/);
