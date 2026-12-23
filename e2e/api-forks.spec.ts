@@ -34,7 +34,10 @@ async function createOriginal(fields: { license: string; is_draft?: boolean }) {
   return data!.id as string;
 }
 
-function fork(originalId: string, fields: { id?: string; is_draft?: boolean } = {}) {
+function fork(
+  originalId: string,
+  fields: { id?: string; is_draft?: boolean; license?: string } = {},
+) {
   return forker
     .from('posts')
     .insert({ ...newPost(forkerId), fork_of_post_id: originalId, is_fork: true, ...fields })
@@ -51,6 +54,7 @@ test.beforeEach(async () => {
   await ensureTestUserProfile(FORKER_EMAIL, FORKER_USERNAME);
   await ensureTestUserProfile(AUTHOR_EMAIL, AUTHOR_USERNAME);
   await supabaseAdmin.from('posts').delete().in('profile_id', [forkerId, authorId]);
+  await supabaseAdmin.from('blocked_users').delete().eq('blocker_id', forkerId);
 
   forker = createClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -88,6 +92,48 @@ test.describe('Forks sent through the API', () => {
 
     const id = randomUUID();
     expect((await fork(id, { id })).error?.message).toBe('The original post was not found.');
+  });
+
+  test('keep the license of a Share-Alike post', async () => {
+    const refusal =
+      'This post is derived from a Share-Alike work and must keep its license (CC BY-SA).';
+    const originalId = await createOriginal({ license: 'cc-by-sa' });
+
+    // Without a license, the database would use its default value, CC BY
+    expect((await fork(originalId)).error?.message).toBe(refusal);
+    expect((await fork(originalId, { license: 'cc0' })).error?.message).toBe(refusal);
+
+    const { data, error } = await fork(originalId, { license: 'cc-by-sa', is_draft: true });
+    expect(error).toBeNull();
+
+    const changeLicense = () =>
+      forker.from('posts').update({ license: 'cc-by', is_draft: false }).eq('id', data!.id);
+    expect((await changeLicense()).error?.message).toBe(refusal);
+
+    // Hiding the original by blocking its author does not unlock the license
+    const { error: blockError } = await supabaseAdmin
+      .from('blocked_users')
+      .insert({ blocker_id: forkerId, blocked_id: authorId });
+    expect(blockError).toBeNull();
+    expect((await changeLicense()).error?.message).toBe(refusal);
+    await supabaseAdmin.from('blocked_users').delete().eq('blocker_id', forkerId);
+
+    const { error: publishError } = await forker
+      .from('posts')
+      .update({ license: 'cc-by-sa', is_draft: false })
+      .eq('id', data!.id);
+    expect(publishError).toBeNull();
+  });
+
+  test('can change license before publication when the original allows it', async () => {
+    const originalId = await createOriginal({ license: 'cc-by' });
+    const { data } = await fork(originalId, { is_draft: true });
+
+    const { error } = await forker
+      .from('posts')
+      .update({ license: 'cc0', is_draft: false })
+      .eq('id', data!.id);
+    expect(error).toBeNull();
   });
 
   test('keep their original post when they are edited', async () => {

@@ -10,6 +10,7 @@ import { useExpressionPlayer } from './useExpressionPlayer';
 import { useCtrlEnterPlayShortcut } from './useCtrlEnterPlayShortcut';
 import { useFocusModeShortcut } from './useFocusModeShortcut';
 import { useCurrentUserProfile } from './useCurrentUserProfile';
+import { normalizeSampleRate } from '../model/expression';
 import { toPostCategory } from '../model/postCategory';
 import { isTextmodeProgram } from '../model/textmode';
 
@@ -128,6 +129,7 @@ export function usePostEditor(options: UsePostEditorOptions) {
     if (mode === 'create' || !postLoader.data) return;
 
     const draft = loadDraft();
+    const sampleRate = draft?.sampleRate ?? postLoader.data.sampleRate;
 
     // Combine server data with draft overrides in a single state update
     editorState.setState({
@@ -135,7 +137,9 @@ export function usePostEditor(options: UsePostEditorOptions) {
       description: draft?.description ?? postLoader.data.description,
       expression: draft?.expression ?? postLoader.data.expression,
       mode: (draft?.mode as any) ?? postLoader.data.mode,
-      sampleRate: draft?.sampleRate ?? postLoader.data.sampleRate,
+      // A few old posts have a rate outside the allowed range. They keep it when edited, but
+      // the server refuses it for a new post.
+      sampleRate: mode === 'fork' ? normalizeSampleRate(sampleRate) : sampleRate,
       license: (draft?.license as any) ?? postLoader.data.license,
       isDraft: postLoader.data.isDraft,
       autoSkipDuration: draft?.autoSkipDuration ?? postLoader.data.autoSkipDuration,
