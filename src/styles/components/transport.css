@@ -347,7 +347,7 @@
 }
 
 .play-queue-item-favorite.favorited {
-  color: var(--accent-color);
+  color: var(--accent-text-color);
   opacity: 1;
 }
 

@@ -266,6 +266,6 @@
 }
 
 .theme-editor-link:hover {
-  color: var(--accent-color);
+  color: var(--accent-text-color);
   opacity: 1;
 }

@@ -29,6 +29,8 @@ body {
   --code-text-color: #dde8f5;
   --accent-color-rgb: 91 16 230;
   --accent-color: rgb(var(--accent-color-rgb));
+  /* Links and icons in the accent color. Themes with a pale accent set a darker one. */
+  --accent-text-color: var(--accent-color);
   --danger-color: #ff5f6a;
   --button-primary-text-color: #ffffff;
   --button-border-color: #c5c5c5;
@@ -235,7 +237,7 @@ button {
 .link,
 a {
   text-decoration: none;
-  color: var(--accent-color);
+  color: var(--accent-text-color);
   cursor: pointer;
 }
 
