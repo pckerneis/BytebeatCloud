@@ -8,11 +8,23 @@ export const UNTITLED_POST = '(untitled)';
  */
 export const UNKNOWN_AUTHOR = 'unknown';
 
+// Spaces, control characters and characters that display nothing (zero-width, Hangul filler,
+// blank Braille pattern)
+const INVISIBLE_TEXT_REGEX = /^[\s\p{Cc}\p{Cf}\p{Default_Ignorable_Code_Point}\u2800]*$/u;
+
+/**
+ * Whether a title displays at least one character. The website trims titles, but the API
+ * accepts any text, such as a single space.
+ */
+export function hasVisibleTitle(title: string | null | undefined): title is string {
+  return !!title && !INVISIBLE_TEXT_REGEX.test(title);
+}
+
 /**
  * Format a post title with fallback for untitled posts
  */
 export function formatPostTitle(title: string | null | undefined): string {
-  return title || UNTITLED_POST;
+  return hasVisibleTitle(title) ? title : UNTITLED_POST;
 }
 
 /**
