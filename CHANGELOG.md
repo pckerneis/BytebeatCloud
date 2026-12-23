@@ -53,6 +53,7 @@ Entries up to November 2026 were reconstructed from the Git history and the merg
 - An interrupted save no longer mixes up the order of a playlist, and the playlists already affected are repaired (#136).
 - Blocks also apply to the random feed, and to comments, favorites, follows and notifications sent through the API (#136).
 - Listening statistics and snippet uses can no longer be recorded in the name of someone else (#136).
+- Unlisted playlists can only be read with their link, including through the API (#137).
 - Posts whose title is only spaces or invisible characters appear as "(untitled)", so their links can be seen, for example in notifications (#131).
 
 ## 2026.11

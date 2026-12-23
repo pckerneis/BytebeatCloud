@@ -755,6 +755,40 @@ test.describe('Playlists - visibility', () => {
     await expect(page.getByRole('heading', { name: 'Private Playlist' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Share' })).toHaveCount(0);
   });
+
+  test('should open an unlisted playlist with its link only', async ({ page }) => {
+    const postId = await createTestPost({
+      userId,
+      username: TEST_USERNAME,
+      title: 'Unlisted Song',
+      expression: 't*5',
+    });
+    const ids = [publicPlaylistId, unlistedPlaylistId, privatePlaylistId];
+    for (const id of ids) await addPostToPlaylist(id, postId, 1);
+
+    const client = createAnonClient();
+    const getReadableIds = async () => {
+      const playlists = await client.from('playlists').select('id').in('id', ids);
+      const entries = await client
+        .from('playlist_entries')
+        .select('playlist_id')
+        .in('playlist_id', ids);
+      return [
+        playlists.data!.map((row) => row.id).sort(),
+        entries.data!.map((row) => row.playlist_id).sort(),
+      ];
+    };
+    expect(await getReadableIds()).toEqual([[publicPlaylistId], [publicPlaylistId]]);
+
+    await client.auth.signInWithPassword({ email: TEST_USER_EMAIL, password: TEST_USER_PASSWORD });
+    const all = [...ids].sort();
+    expect(await getReadableIds()).toEqual([all, all]);
+
+    await clearSupabaseSession(page);
+    await page.goto(`/playlists/${unlistedPlaylistId}`);
+    await expect(page.getByRole('heading', { name: 'Unlisted Playlist' })).toBeVisible();
+    await expect(page.getByText('Unlisted Song').first()).toBeVisible();
+  });
 });
 
 test.describe('Playlists - explore page', () => {
