@@ -2,6 +2,7 @@ import { test, expect } from '@playwright/test';
 import {
   ensureTestUser,
   clearProfilesTable,
+  ensureTestUserProfile,
   ensureTestUserProfileWithOutdatedTos,
 } from './utils/supabaseAdmin';
 import { clearSupabaseSession, signInAndInjectSession } from './utils/auth';
@@ -47,6 +48,54 @@ test('navigation for authenticated user', async ({ page }) => {
   await expect(nav.getByRole('link', { name: /Notifications/ })).toBeVisible();
 
   await expect(nav.getByRole('link', { name: 'Login' })).toHaveCount(0);
+});
+
+test('signing out asks for a confirmation', async ({ page }) => {
+  await ensureTestUserProfile(TEST_USER_EMAIL, 'sign_out_user');
+  await signInAndInjectSession(page, {
+    email: TEST_USER_EMAIL,
+    password: TEST_USER_PASSWORD,
+  });
+
+  await page.goto('/');
+
+  const nav = page.getByRole('navigation');
+  const dialog = page.getByRole('dialog', { name: 'Sign out?' });
+
+  // Cancelling keeps the user signed in
+  await nav.getByRole('button', { name: 'Sign out' }).click();
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: 'Profile' })).toBeVisible();
+
+  // So does Escape
+  await nav.getByRole('button', { name: 'Sign out' }).click();
+  await expect(dialog.getByRole('button', { name: 'Cancel' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await expect(nav.getByRole('link', { name: 'Profile' })).toBeVisible();
+
+  await nav.getByRole('button', { name: 'Sign out' }).click();
+  await dialog.getByRole('button', { name: 'Sign out' }).click();
+  await expect(nav.getByRole('link', { name: 'Login' })).toBeVisible();
+  await expect(dialog).toHaveCount(0);
+});
+
+test('signing out from the profile settings asks for a confirmation', async ({ page }) => {
+  await ensureTestUserProfile(TEST_USER_EMAIL, 'sign_out_user');
+  await signInAndInjectSession(page, {
+    email: TEST_USER_EMAIL,
+    password: TEST_USER_PASSWORD,
+  });
+
+  await page.goto('/update-profile');
+
+  await page.getByRole('main').getByRole('button', { name: 'Sign out' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Sign out?' });
+  await dialog.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('navigation').getByRole('link', { name: 'Login' })).toBeVisible();
+  await expect(page).toHaveURL('/');
 });
 
 test('redirection to onboarding for user without username', async ({ page }) => {

@@ -10,6 +10,7 @@ import { useUserGate } from '../hooks/useUserGate';
 import FooterPlayer from './FooterPlayer';
 import { AnnouncementBanner } from './AnnouncementBanner';
 import { AudioErrorBar } from './AudioErrorBar';
+import { SignOutButton } from './SignOutButton';
 import { useTheme } from '../hooks/useTheme';
 import { useCustomThemes } from '../hooks/useCustomThemes';
 import useAudioWarmup from '../hooks/useAudioWarmup';
@@ -51,11 +52,6 @@ export function Layout({ children }: Readonly<PropsWithChildren>) {
   const userId = (user as any)?.id as string | undefined;
   const gate = useUserGate(userId);
   const needsOnboarding = !!userId && gate.checked && gate.needsOnboarding;
-
-  const handleSignOut = async () => {
-    await supabase.auth.signOut();
-    await router.push('/');
-  };
 
   // Load initial count and subscribe to real-time updates
   useEffect(() => {
@@ -210,9 +206,7 @@ export function Layout({ children }: Readonly<PropsWithChildren>) {
               )}
               {user && (
                 <li className="nav-signout">
-                  <button type="button" className="nav" onClick={handleSignOut}>
-                    Sign out
-                  </button>
+                  <SignOutButton className="nav" />
                 </li>
               )}
               {!user && <NavLink href="/login">Login</NavLink>}
