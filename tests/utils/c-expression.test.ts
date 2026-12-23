@@ -58,6 +58,18 @@ describe('compileC', () => {
     expect(sample('a=0xffffffff,a/2')).toBe(0);
   });
 
+  it('reads the characters of strings', () => {
+    const steps = sampler(`("00001111"[t>>14 & 7] - '0')`);
+    expect([0, 3, 4, 7, 8].map((step) => steps(step << 14))).toEqual([0, 0, 1, 1, 0]);
+    expect(sample('"12"[t]', 1)).toBe(50);
+    expect(sample('"12"[t]', 2)).toBe(0);
+    expect(sample('"12"[t]', 3)).toBe(0);
+    // What looks like code in a string is only text
+    expect(sample('"//(int)0xe+typeof<!--"[t]', 0)).toBe(47);
+    expect(sample(`"'"[0]+'"'`)).toBe(39 + 34);
+    expect(sample(`/* it's */ t // "`, 5)).toBe(5);
+  });
+
   it('ignores comments', () => {
     expect(sample('/* (long) typeof 0xe+1 */ t // (int)', 5)).toBe(5);
   });
@@ -90,7 +102,16 @@ describe('compileC', () => {
     ['pow(t,2,)', 'comma'],
     ['PI*t', 'PI'],
     ['t*[1,2][t&1]', 'arrays'],
-    ['t*"12"[t&1]', 'arrays'],
+    ['"12"', 'characters'],
+    ['t*"12"', 'characters'],
+    ['"12"[t/2.]', 'decimal'],
+    ['"12".length', 'properties'],
+    ['"12"[0][0]', 'properties'],
+    ["'12'[t&1]", 'properties'],
+    ["t*'12'", 'one character'],
+    ["t*''", 'one character'],
+    ['"\\x01"[0]', 'backslashes'],
+    ['"12[0]', 'Parse error'],
     ['t<<09', '09'],
     ['0xe+t', 'space'],
     ['t<!--1', 'spaces'],

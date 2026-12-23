@@ -83,6 +83,8 @@ const div = (a, b) => (b === 0 ? 0 : (a / b) | 0);
 const mod = (a, b) => (b === 0 ? 0 : a % b | 0);
 const divu = (a, b) => (b === 0 ? 0 : (a / b) >>> 0);
 const modu = (a, b) => (b === 0 ? 0 : a % b);
+// The end of a string is a 0. What comes after is undefined in C
+const char = (text, index) => text.charCodeAt(index) | 0;
 const fmod = (a, b) => a % b;
 const round = (x) => {
   const whole = Math.trunc(x);
@@ -141,7 +143,10 @@ const CAST_OPERATORS: Record<string, string> = {
 function parse(source: string): Node {
   // Every replacement keeps the length of the text, so that errors are located in the source
   const blank = (text: string) => text.replace(/[^\n\r]/g, ' ');
-  const code = source.replace(/\/\*[\s\S]*?\*\/|\/\/[^\n\r]*/g, blank);
+  // The content of strings is hidden from the checks below, and read in the source afterwards
+  const code = source.replace(/"[^"\n\r]*"|'[^'\n\r]*'|\/\*[\s\S]*?\*\/|\/\/[^\n\r]*/g, (text) =>
+    text.startsWith('/') ? blank(text) : text[0] + '_'.repeat(text.length - 2) + text[0],
+  );
 
   // Texts that C and JavaScript would not split into the same tokens
   const failOnMatch = (pattern: RegExp, message: string, text = code) => {
@@ -242,7 +247,17 @@ function translateBinary(operator: string, left: Typed, right: Typed, node: Node
   return fail(`"${operator}" does not exist in C.`, node);
 }
 
-function translateLiteral(node: Node): Typed {
+function translateLiteral(node: Node, source: string): Typed {
+  if (typeof node.value === 'string') {
+    if (node.raw.startsWith('"')) {
+      fail('C mode only accepts a string to read one of its characters: "0123"[t>>13&3]', node);
+    }
+    const text = source.slice(node.start + 1, node.end - 1);
+    if (text.length !== 1) {
+      fail("Single quotes are for one character in C: '0'. Use double quotes for a string.", node);
+    }
+    return int(String(text.charCodeAt(0)));
+  }
   if (typeof node.value !== 'number') fail('C mode only accepts numbers.', node);
   if (INT_LITERAL.test(node.raw)) {
     if (node.value <= INT_MAX) return int(String(node.value));
@@ -265,12 +280,12 @@ function translateLiteral(node: Node): Typed {
   return fail(`"${node.raw}" is not a number in C.`, node);
 }
 
-function translateExpression(node: Node, variables: Set<string>): Typed {
-  const translate = (child: Node) => translateExpression(child, variables);
+function translateExpression(node: Node, variables: Set<string>, source: string): Typed {
+  const translate = (child: Node) => translateExpression(child, variables, source);
 
   switch (node.type) {
     case 'Literal':
-      return translateLiteral(node);
+      return translateLiteral(node, source);
 
     case 'Identifier':
       if (node.name === 't') return int('t');
@@ -344,8 +359,18 @@ function translateExpression(node: Node, variables: Set<string>): Typed {
     case 'AssignmentExpression':
       return fail('C mode only accepts assignments separated by commas: a=t>>4,b=a*3,a^b', node);
 
+    case 'MemberExpression': {
+      const { object, property } = node;
+      if (node.computed && object.type === 'Literal' && object.raw.startsWith('"')) {
+        const index = translate(property);
+        if (index.type === 'double') fail('C does not allow a decimal number here.', property);
+        const text = JSON.stringify(source.slice(object.start + 1, object.end - 1));
+        return int(`char(${text},${index.js})`);
+      }
+      return fail('C mode does not support arrays and properties.', node);
+    }
+
     case 'ArrayExpression':
-    case 'MemberExpression':
       return fail('C mode does not support arrays and properties.', node);
   }
   return fail('C mode does not support this syntax.', node);
@@ -368,10 +393,10 @@ function translateProgram(source: string): string {
   }
 
   const values = items.map((item) => {
-    if (item.type !== 'AssignmentExpression') return translateExpression(item, variables);
+    if (item.type !== 'AssignmentExpression') return translateExpression(item, variables, source);
     const variable = `v_${item.left.name}`;
     const operator = item.operator.slice(0, -1);
-    const right = translateExpression(item.right, variables);
+    const right = translateExpression(item.right, variables, source);
     const value = operator ? translateBinary(operator, int(variable), right, item) : right;
     return int(`(${variable}=${toInt(value)})`);
   });
@@ -385,7 +410,8 @@ function translateProgram(source: string): string {
 /**
  * Translates a C expression to the body of a JavaScript function, which returns the function
  * that computes the sample t, from 0 to 255. Fails on anything outside the accepted syntax: the
- * result only contains code written here, never the text of the source.
+ * result only contains code written here, and from the source only numbers, names of variables
+ * prefixed with v_ and quoted strings.
  */
 export function compileC(source: string): CCompilation {
   try {

@@ -83,7 +83,7 @@ export function compareWithGcc(sources: string[]): Comparison {
         '-w',
         '-O0',
         '-fwrapv',
-        '-fsanitize=shift-exponent,integer-divide-by-zero,float-cast-overflow',
+        '-fsanitize=bounds,shift-exponent,integer-divide-by-zero,float-cast-overflow',
         '-fsanitize-undefined-trap-on-error',
         `${program}.c`,
         '-o',
