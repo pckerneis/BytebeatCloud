@@ -157,7 +157,7 @@ interface Program {
   accesses: Access[];
 }
 
-const ARRAY_HINT = 'write (int[]){1,2,3}[t>>12&3], with int, unsigned or double numbers.';
+const ARRAY_HINT = 'write (int[]){1,2,3,4}[t>>12&3], with int, unsigned or double numbers.';
 
 function parse(source: string): Program {
   // Every replacement keeps the length of the text, so that errors are located in the source

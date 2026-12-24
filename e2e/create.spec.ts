@@ -93,10 +93,12 @@ test.describe('Create page - authenticated', () => {
     // Click to cycle to C
     await page.getByRole('button', { name: 'float' }).click();
     await expect(page.getByRole('button', { name: 'C', exact: true })).toBeVisible();
+    await expect(page.getByText('C mode emulates the C language')).toBeVisible();
 
     // Click to cycle back to uint8
     await page.getByRole('button', { name: 'C', exact: true }).click();
     await expect(page.getByRole('button', { name: 'uint8' })).toBeVisible();
+    await expect(page.getByText('C mode emulates the C language')).toBeHidden();
   });
 
   test('accepts a decimal sample rate on long press', async ({ page }) => {

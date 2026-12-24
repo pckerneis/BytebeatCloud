@@ -6,6 +6,7 @@ import { CategoryField } from './CategoryField';
 import { TextmodePlayer } from './TextmodePlayer';
 import { TooltipHint } from './TooltipHint';
 import {
+  ModeOption,
   SAMPLE_RATE_PRESETS,
   MAX_SAMPLE_RATE,
   MIN_SAMPLE_RATE,
@@ -483,6 +484,16 @@ export function PostEditorFormFields(props: Readonly<PostEditorFormFieldsProps>)
             </TooltipHint>
           </div>
         </div>
+
+        {mode === ModeOption.C && (
+          <div className="info-panel mode-notice">
+            <div>
+              C mode emulates the C language: 32-bit integers, whole divisions (<code>7/2</code> is{' '}
+              <code>3</code>), casts and arrays such as <code>{'(int[]){1,2}[t>>12&1]'}</code>.
+              It&#39;s still an experimental feature: expect bugs, and updates that may break posts.
+            </div>
+          </div>
+        )}
 
         <div className="expression-input">
           <ExpressionEditor value={expression} mode={mode} onChange={onExpressionChange} />
