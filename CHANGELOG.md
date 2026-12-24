@@ -44,6 +44,7 @@ Entries up to November 2026 were reconstructed from the Git history and the merg
 ### Fixed
 
 - Play can be pressed again after the audio engine failed to start (#88).
+- A visualizer left without code is no longer saved or shown as an empty frame, and the posts already affected are repaired. A visualizer removed on the Edit or Fork page no longer comes back after a reload or a visit to focus mode (#140).
 - Unreadable chips, links and buttons in dark themes (#93).
 - The theme button shows the name of the current theme after loading a page, instead of always "default" (#128).
 - Mentions of users whose name contains a dot or is longer than 30 characters now work (#110), and older mentions without a link are repaired (#111).

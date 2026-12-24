@@ -130,6 +130,43 @@ test.describe('Draft persistence across page reloads', () => {
   });
 });
 
+test.describe('Textmode visualizer', () => {
+  test('a visualizer removed on the edit page stays removed after a reload', async ({ page }) => {
+    await supabaseAdmin
+      .from('posts')
+      .update({ textmode_program: { code: 'x => x', cols: 80, rows: 25, fps: 30 } })
+      .eq('id', existingPostId);
+
+    await page.goto(`/edit/${existingPostId}`);
+    await page.getByRole('button', { name: 'Remove visualizer' }).click();
+    await expect(page.getByRole('button', { name: '+ Visualizer' })).toBeVisible();
+
+    await page.reload();
+    await expectTitleEquals(page, 'Test Post');
+    await expect(page.getByRole('button', { name: '+ Visualizer' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Remove visualizer' })).toHaveCount(0);
+  });
+
+  test('a visualizer without code is not published', async ({ page }) => {
+    await page.goto('/create');
+    await clearAndTypeInExpressionEditor(page, 't * 12');
+    await setTitle(page, 'Empty Visualizer');
+    await page.getByRole('button', { name: '+ Visualizer' }).click();
+    await expect(page.getByRole('button', { name: 'Remove visualizer' })).toBeVisible();
+
+    await page.getByRole('button', { name: 'Publish', exact: true }).click();
+    await page.waitForURL(/\/post\//);
+
+    const { data } = await supabaseAdmin
+      .from('posts')
+      .select('textmode_program')
+      .eq('profile_id', testUserId)
+      .eq('title', 'Empty Visualizer')
+      .single();
+    expect(data!.textmode_program).toBeNull();
+  });
+});
+
 test.describe('Draft persistence across navigation', () => {
   test('create draft persists after navigating away and back', async ({ page }) => {
     await page.goto('/create');
