@@ -10,7 +10,7 @@ export default function Privacy() {
       <section>
         <h1>Privacy Policy — bytebeat.cloud</h1>
         <div>
-          <p>Last updated: 2026-12-22</p>
+          <p>Last updated: 2026-12-24</p>
 
           <h2>1. Who is responsible?</h2>
           <p>
@@ -24,7 +24,7 @@ export default function Privacy() {
           <h2>2. Data we collect</h2>
           <p>We may collect the following personal data:</p>
           <ul>
-            <li>Account information (email, username)</li>
+            <li>Account information (email, current and previous usernames)</li>
             <li>User content (posts, likes)</li>
             <li>Technical logs (IP address, user agent, timestamps)</li>
             <li>Preferences (theme, settings)</li>
