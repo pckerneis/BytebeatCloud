@@ -22,6 +22,7 @@ describe('compileC', () => {
     expect(sample('t*((t>>12&3)||4)', 7)).toBe(7);
     expect(sample('-t/3&63', 7)).toBe(62);
     expect(sample('t*0x10+010', 1)).toBe(24);
+    expect(sample('0b1011+t', 1)).toBe(12);
     expect(sample('abs(100-t%200)', 150)).toBe(50);
     expect(sample('-(t*1.5)', 1)).toBe(255);
     expect(sample('t- -1', 1)).toBe(2);

@@ -69,7 +69,7 @@ const RESERVED = new Set(
   ).split(' '),
 );
 
-const INT_LITERAL = /^(0[xX][\da-fA-F]+|0[0-7]*|[1-9]\d*)$/;
+const INT_LITERAL = /^(0[xX][\da-fA-F]+|0[bB][01]+|0[0-7]*|[1-9]\d*)$/;
 const DOUBLE_LITERAL = /^(\d+\.\d*|\.\d+|\d+(?=[eE]))([eE][+-]?\d+)?$/;
 const INT_MAX = 0x7fffffff;
 const UNSIGNED_MAX = 0xffffffff;
@@ -359,8 +359,8 @@ function translateLiteral(node: Node, source: string): Typed {
   if (typeof node.value !== 'number') fail('C mode only accepts numbers.', node);
   if (INT_LITERAL.test(node.raw)) {
     if (node.value <= INT_MAX) return int(String(node.value));
-    // C only makes a number unsigned by itself when it is hexadecimal or octal. In decimal, it
-    // would be a 64-bit long.
+    // C only makes a number unsigned by itself when it is not decimal. In decimal, it would be a
+    // 64-bit long.
     if (node.value <= UNSIGNED_MAX && node.raw.startsWith('0')) {
       return unsigned(String(node.value));
     }

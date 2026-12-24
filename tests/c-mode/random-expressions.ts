@@ -13,7 +13,7 @@ export class RandomExpressions {
 
   private leaf(): string {
     const numbers =
-      '0 1 3 7 42 255 010 0x1f 65535 2147483647 0x7fffffff 0x80000000 0xdeadbeef 0xffffffff ' +
+      '0 1 3 7 42 255 010 0x1f 65535 2147483647 0x7fffffff 0x80000000 0xdeadbeef 0xffffffff 0b1011 ' +
       "037777777777 1.5 .25 2. 3e2 1e-3 M_PI '0' 'a' '/'";
     return this.pick(['t', 't', 't', 'a', 'b', 'c', this.pick(numbers.split(' '))]);
   }
