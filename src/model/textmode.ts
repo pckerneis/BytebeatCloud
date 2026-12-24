@@ -39,6 +39,14 @@ export function isTextmodeProgram(value: unknown): value is TextmodeProgram {
 }
 
 /**
+ * Reads a program from the database or a local draft. A program without code draws nothing, so
+ * it counts as no visualizer: "+ Visualizer" adds one before its author has written anything.
+ */
+export function toTextmodeProgram(value: unknown): TextmodeProgram | null {
+  return isTextmodeProgram(value) && value.code.trim() ? value : null;
+}
+
+/**
  * Parses a pasted textmode share link, i.e. a URL whose hash fragment is
  * `#s=<base64url JSON>` as produced by the standalone textmode app's Share
  * button (see web/app.js's encodeState/buildShareUrl). Works with any host,

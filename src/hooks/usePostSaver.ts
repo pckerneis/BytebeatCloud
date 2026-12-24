@@ -5,7 +5,7 @@ import { convertMentionsToIds } from '../utils/mentions';
 import { ModeOption } from '../model/expression';
 import { LicenseOption } from '../model/postEditor';
 import { PostCategory } from '../model/postCategory';
-import { TextmodeProgram } from '../model/textmode';
+import { TextmodeProgram, toTextmodeProgram } from '../model/textmode';
 import { ValidationIssue } from '../utils/expression-validator';
 
 export interface PostSaveData {
@@ -44,6 +44,7 @@ export function usePostSaver(options: UsePostSaverOptions): UsePostSaverResult {
     const trimmedTitle = data.title.trim();
     const trimmedExpr = data.expression.trim();
     const trimmedDescription = data.description.trim();
+    const textmodeProgram = toTextmodeProgram(data.textmodeProgram);
 
     const result = validateExpression(trimmedExpr, data.mode);
     if (!result.valid) {
@@ -77,7 +78,7 @@ export function usePostSaver(options: UsePostSaverOptions): UsePostSaverResult {
             mode: data.mode,
             license: data.license,
             auto_skip_duration: data.autoSkipDuration,
-            textmode_program: data.textmodeProgram,
+            textmode_program: textmodeProgram,
             category: data.category,
           })
           .select('id')
@@ -109,7 +110,7 @@ export function usePostSaver(options: UsePostSaverOptions): UsePostSaverResult {
             mode: data.mode,
             license: data.license,
             auto_skip_duration: data.autoSkipDuration,
-            textmode_program: data.textmodeProgram,
+            textmode_program: textmodeProgram,
             category: data.category,
           })
           .eq('id', postId)
@@ -142,7 +143,7 @@ export function usePostSaver(options: UsePostSaverOptions): UsePostSaverResult {
             mode: data.mode,
             license: data.license,
             auto_skip_duration: data.autoSkipDuration,
-            textmode_program: data.textmodeProgram,
+            textmode_program: textmodeProgram,
             category: data.category,
             fork_of_post_id: postId,
             is_fork: true,

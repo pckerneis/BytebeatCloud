@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabaseClient';
 import { ModeOption, DEFAULT_SAMPLE_RATE } from '../model/expression';
 import { LicenseOption, DEFAULT_LICENSE } from '../model/postEditor';
 import { PostCategory, toPostCategory } from '../model/postCategory';
-import { TextmodeProgram, isTextmodeProgram } from '../model/textmode';
+import { TextmodeProgram, toTextmodeProgram } from '../model/textmode';
 import { convertMentionsToUsernames } from '../utils/mentions';
 
 export interface LoadedPostData {
@@ -116,7 +116,7 @@ export function usePostLoader(options: UsePostLoaderOptions): UsePostLoaderResul
         publishedAt: post.published_at,
         originalAuthor: post.profiles?.username ?? null,
         autoSkipDuration: post.auto_skip_duration ?? null,
-        textmodeProgram: isTextmodeProgram(post.textmode_program) ? post.textmode_program : null,
+        textmodeProgram: toTextmodeProgram(post.textmode_program),
         // Not loaded for a fork: its author has their own reason to publish it
         category: toPostCategory(post.category),
       };

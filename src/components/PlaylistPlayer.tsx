@@ -10,6 +10,7 @@ import { pluralize } from '../utils/pluralize';
 import { CroppedCode } from './CroppedCode';
 import { PlayIcon } from './PlayIcon';
 import type { PostRow } from './PostList';
+import { toTextmodeProgram } from '../model/textmode';
 import { TextmodePlayer } from './TextmodePlayer';
 
 /** Shown for each post of the list */
@@ -106,6 +107,7 @@ export function PlaylistPlayer({
   };
 
   const selected = posts.find((post) => post.id === selectedId) ?? posts[0];
+  const selectedProgram = toTextmodeProgram(selected.textmode_program);
 
   const playLabel = (post: PostRow) =>
     `${isActive(post) ? 'Stop' : 'Play'} ${formatPostTitle(post.title)}`;
@@ -113,12 +115,12 @@ export function PlaylistPlayer({
   return (
     <>
       <article className={`playlist-player-selected${isActive(selected) ? ' playing' : ''}`}>
-        {selected.textmode_program ? (
+        {selectedProgram ? (
           <div className="playlist-player-visual">
             <TextmodePlayer
               // Another post needs a new sandbox
               key={selected.id}
-              program={selected.textmode_program}
+              program={selectedProgram}
               isActive={isActive(selected)}
               onTogglePlay={() => handlePlay(selected)}
               fillHeight

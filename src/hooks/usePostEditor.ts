@@ -12,7 +12,7 @@ import { useFocusModeShortcut } from './useFocusModeShortcut';
 import { useCurrentUserProfile } from './useCurrentUserProfile';
 import { normalizeSampleRate } from '../model/expression';
 import { toPostCategory } from '../model/postCategory';
-import { isTextmodeProgram } from '../model/textmode';
+import { toTextmodeProgram } from '../model/textmode';
 
 export interface UsePostEditorOptions extends UsePostEditorStateOptions {
   mode: 'create' | 'edit' | 'fork';
@@ -117,7 +117,7 @@ export function usePostEditor(options: UsePostEditorOptions) {
         license: draft.license as any,
         liveUpdateEnabled: draft.liveUpdateEnabled,
         autoSkipDuration: draft.autoSkipDuration ?? null,
-        textmodeProgram: isTextmodeProgram(draft.textmodeProgram) ? draft.textmodeProgram : null,
+        textmodeProgram: toTextmodeProgram(draft.textmodeProgram),
         category: toPostCategory(draft.category),
       });
     }
@@ -143,10 +143,11 @@ export function usePostEditor(options: UsePostEditorOptions) {
       license: (draft?.license as any) ?? postLoader.data.license,
       isDraft: postLoader.data.isDraft,
       autoSkipDuration: draft?.autoSkipDuration ?? postLoader.data.autoSkipDuration,
-      textmodeProgram: isTextmodeProgram(draft?.textmodeProgram)
-        ? draft.textmodeProgram
-        : postLoader.data.textmodeProgram,
-      // null is a choice too: the category was removed in the draft
+      // null is a choice too: the visualizer or the category was removed in the draft
+      textmodeProgram:
+        draft?.textmodeProgram === undefined
+          ? postLoader.data.textmodeProgram
+          : toTextmodeProgram(draft.textmodeProgram),
       category:
         draft?.category === undefined ? postLoader.data.category : toPostCategory(draft.category),
     });

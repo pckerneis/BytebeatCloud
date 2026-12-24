@@ -17,7 +17,7 @@ import { usePlayerStore } from '../hooks/usePlayerStore';
 import { formatMode, formatSampleRate, ModeOption } from '../model/expression';
 import type { LicenseOption } from '../model/postEditor';
 import { getCategoryLabel, type PostCategory } from '../model/postCategory';
-import type { TextmodeProgram } from '../model/textmode';
+import { toTextmodeProgram, type TextmodeProgram } from '../model/textmode';
 import { formatRelativeTime } from '../utils/time';
 import { validateExpression } from '../utils/expression-validator';
 import { formatPostTitle, formatPostByAuthor } from '../utils/post-format';
@@ -440,6 +440,7 @@ export function PostList({
           const created = formatRelativeTime(post.created_at);
           const createdTitle = new Date(post.created_at).toLocaleString();
           const isActive = isPlaying && activePostId === post.id;
+          const textmodeProgram = toTextmodeProgram(post.textmode_program);
           const canEdit = Boolean(
             currentUserId && post.profile_id && post.profile_id === currentUserId,
           );
@@ -550,15 +551,15 @@ export function PostList({
                   </span>
                 </div>
               </div>
-              {post.textmode_program && (
+              {textmodeProgram && (
                 <LazyTextmodePlayer
-                  program={post.textmode_program}
+                  program={textmodeProgram}
                   isActive={isActive}
                   onTogglePlay={() => handleExpressionClick(post)}
                   height={postMaxHeight}
                 />
               )}
-              {(variant === 'detail' || !post.textmode_program) && (
+              {(variant === 'detail' || !textmodeProgram) && (
                 <LazyPostExpressionPlayer
                   expression={post.expression}
                   isActive={isActive}
