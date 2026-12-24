@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { ModeOption } from '../../src/model/expression';
 import {
   EMPTY_SEARCH_FILTERS,
   countActiveFilters,
@@ -38,6 +39,7 @@ describe('parseSearchQuery', () => {
       to: '2026-02-01',
       type: 'fork' as const,
       categories: ['track' as const, 'none' as const],
+      modes: [ModeOption.Float, ModeOption.C],
       sort: 'favorites' as const,
     };
     expect(parseSearchQuery(toSearchQuery(filters))).toEqual(filters);
@@ -53,6 +55,7 @@ describe('parseSearchQuery', () => {
         from: '2026-13-45',
         type: 'x',
         category: 'x',
+        mode: 'x',
         sort: 'x',
       }),
     ).toEqual(EMPTY_SEARCH_FILTERS);
@@ -76,6 +79,7 @@ describe('active filters', () => {
     expect(hasSearchCriteria({ ...filters, terms: 'bus' })).toBe(true);
     expect(countActiveFilters({ ...filters, by: ['nir', 'bob'] })).toBe(2);
     expect(countActiveFilters({ ...filters, categories: ['track', 'none'] })).toBe(2);
+    expect(countActiveFilters({ ...filters, modes: [ModeOption.C] })).toBe(1);
     expect(hasSearchCriteria({ ...filters, from: '2026-01-01' })).toBe(true);
   });
 
@@ -95,6 +99,11 @@ describe('toSearchParams', () => {
   it('sends every category', () => {
     const params = toSearchParams({ ...EMPTY_SEARCH_FILTERS, categories: ['cover', 'none'] });
     expect(params.by_categories).toEqual(['cover', 'none']);
+  });
+
+  it('sends every mode', () => {
+    const modes = [ModeOption.Float, ModeOption.C];
+    expect(toSearchParams({ ...EMPTY_SEARCH_FILTERS, modes }).by_modes).toEqual(['float', 'c']);
   });
 
   it('only sends the query for a search by text', () => {

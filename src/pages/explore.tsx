@@ -16,10 +16,11 @@ import { PlaylistCard } from '../components/PlaylistCard';
 import { PlaylistSearchForm } from '../components/PlaylistSearchForm';
 import { getPlaylistSummaries, type PlaylistSummary } from '../services/playlistsClient';
 import { PullToRefreshIndicator } from '../components/PullToRefreshIndicator';
-import { CategoryFilter } from '../components/CategoryFilter';
+import { OptionFilter } from '../components/OptionFilter';
 import { VotesLeft } from '../components/VotesLeft';
 import { SearchForm } from '../components/SearchForm';
 import {
+  CATEGORY_FILTERS,
   parseCategories,
   toCategoryCondition,
   type CategoryFilterValue,
@@ -591,7 +592,12 @@ export default function ExplorePage() {
                 </span>
               )}
             </div>
-            <CategoryFilter value={categories} onChange={handleCategoriesChange} />
+            <OptionFilter
+              label="Categories"
+              options={CATEGORY_FILTERS}
+              value={categories}
+              onChange={handleCategoriesChange}
+            />
             {activeTab === 'random' && (
               <div className="flex-row align-items-center gap-8 mt-10 mb-10">
                 <span className="secondary-text smaller">20 random posts</span>

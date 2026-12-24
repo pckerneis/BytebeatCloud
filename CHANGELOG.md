@@ -15,6 +15,7 @@ Entries up to November 2026 were reconstructed from the Git history and the merg
 - **Search filters and sorting:** filter by author, by original post ("fork of", forks of forks included), by publication date, or show only forks or only originals. Results can be sorted by relevance, date or favorites, and filters are kept in the address so a search can be shared (#90).
 - **Comment editing:** authors can edit a comment for 15 minutes after posting it. It is then marked as edited (#107).
 - **C mode:** a post can be written in C, next to the uint8, int8 and float modes. Numbers follow the rules of C, such as whole divisions and 32-bit integers, and only expressions that are valid in C can be saved (#139).
+- **Search by mode:** search can filter by one or more modes (uint8, int8, float, C), and the mode label on a post card opens the search with that filter (#143).
 - Search now finds partial words (#81).
 - Decimal sample rates (#80).
 - **iPhone:** posts play even when the phone is in silent mode, and the playing post appears on the lock screen and in Control Center (#89).

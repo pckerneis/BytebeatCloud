@@ -196,6 +196,35 @@ test.describe('filters', () => {
     await expect(page.locator('.post-title').first()).toHaveText('Quiet song');
   });
 
+  test('searches the posts of several modes, and from the mode of a post', async ({ page }) => {
+    for (const [title, mode] of [
+      ['bur', 'c'],
+      ['Quiet song', 'float'],
+    ]) {
+      const { error } = await supabaseAdmin.from('posts').update({ mode }).eq('title', title);
+      expect(error).toBeNull();
+    }
+    await page.goto('/search?terms=bur');
+
+    await page.getByRole('button', { name: 'Filters' }).click();
+    const group = page.getByRole('group', { name: 'Mode' });
+    await group.getByRole('button', { name: 'float' }).click();
+    await group.getByRole('button', { name: 'C', exact: true }).click();
+    await page.getByRole('button', { name: 'Apply filters' }).click();
+
+    await expect(page).toHaveURL(/mode=float(,|%2C)c/);
+    await expect(page.getByText('2 results for "bur"')).toBeVisible();
+
+    await page.getByRole('button', { name: 'Remove filter Mode: float' }).click();
+    await expect(page.getByText('1 result for "bur"')).toBeVisible();
+    await expect(page.locator('.post-title').first()).toHaveText('bur');
+
+    // Every post in C, whatever its title
+    await page.locator('.post-item').getByRole('link', { name: 'C', exact: true }).click();
+    await expect(page).toHaveURL(/\/search\?mode=c$/);
+    await expect(page.getByText('1 result', { exact: true })).toBeVisible();
+  });
+
   test('tells when an author does not exist', async ({ page }) => {
     await page.goto('/search?by=nobody_here');
     await expect(page.getByText('No user named @nobody_here.')).toBeVisible();

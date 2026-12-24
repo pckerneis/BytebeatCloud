@@ -21,6 +21,7 @@ import {
   type SearchFilters,
   type SearchSort,
 } from '../model/searchFilters';
+import { MODE_FILTERS } from '../model/expression';
 import { CATEGORY_FILTERS } from '../model/postCategory';
 import { fetchPostLabel, findUnknownUsername } from '../services/searchClient';
 
@@ -189,7 +190,8 @@ export default function SearchPage() {
         setPosts(newPosts);
         setHighlights((prev) => (actualPage === 0 ? newHighlights : { ...prev, ...newHighlights }));
         setTotalLoaded(actualPage === 0 ? rows.length : totalLoaded + rows.length);
-        setHasMore(rows.length >= pageSize);
+        // Posts dropped above still count: there can be more after them
+        setHasMore(rawRows.length >= pageSize);
         initialLoadDoneRef.current = true;
       }
 
@@ -257,6 +259,14 @@ export default function SearchPage() {
     chips.push({
       label,
       reset: { categories: filters.categories.filter((category) => category !== value) },
+    });
+  }
+
+  for (const { value, label } of MODE_FILTERS) {
+    if (!filters.modes.includes(value)) continue;
+    chips.push({
+      label: `Mode: ${label}`,
+      reset: { modes: filters.modes.filter((mode) => mode !== value) },
     });
   }
 

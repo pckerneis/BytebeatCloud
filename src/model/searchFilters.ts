@@ -1,4 +1,6 @@
 import type { ParsedUrlQuery } from 'querystring';
+import { MODE_FILTERS, type ModeOption } from './expression';
+import { parseOptions } from './filterOptions';
 import { parseCategories, type CategoryFilterValue } from './postCategory';
 
 export const SEARCH_PERIODS = { week: 7, month: 30, year: 365 } as const;
@@ -20,6 +22,8 @@ export interface SearchFilters {
   type: SearchType;
   /** Posts of any of them match */
   categories: CategoryFilterValue[];
+  /** Posts in any of them match */
+  modes: ModeOption[];
   /** Empty for the default sort, see getSort */
   sort: SearchSort | '';
 }
@@ -33,6 +37,7 @@ export const EMPTY_SEARCH_FILTERS: SearchFilters = {
   to: '',
   type: '',
   categories: [],
+  modes: [],
   sort: '',
 };
 
@@ -90,6 +95,7 @@ export function parseSearchQuery(query: ParsedUrlQuery): SearchFilters {
     to,
     type: oneOf(get('type'), ['fork', 'original'] as const),
     categories: parseCategories(query.category),
+    modes: parseOptions(MODE_FILTERS, query.mode),
     sort: oneOf(get('sort'), ['relevance', 'newest', 'favorites'] as const),
   };
 }
@@ -106,6 +112,7 @@ export function toSearchQuery(filters: SearchFilters): Record<string, string> {
     to: isCustom ? filters.to : '',
     type: filters.type,
     category: filters.categories.join(','),
+    mode: filters.modes.join(','),
     sort: filters.sort,
   };
   return Object.fromEntries(Object.entries(query).filter(([, value]) => value !== ''));
@@ -119,7 +126,7 @@ export function hasSearchCriteria(filters: SearchFilters): boolean {
 export function countActiveFilters(filters: SearchFilters): number {
   const hasPeriod = filters.period === 'custom' ? filters.from || filters.to : filters.period;
   const single = [filters.forkOf, hasPeriod, filters.type].filter(Boolean);
-  return filters.by.length + filters.categories.length + single.length;
+  return filters.by.length + filters.categories.length + filters.modes.length + single.length;
 }
 
 export function getSort(filters: SearchFilters): SearchSort {
@@ -142,7 +149,7 @@ export function toSearchParams(
   now: Date = new Date(),
 ): Record<string, string | string[] | boolean> {
   const params: Record<string, string | string[] | boolean> = { query: filters.terms };
-  const { by, forkOf, period, from, to, type, categories } = filters;
+  const { by, forkOf, period, from, to, type, categories, modes } = filters;
 
   if (by.length > 0) params.by_authors = by;
   if (forkOf.startsWith('@')) params.fork_of_author = forkOf.slice(1);
@@ -158,6 +165,7 @@ export function toSearchParams(
 
   if (type) params.only_forks = type === 'fork';
   if (categories.length > 0) params.by_categories = categories;
+  if (modes.length > 0) params.by_modes = modes;
 
   const sort = getSort(filters);
   if (sort !== 'relevance') params.sort_by = sort;
