@@ -1,13 +1,14 @@
+import { useMemo } from 'react';
 import dynamic from 'next/dynamic';
 import { javascript } from '@codemirror/lang-javascript';
 import { EditorView } from '@codemirror/view';
 import { keymap } from '@codemirror/view';
-import { linter, type Diagnostic } from '@codemirror/lint';
 import { insertNewline } from '@codemirror/commands';
 import { Prec } from '@codemirror/state';
 import { acceptCompletion } from '@codemirror/autocomplete';
-import { validateExpression } from '../utils/expression-validator';
+import { expressionLinter } from '../utils/expression-linter';
 import { bytebeatAutocompletion } from '../utils/expression-completions';
+import { ModeOption } from '../model/expression';
 import { getUiTheme } from '../theme/themes';
 import { useThemeId } from '../theme/ThemeContext';
 
@@ -17,34 +18,11 @@ const CodeMirror = dynamic(() => import('@uiw/react-codemirror').then((mod) => m
 
 interface FocusExpressionEditorProps {
   value: string;
+  mode: ModeOption;
   onChange: (value: string) => void;
 }
 
-const expressionLinter = linter((view): Diagnostic[] => {
-  const text = view.state.doc.toString();
-  const trimmed = text.trim();
-  if (!trimmed) {
-    return [];
-  }
-
-  const result = validateExpression(text);
-
-  if (result.valid) return [];
-
-  const issue = result.issues[0];
-  if (!issue) return [];
-
-  return [
-    {
-      from: issue.start,
-      to: issue.end,
-      message: issue.message,
-      severity: 'error',
-    },
-  ];
-});
-
-const editorExtensions = [
+const editorExtensions = (mode: ModeOption) => [
   Prec.highest(
     keymap.of([
       { key: 'Enter', run: acceptCompletion },
@@ -54,8 +32,8 @@ const editorExtensions = [
   ),
   javascript(),
   EditorView.lineWrapping,
-  expressionLinter,
-  bytebeatAutocompletion,
+  expressionLinter(mode),
+  bytebeatAutocompletion(mode),
 ];
 
 const editorBasicSetup = {
@@ -66,7 +44,8 @@ const editorBasicSetup = {
   indentOnInput: false,
 } as const;
 
-export function FocusExpressionEditor({ value, onChange }: FocusExpressionEditorProps) {
+export function FocusExpressionEditor({ value, mode, onChange }: FocusExpressionEditorProps) {
+  const extensions = useMemo(() => editorExtensions(mode), [mode]);
   const uiThemeId = useThemeId();
   const codeMirrorTheme = getUiTheme(uiThemeId).codeMirrorTheme;
 
@@ -75,7 +54,7 @@ export function FocusExpressionEditor({ value, onChange }: FocusExpressionEditor
       style={{ height: '100%' }}
       value={value}
       height="100%"
-      extensions={editorExtensions}
+      extensions={extensions}
       basicSetup={editorBasicSetup}
       theme={codeMirrorTheme}
       onChange={(nextValue: string) => onChange(nextValue)}

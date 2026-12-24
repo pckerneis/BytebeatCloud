@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useEffectEvent, useRef, useState } from 'react';
 import { ModeOption } from '../model/expression';
 import { validateExpression, type ValidationIssue } from '../utils/expression-validator';
 import { setPreviewSource } from './previewSource';
@@ -43,6 +43,22 @@ export function useExpressionPlayer({
   const [validationIssue, setValidationIssue] = useState<ValidationIssue | null>(null);
   const validationTimeoutRef = useRef<number | null>(null);
 
+  // A valid expression can become invalid in another mode, and the other way around
+  const revalidate = useEffectEvent(() => {
+    if (validationTimeoutRef.current !== null) {
+      window.clearTimeout(validationTimeoutRef.current);
+      validationTimeoutRef.current = null;
+    }
+    if (!expression.trim()) return;
+
+    const result = validateExpression(expression, mode);
+    setValidationIssue(result.valid ? null : result.issues[0] ?? null);
+  });
+
+  useEffect(() => {
+    revalidate();
+  }, [mode]);
+
   const handleExpressionChange = (value: string) => {
     setExpression(value);
 
@@ -57,7 +73,7 @@ export function useExpressionPlayer({
     }
 
     validationTimeoutRef.current = window.setTimeout(() => {
-      const result = validateExpression(value);
+      const result = validateExpression(value, mode);
       setValidationIssue(result.valid ? null : result.issues[0] ?? null);
 
       // Only apply live updates if no post is currently playing (i.e., editor's expression is playing)
@@ -92,7 +108,7 @@ export function useExpressionPlayer({
       return;
     }
 
-    const result = validateExpression(expression);
+    const result = validateExpression(expression, mode);
 
     if (!result.valid) {
       setValidationIssue(result.issues[0] ?? null);

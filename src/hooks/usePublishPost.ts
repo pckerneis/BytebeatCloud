@@ -30,7 +30,7 @@ export function usePublishPost() {
     const trimmedDescription = description.trim();
 
     // Validate expression
-    const result = validateExpression(trimmedExpr);
+    const result = validateExpression(trimmedExpr, mode);
     if (!result.valid) {
       setSaveError(result.issues[0]?.message || 'Invalid expression');
       return null;

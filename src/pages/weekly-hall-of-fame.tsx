@@ -6,7 +6,6 @@ import { PostExpressionPlayer } from '../components/PostExpressionPlayer';
 import { useBytebeatPlayer } from '../hooks/useBytebeatPlayer';
 import { usePlayerStore } from '../hooks/usePlayerStore';
 import { validateExpression } from '../utils/expression-validator';
-import { ModeOption } from '../model/expression';
 import { PostRow } from '../components/PostList';
 import { formatPostByAuthor } from '../utils/post-format';
 
@@ -70,19 +69,13 @@ export default function WeeklyHallOfFamePage() {
     await stop();
 
     // Security: block playback for invalid expressions
-    if (!validateExpression(post.expression).valid) {
+    if (!validateExpression(post.expression, post.mode).valid) {
       return;
     }
 
     const sr = post.sample_rate;
-    const mode: ModeOption =
-      post.mode === 'float'
-        ? ModeOption.Float
-        : post.mode === 'uint8'
-          ? ModeOption.Uint8
-          : ModeOption.Int8;
 
-    await toggle(post.expression, mode, sr);
+    await toggle(post.expression, post.mode, sr);
     setActivePostId(post.id);
     setPlaylist(rows, post.id);
     setCurrentPostById(post.id);

@@ -45,7 +45,7 @@ export function usePostSaver(options: UsePostSaverOptions): UsePostSaverResult {
     const trimmedExpr = data.expression.trim();
     const trimmedDescription = data.description.trim();
 
-    const result = validateExpression(trimmedExpr);
+    const result = validateExpression(trimmedExpr, data.mode);
     if (!result.valid) {
       if (onValidationError && result.issues[0]) {
         onValidationError(result.issues[0]);

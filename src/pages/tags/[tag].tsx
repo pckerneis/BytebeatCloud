@@ -142,7 +142,7 @@ export default function TagPage() {
         }
 
         // Security: drop posts with invalid expressions
-        rows = rows.filter((r) => validateExpression(r.expression).valid);
+        rows = rows.filter((r) => validateExpression(r.expression, r.mode).valid);
 
         setPosts((prev) => (page === 0 ? rows : [...prev, ...rows]));
         if (rows.length < pageSize) {

@@ -163,7 +163,7 @@ export default function SearchPage() {
         if (cancelled || fetchId !== currentFetchRef.current) return;
 
         // Security: drop posts with invalid expressions
-        rows = rows.filter((r) => validateExpression(r.expression).valid);
+        rows = rows.filter((r) => validateExpression(r.expression, r.mode).valid);
 
         if (actualPage === 0 && terms) {
           supabase

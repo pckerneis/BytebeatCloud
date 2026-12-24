@@ -4,6 +4,8 @@ import {
   type CompletionResult,
   type Completion,
 } from '@codemirror/autocomplete';
+import { ModeOption } from '../model/expression';
+import { C_FUNCTIONS } from './c-expression';
 
 // All Math property names injected into the worklet expression scope
 const mathNames = Object.getOwnPropertyNames(Math);
@@ -52,14 +54,25 @@ const MATH_CONSTANTS = new Set(['E', 'LN2', 'LN10', 'LOG2E', 'LOG10E', 'PI', 'SQ
 const BUILTIN_DETAIL = 'bytebeat built-in';
 const MATH_DETAIL = 'Math alias';
 
+const T_COMPLETION: Completion = {
+  label: 't',
+  type: 'variable',
+  detail: BUILTIN_DETAIL,
+  info: 'Current sample index (auto-incremented)',
+};
+
+const C_COMPLETIONS: Completion[] = [
+  T_COMPLETION,
+  ...C_FUNCTIONS.map<Completion>((name) => ({
+    label: name,
+    type: 'function',
+    detail: 'C function',
+  })),
+];
+
 const STATIC_COMPLETIONS: Completion[] = [
   // Bytebeat-specific injected names
-  {
-    label: 't',
-    type: 'variable',
-    detail: BUILTIN_DETAIL,
-    info: 'Current sample index (auto-incremented)',
-  },
+  T_COMPLETION,
   {
     label: 'SR',
     type: 'variable',
@@ -111,7 +124,10 @@ function getUserDefinedCompletions(doc: string, cursorPos: number): Completion[]
   }));
 }
 
-function bytebeatCompletionSource(context: CompletionContext): CompletionResult | null {
+function completeExpression(
+  context: CompletionContext,
+  builtins: Completion[],
+): CompletionResult | null {
   // Match an identifier word at the cursor
   const word = context.matchBefore(/[$\w]+/);
   if (!word || (word.from === word.to && !context.explicit)) return null;
@@ -119,7 +135,7 @@ function bytebeatCompletionSource(context: CompletionContext): CompletionResult 
   const doc = context.state.doc.toString();
   const userCompletions = getUserDefinedCompletions(doc, word.from);
 
-  const options = [...STATIC_COMPLETIONS, ...userCompletions];
+  const options = [...builtins, ...userCompletions];
 
   return {
     from: word.from,
@@ -128,7 +144,10 @@ function bytebeatCompletionSource(context: CompletionContext): CompletionResult 
   };
 }
 
-export const bytebeatAutocompletion = autocompletion({
-  override: [bytebeatCompletionSource],
-  activateOnTyping: false,
-});
+export function bytebeatAutocompletion(mode: ModeOption) {
+  const builtins = mode === ModeOption.C ? C_COMPLETIONS : STATIC_COMPLETIONS;
+  return autocompletion({
+    override: [(context) => completeExpression(context, builtins)],
+    activateOnTyping: false,
+  });
+}

@@ -108,7 +108,7 @@ const ENTRY_COLUMNS = 'position, post:posts_with_meta!playlist_entries_post_id_f
 function toPosts(entries: unknown): PostRow[] {
   return (entries as PlaylistEntries)
     .map((entry) => entry.post)
-    .filter((post) => validateExpression(post.expression).valid);
+    .filter((post) => validateExpression(post.expression, post.mode).valid);
 }
 
 /** All posts of a playlist, in its order. Drafts are only returned to their author. Null on error. */
@@ -173,7 +173,7 @@ export async function getRandomPlaylistPosts(
   }
 
   const posts = (data as PostRow[])
-    .filter((post) => validateExpression(post.expression).valid)
+    .filter((post) => validateExpression(post.expression, post.mode).valid)
     .sort((a, b) => ids.indexOf(a.id) - ids.indexOf(b.id));
   return enrichWithTags(posts.slice(0, count));
 }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ModeOption } from '../model/expression';
+import { toPlayerCode } from '../utils/player-code';
 
 interface BytebeatPlayer {
   isPlaying: boolean;
@@ -382,9 +383,11 @@ export function useBytebeatPlayer(options?: { enableVisualizer?: boolean }): Byt
           }
           // Pre-validate expression by attempting to construct a Function on the main thread.
           // This prevents starting playback when there is a compile error.
+          let code: string;
           try {
+            code = toPlayerCode(expression, mode);
             // We only care that this compiles; the worklet does the actual evaluation.
-            void new Function('t', String(expression));
+            void new Function('t', String(code));
           } catch (e) {
             setLastError(String((e as Error).message || e));
             return false;
@@ -395,7 +398,7 @@ export function useBytebeatPlayer(options?: { enableVisualizer?: boolean }): Byt
 
           node.port.postMessage({
             type: 'setExpression',
-            expression,
+            expression: code,
             sampleRate: sr,
             mode,
           });
@@ -442,8 +445,10 @@ export function useBytebeatPlayer(options?: { enableVisualizer?: boolean }): Byt
       const { node } = res;
 
       // Pre-validate expression similarly to toggle, but without touching playback state.
+      let code: string;
       try {
-        void new Function('t', String(expression));
+        code = toPlayerCode(expression, mode);
+        void new Function('t', String(code));
       } catch (e) {
         setLastError(String((e as Error).message || e));
         return;
@@ -453,7 +458,7 @@ export function useBytebeatPlayer(options?: { enableVisualizer?: boolean }): Byt
       const sr = Number.isFinite(sampleRate) && sampleRate > 0 ? sampleRate : 8000;
       node.port.postMessage({
         type: 'setExpression',
-        expression,
+        expression: code,
         sampleRate: sr,
         mode,
       });

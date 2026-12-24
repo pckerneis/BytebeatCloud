@@ -24,7 +24,7 @@ async function enrichPosts(rows: PostRow[]): Promise<PostRow[]> {
   if (rows.length > 0) {
     rows = (await enrichWithTags(rows)) as PostRow[];
   }
-  return rows.filter((r) => validateExpression(r.expression).valid);
+  return rows.filter((r) => validateExpression(r.expression, r.mode).valid);
 }
 
 // Generic lazy-loading hook for favorites/drafts

@@ -139,6 +139,8 @@ Run unit tests:
 npm run test:unit
 ```
 
+The tests in `tests/c-mode` compare the C mode with gcc. They are skipped if gcc is not installed, except on CI.
+
 ### E2E tests
 
 Install dependencies and browsers:

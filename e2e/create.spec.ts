@@ -76,7 +76,7 @@ test.describe('Create page - authenticated', () => {
     await ensureTestUserProfile(TEST_USER_EMAIL, TEST_USERNAME);
   });
 
-  test('mode option cycles through uint8 -> int8 -> float', async ({ page }) => {
+  test('mode option cycles through uint8 -> int8 -> float -> C', async ({ page }) => {
     await page.goto('/create');
 
     const modeButton = page.getByRole('button', { name: 'uint8' });
@@ -90,9 +90,15 @@ test.describe('Create page - authenticated', () => {
     await page.getByRole('button', { name: 'int8' }).click();
     await expect(page.getByRole('button', { name: 'float' })).toBeVisible();
 
-    // Click to cycle back to uint8
+    // Click to cycle to C
     await page.getByRole('button', { name: 'float' }).click();
+    await expect(page.getByRole('button', { name: 'C', exact: true })).toBeVisible();
+    await expect(page.getByText('C mode emulates the C language')).toBeVisible();
+
+    // Click to cycle back to uint8
+    await page.getByRole('button', { name: 'C', exact: true }).click();
     await expect(page.getByRole('button', { name: 'uint8' })).toBeVisible();
+    await expect(page.getByText('C mode emulates the C language')).toBeHidden();
   });
 
   test('accepts a decimal sample rate on long press', async ({ page }) => {
@@ -258,6 +264,55 @@ test.describe('Create page - authenticated', () => {
 
     await page.waitForURL(/\/post\/[a-f0-9-]+/);
     await expect(page.getByRole('link', { name: 'Casual', exact: true })).toBeVisible();
+  });
+
+  test('only publishes valid C in C mode', async ({ page }) => {
+    await page.goto('/create');
+    await page.getByPlaceholder('Name your bytebeat expression').fill('Written in C');
+    await typeInExpressionEditor(page, 't>>>4');
+    const publishButton = page.getByRole('button', { name: 'Publish' });
+    await expect(publishButton).toBeEnabled();
+
+    // The same expression is checked again when the mode changes
+    for (const mode of ['uint8', 'int8', 'float']) {
+      await page.getByRole('button', { name: mode, exact: true }).click();
+    }
+    await expect(page.locator('.expression-preview')).toContainText('">>>" does not exist in C.');
+    await expect(publishButton).toBeDisabled();
+
+    await page.locator('.expression-input .cm-content').click();
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.type('t/3*4');
+    await expect(publishButton).toBeEnabled();
+    await publishButton.click();
+
+    await page.waitForURL(/\/post\/[a-f0-9-]+/);
+    await expect(page.locator('.chip.mode')).toHaveText('C');
+  });
+
+  test('does not show a post in C mode whose expression is not valid C', async ({ page }) => {
+    // The database cannot check the syntax: such a post can only be sent through the API
+    const { data: profile } = await supabaseAdmin
+      .from('profiles')
+      .select('id')
+      .eq('username', TEST_USERNAME)
+      .single();
+    const { data: post, error } = await supabaseAdmin
+      .from('posts')
+      .insert({
+        profile_id: profile!.id,
+        title: 'Not C',
+        expression: 't>>>4',
+        is_draft: false,
+        sample_rate: 8000,
+        mode: 'c',
+      })
+      .select('id')
+      .single();
+    expect(error).toBeNull();
+
+    await page.goto(`/post/${post!.id}`);
+    await expect(page.getByText('This post contains an invalid expression.')).toBeVisible();
   });
 
   test('title field accepts input', async ({ page }) => {

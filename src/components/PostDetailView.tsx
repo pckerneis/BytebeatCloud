@@ -338,7 +338,7 @@ export function PostDetailView({
 
       let rowWithCount = data as PostRow;
 
-      if (!validateExpression(rowWithCount.expression).valid) {
+      if (!validateExpression(rowWithCount.expression, rowWithCount.mode).valid) {
         setError('This post contains an invalid expression.');
         setLoading(false);
         return;

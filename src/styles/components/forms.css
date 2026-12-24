@@ -268,6 +268,15 @@ input[type='range']:focus::-moz-range-thumb {
   padding: 6px 8px;
 }
 
+.info-panel.mode-notice {
+  margin: 0 8px 8px;
+  font-size: 0.85rem;
+}
+
+.mode-notice code {
+  overflow-wrap: anywhere;
+}
+
 .editor-tools {
   display: flex;
   flex-wrap: wrap;
