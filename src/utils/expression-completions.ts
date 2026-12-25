@@ -1,9 +1,14 @@
 import {
   autocompletion,
+  closeCompletion,
+  selectedCompletion,
   type CompletionContext,
   type CompletionResult,
   type Completion,
 } from '@codemirror/autocomplete';
+import type { Extension } from '@codemirror/state';
+import type { EditorView } from '@codemirror/view';
+import type { AutocompleteMode } from '../model/autocompleteMode';
 import { ModeOption } from '../model/expression';
 import { C_FUNCTIONS } from './c-expression';
 
@@ -144,10 +149,29 @@ function completeExpression(
   };
 }
 
-export function bytebeatAutocompletion(mode: ModeOption) {
+/**
+ * Enter command. When the selected suggestion is already typed in full, closes the suggestions and
+ * lets the next command add a line. Without it, Enter after `t` would only close the suggestions.
+ */
+export function closeTypedCompletion(view: EditorView): boolean {
+  const selected = selectedCompletion(view.state);
+  if (!selected) return false;
+
+  const { head } = view.state.selection.main;
+  const typed = view.state.sliceDoc(0, head).match(/[$\w]+$/)?.[0];
+  if (typed === selected.label) closeCompletion(view);
+  return false;
+}
+
+export function bytebeatAutocompletion(
+  mode: ModeOption,
+  autocompleteMode: AutocompleteMode,
+): Extension {
+  if (autocompleteMode === 'off') return [];
+
   const builtins = mode === ModeOption.C ? C_COMPLETIONS : STATIC_COMPLETIONS;
   return autocompletion({
     override: [(context) => completeExpression(context, builtins)],
-    activateOnTyping: false,
+    activateOnTyping: autocompleteMode === 'typing',
   });
 }

@@ -19,6 +19,7 @@ import {
 } from '../model/expression';
 import { EXPRESSION_MAX } from '../constants';
 import { validateExpression } from '../utils/expression-validator';
+import { EditorSettingsMenu } from './EditorSettingsMenu';
 import { TooltipHint } from './TooltipHint';
 import { copyShareLinkToClipboard } from '../utils/shareLink';
 import { UNTITLED_POST } from '../utils/post-format';
@@ -94,26 +95,29 @@ function FocusHeader({
           )}
         </span>
 
-        <TooltipHint
-          storageKey="exit-focus-mode"
-          content="Return to the standard view."
-          placement="bottom"
-        >
-          <button
-            className="button secondary small ghost sm-hidden"
-            onClick={onExitFocusMode}
-            title="Exit focus mode (Ctrl+Shift+F)"
+        <div className="flex-row align-items-center gap-10">
+          <EditorSettingsMenu />
+          <TooltipHint
+            storageKey="exit-focus-mode"
+            content="Return to the standard view."
+            placement="bottom"
           >
-            ⛶ Exit focus mode
-          </button>
-          <button
-            className="button secondary small ghost sm-only"
-            onClick={onExitFocusMode}
-            title="Exit focus mode (Ctrl+Shift+F)"
-          >
-            ⛶ Back
-          </button>
-        </TooltipHint>
+            <button
+              className="button secondary small ghost sm-hidden"
+              onClick={onExitFocusMode}
+              title="Exit focus mode (Ctrl+Shift+F)"
+            >
+              ⛶ Exit focus mode
+            </button>
+            <button
+              className="button secondary small ghost sm-only"
+              onClick={onExitFocusMode}
+              title="Exit focus mode (Ctrl+Shift+F)"
+            >
+              ⛶ Back
+            </button>
+          </TooltipHint>
+        </div>
       </div>
     </>
   );

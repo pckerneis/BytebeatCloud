@@ -300,6 +300,50 @@ input[type='range']:focus::-moz-range-thumb {
   color: var(--text-color);
 }
 
+.editor-settings {
+  position: relative;
+}
+
+.editor-settings-panel {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 50;
+  width: max-content;
+  padding: 10px 14px;
+  background: var(--card-bg-color);
+  border: 1px solid var(--chip-border-color);
+  border-radius: 6px;
+  box-shadow: 0 4px 14px var(--shadow-soft-color);
+}
+
+.editor-settings-panel fieldset {
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.editor-settings-panel legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font-size: 12px;
+  color: var(--secondary-text-color);
+}
+
+.editor-settings-panel label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 0;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.editor-settings-panel input {
+  margin: 0;
+  accent-color: var(--accent-text-color);
+}
+
 .editor-box .field-footer {
   padding: 8px;
 }

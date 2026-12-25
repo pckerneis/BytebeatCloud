@@ -1,6 +1,7 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { ExpressionEditor, ExpressionErrorSnippet, SnippetCodeEditor } from './ExpressionEditor';
 import { AutocompleteTextarea } from './AutocompleteTextarea';
+import { EditorSettingsMenu } from './EditorSettingsMenu';
 import { AutocompleteInput } from './AutocompleteInput';
 import { CategoryField } from './CategoryField';
 import { TextmodePlayer } from './TextmodePlayer';
@@ -482,6 +483,7 @@ export function PostEditorFormFields(props: Readonly<PostEditorFormFieldsProps>)
                 ⛶ Focus
               </button>
             </TooltipHint>
+            <EditorSettingsMenu />
           </div>
         </div>
 
