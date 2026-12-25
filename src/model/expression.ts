@@ -1,3 +1,5 @@
+import type { FilterOption } from './filterOptions';
+
 export enum ModeOption {
   Uint8 = 'uint8',
   Int8 = 'int8',
@@ -15,6 +17,12 @@ export function nextMode(mode: ModeOption): ModeOption {
 export function formatMode(mode: ModeOption): string {
   return mode === ModeOption.C ? 'C' : mode;
 }
+
+/** What the search can be filtered by */
+export const MODE_FILTERS: FilterOption<ModeOption>[] = MODE_CYCLE.map((mode) => ({
+  value: mode,
+  label: formatMode(mode),
+}));
 
 export const MIN_SAMPLE_RATE = 8000;
 export const MAX_SAMPLE_RATE = 96000;

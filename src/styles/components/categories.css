@@ -7,14 +7,14 @@
   font-weight: bold;
 }
 
-.category-filter {
+.option-filter {
   margin-top: 14px;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.category-filter button {
+.option-filter button {
   min-height: 32px;
   padding: 0 14px;
   border: 1px solid var(--chip-border-color);
@@ -26,11 +26,11 @@
   cursor: pointer;
 }
 
-.search-filter .category-filter {
+.search-filter .option-filter {
   margin-top: 0;
 }
 
-.category-filter button[aria-pressed='true'] {
+.option-filter button[aria-pressed='true'] {
   border-color: var(--accent-color);
   background: var(--accent-color);
   color: var(--button-primary-text-color);

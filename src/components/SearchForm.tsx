@@ -1,4 +1,6 @@
 import { FormEvent, useEffect, useState } from 'react';
+import { MODE_FILTERS } from '../model/expression';
+import { CATEGORY_FILTERS } from '../model/postCategory';
 import {
   addUsernames,
   countActiveFilters,
@@ -6,7 +8,7 @@ import {
   type SearchFilters,
 } from '../model/searchFilters';
 import { suggestAuthors, suggestForkSources } from '../services/searchClient';
-import { CategoryFilter } from './CategoryFilter';
+import { OptionFilter } from './OptionFilter';
 import { SuggestInput } from './SuggestInput';
 
 interface SearchFormProps {
@@ -184,10 +186,20 @@ export function SearchForm({
           )}
           <div className="search-filter search-filter-wide">
             <span>Category</span>
-            <CategoryFilter
+            <OptionFilter
               label="Category"
+              options={CATEGORY_FILTERS}
               value={draft.categories}
               onChange={(categories) => update({ categories })}
+            />
+          </div>
+          <div className="search-filter search-filter-wide">
+            <span>Mode</span>
+            <OptionFilter
+              label="Mode"
+              options={MODE_FILTERS}
+              value={draft.modes}
+              onChange={(modes) => update({ modes })}
             />
           </div>
           <button type="submit" className="button primary search-filters-apply">
