@@ -24,6 +24,7 @@ Entries up to November 2026 were reconstructed from the Git history and the merg
 - **Playlist search:** Explore has a search field for playlists, which looks in their titles and descriptions (#125).
 - Announcements appear in a banner for signed-in users, until they dismiss it (#108).
 - Focus mode shows the waveform of the formula while it plays (#129).
+- **Autocomplete setting:** the new Editor menu of the code editor can show suggestions while typing, or turn them off. By default, they still open with `Ctrl+Space` only (#68).
 
 ![Filtering the Explore page by category](public/images/changelog/post-categories.webp)
 

@@ -7,7 +7,9 @@ import { insertNewline } from '@codemirror/commands';
 import { Prec } from '@codemirror/state';
 import { acceptCompletion } from '@codemirror/autocomplete';
 import { expressionLinter } from '../utils/expression-linter';
-import { bytebeatAutocompletion } from '../utils/expression-completions';
+import { bytebeatAutocompletion, closeTypedCompletion } from '../utils/expression-completions';
+import { useAutocompleteMode } from '../hooks/useAutocompleteMode';
+import type { AutocompleteMode } from '../model/autocompleteMode';
 import { ModeOption } from '../model/expression';
 import { getUiTheme } from '../theme/themes';
 import { useThemeId } from '../theme/ThemeContext';
@@ -22,9 +24,10 @@ interface FocusExpressionEditorProps {
   onChange: (value: string) => void;
 }
 
-const editorExtensions = (mode: ModeOption) => [
+const editorExtensions = (mode: ModeOption, autocompleteMode: AutocompleteMode) => [
   Prec.highest(
     keymap.of([
+      { key: 'Enter', run: closeTypedCompletion },
       { key: 'Enter', run: acceptCompletion },
       { key: 'Enter', run: insertNewline },
       { key: 'Mod-Enter', run: () => true },
@@ -33,7 +36,7 @@ const editorExtensions = (mode: ModeOption) => [
   javascript(),
   EditorView.lineWrapping,
   expressionLinter(mode),
-  bytebeatAutocompletion(mode),
+  bytebeatAutocompletion(mode, autocompleteMode),
 ];
 
 const editorBasicSetup = {
@@ -45,7 +48,11 @@ const editorBasicSetup = {
 } as const;
 
 export function FocusExpressionEditor({ value, mode, onChange }: FocusExpressionEditorProps) {
-  const extensions = useMemo(() => editorExtensions(mode), [mode]);
+  const { autocompleteMode } = useAutocompleteMode();
+  const extensions = useMemo(
+    () => editorExtensions(mode, autocompleteMode),
+    [mode, autocompleteMode],
+  );
   const uiThemeId = useThemeId();
   const codeMirrorTheme = getUiTheme(uiThemeId).codeMirrorTheme;
 
