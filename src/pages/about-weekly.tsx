@@ -76,8 +76,9 @@ export default function AboutWeekly() {
             </p>
             <p>
               During the week, only the author of a post can see how many votes it received. Once
-              the week is over, the three best entries appear on the homepage with their votes.
-              Nobody can see who voted for what.
+              the week is over, the three best entries appear on the homepage and in the{' '}
+              <Link href="/weekly-hall-of-fame">Hall of Fame</Link> with their votes. Nobody can see
+              who voted for what.
             </p>
           </>
         ) : (

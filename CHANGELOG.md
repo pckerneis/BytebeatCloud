@@ -11,6 +11,7 @@ Entries up to November 2026 were reconstructed from the Git history and the merg
 ### Added
 
 - **Weekly challenge votes:** everyone can vote for up to 3 entries, separately from favorites, starting with the next challenge. The entry with the most votes wins. Votes stay hidden during the week, then the homepage shows the three best entries (#94).
+- **Podiums in the Hall of Fame:** each past challenge decided by votes shows its three best entries and their votes. The podium is saved at the end of the week and no longer changes (#PRNUM).
 - **Post categories:** an optional category per post, chosen by its author on Create, Edit, Fork and focus mode. Explore and search can filter by one or more categories, and the category label on a post card opens Explore with that filter (#91).
 - **Search filters and sorting:** filter by author, by original post ("fork of", forks of forks included), by publication date, or show only forks or only originals. Results can be sorted by relevance, date or favorites, and filters are kept in the address so a search can be shared (#90).
 - **Comment editing:** authors can edit a comment for 15 minutes after posting it. It is then marked as edited (#107).

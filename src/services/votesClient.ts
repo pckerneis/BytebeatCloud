@@ -30,6 +30,8 @@ export async function getMyWeeklyVotes(): Promise<MyWeeklyVotes | null> {
 }
 
 export interface PodiumEntry {
+  week_number: number;
+  rank: number;
   post_id: string;
   title: string;
   author_username: string | null;
@@ -41,4 +43,19 @@ export async function getLatestPodium(): Promise<PodiumEntry[]> {
   const { data, error } = await supabase.rpc('get_latest_weekly_podium');
   if (error) console.warn('Error loading podium', error.message);
   return (data ?? []) as PodiumEntry[];
+}
+
+/** Podiums of all finished challenges, by week number. Weeks decided by favorites have none. */
+export async function getPodiumsByWeek(): Promise<Record<number, PodiumEntry[]>> {
+  const { data, error } = await supabase
+    .from('weekly_podiums')
+    .select('*')
+    .order('week_number', { ascending: false })
+    .order('rank');
+  if (error) console.warn('Error loading podiums', error.message);
+  const podiums: Record<number, PodiumEntry[]> = {};
+  for (const entry of (data ?? []) as PodiumEntry[]) {
+    (podiums[entry.week_number] ??= []).push(entry);
+  }
+  return podiums;
 }
