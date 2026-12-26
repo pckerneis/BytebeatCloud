@@ -6,7 +6,7 @@ User-agent: *
 Allow: /
 
 # Sitemap location (update this URL to your production domain)
-Sitemap: https://bytebeat.cloud/sitemap.xml
+Sitemap: https://www.bytebeat.cloud/sitemap.xml
 
 # Crawl-delay for polite crawling (optional)
 # Crawl-delay: 1
