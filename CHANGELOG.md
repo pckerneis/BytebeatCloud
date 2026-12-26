@@ -60,7 +60,7 @@ Entries up to November 2026 were reconstructed from the Git history and the merg
 - Listening statistics and snippet uses can no longer be recorded in the name of someone else (#136).
 - Unlisted playlists can only be read with their link, including through the API (#137).
 - Posts whose title is only spaces or invisible characters appear as "(untitled)", so their links can be seen, for example in notifications (#131).
-- Search engines receive the full list of posts and tags: the sitemap only contained the static pages (#PRNUM).
+- Search engines receive the full list of posts and tags: the sitemap only contained the static pages (#145).
 
 ## 2026.11
 
