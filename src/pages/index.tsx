@@ -11,7 +11,7 @@ import { useBytebeatPlayer } from '../hooks/useBytebeatPlayer';
 import { usePlayerStore } from '../hooks/usePlayerStore';
 import { FeaturedPosts } from '../components/FeaturedPosts';
 import { getRandomPlaylistPosts } from '../services/playlistsClient';
-import { WeeklyPodium } from '../components/WeeklyPodium';
+import { LatestWeeklyPodium } from '../components/WeeklyPodium';
 import { useCurrentWeeklyChallenge } from '../hooks/useCurrentWeeklyChallenge';
 import { formatPostByAuthor } from '../utils/post-format';
 
@@ -280,7 +280,7 @@ export default function Home() {
                     height={75}
                     disableCopy={topPickPost.license === 'all-rights-reserved'}
                   />
-                  <WeeklyPodium />
+                  <LatestWeeklyPodium />
                 </>
               )}
             </>

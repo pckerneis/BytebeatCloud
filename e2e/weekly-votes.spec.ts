@@ -170,4 +170,11 @@ test('votes win over favorites, then the winner is notified and the podium shown
   await expect(page.locator('.weekly-podium li')).toHaveText([
     /Voted entry by @votes_author — 1 vote$/,
   ]);
+
+  // The podium is final, even if a vote disappears afterwards
+  await supabaseAdmin.from('votes').delete().eq('post_id', voted);
+  await page.goto('/weekly-hall-of-fame');
+  await expect(page.locator('.weekly-podium li')).toHaveText([
+    /Voted entry by @votes_author — 1 vote$/,
+  ]);
 });

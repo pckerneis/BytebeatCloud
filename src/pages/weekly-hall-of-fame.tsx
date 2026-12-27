@@ -7,6 +7,8 @@ import { useBytebeatPlayer } from '../hooks/useBytebeatPlayer';
 import { usePlayerStore } from '../hooks/usePlayerStore';
 import { validateExpression } from '../utils/expression-validator';
 import { PostRow } from '../components/PostList';
+import { WeeklyPodium } from '../components/WeeklyPodium';
+import { getPodiumsByWeek, type PodiumEntry } from '../services/votesClient';
 import { formatPostByAuthor } from '../utils/post-format';
 
 interface HallOfFameRow extends PostRow {
@@ -18,6 +20,7 @@ interface HallOfFameRow extends PostRow {
 
 export default function WeeklyHallOfFamePage() {
   const [rows, setRows] = useState<HallOfFameRow[]>([]);
+  const [podiums, setPodiums] = useState<Record<number, PodiumEntry[]>>({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const { toggle, stop, isPlaying } = useBytebeatPlayer();
@@ -31,10 +34,10 @@ export default function WeeklyHallOfFamePage() {
       setLoading(true);
       setError('');
 
-      const { data, error } = await supabase
-        .from('weekly_hall_of_fame')
-        .select('*')
-        .order('week_number', { ascending: false });
+      const [{ data, error }, podiumsByWeek] = await Promise.all([
+        supabase.from('weekly_hall_of_fame').select('*').order('week_number', { ascending: false }),
+        getPodiumsByWeek(),
+      ]);
 
       if (cancelled) return;
 
@@ -46,6 +49,7 @@ export default function WeeklyHallOfFamePage() {
       }
 
       setRows((data ?? []) as HallOfFameRow[]);
+      setPodiums(podiumsByWeek);
       setLoading(false);
     };
 
@@ -142,6 +146,7 @@ export default function WeeklyHallOfFamePage() {
                     height={75}
                     disableCopy={row.license === 'all-rights-reserved'}
                   />
+                  <WeeklyPodium title="Podium:" entries={podiums[row.week_number] ?? []} />
                 </div>
               </li>
             ))}
