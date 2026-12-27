@@ -1,9 +1,17 @@
 import { GetServerSideProps } from 'next';
 import { createClient } from '@supabase/supabase-js';
+import { fetchAllRows } from '../utils/fetch-all-rows';
 
-const SITE_URL = 'https://bytebeat.cloud';
+// bytebeat.cloud redirects to this address
+const SITE_URL = 'https://www.bytebeat.cloud';
 
-function generateSiteMap(posts: any[], tags: string[]) {
+interface SitemapPost {
+  id: string;
+  created_at: string;
+  updated_at: string | null;
+}
+
+function generateSiteMap(posts: SitemapPost[], tags: string[]) {
   return `<?xml version="1.0" encoding="UTF-8"?>
    <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
      <!-- Static pages -->
@@ -80,7 +88,6 @@ function generateSiteMap(posts: any[], tags: string[]) {
          return `
      <url>
        <loc>${SITE_URL}/tags/${encodeURIComponent(tag)}</loc>
-       <lastmod>${new Date().toISOString()}</lastmod>
        <changefreq>daily</changefreq>
        <priority>0.6</priority>
      </url>
@@ -107,33 +114,48 @@ export const getServerSideProps: GetServerSideProps = async ({ res }) => {
 
   const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
-  // Fetch all public posts
-  const { data: posts } = await supabase
-    .from('posts')
-    .select('id, created_at, updated_at')
-    .eq('is_public', true)
-    .order('created_at', { ascending: false })
-    .limit(10000);
+  let posts: SitemapPost[];
+  let tags: { name: string }[];
 
-  // Fetch all unique tags
-  const { data: tagsData } = await supabase
-    .from('posts')
-    .select('tags')
-    .eq('is_public', true)
-    .not('tags', 'is', null);
+  try {
+    [posts, tags] = await Promise.all([
+      fetchAllRows<SitemapPost>((from, to) =>
+        supabase
+          .from('posts')
+          .select('id, created_at, updated_at')
+          .eq('is_draft', false)
+          .order('created_at', { ascending: false })
+          .order('id')
+          .range(from, to),
+      ),
+      // Tags with at least one published post
+      fetchAllRows<{ name: string }>((from, to) =>
+        supabase
+          .from('tags')
+          .select('name, post_tags!inner(posts!inner(id))')
+          .eq('post_tags.posts.is_draft', false)
+          .limit(1, { referencedTable: 'post_tags' })
+          .order('name')
+          .range(from, to),
+      ),
+    ]);
+  } catch (error) {
+    // Search engines keep the previous sitemap and try again later. An incomplete one
+    // would look as if the missing pages had been removed.
+    console.error('Unable to build the sitemap', error);
+    res.statusCode = 503;
+    res.end();
+    return { props: {} };
+  }
 
-  // Extract unique tags
-  const uniqueTags = new Set<string>();
-  tagsData?.forEach((post) => {
-    if (post.tags && Array.isArray(post.tags)) {
-      post.tags.forEach((tag: string) => uniqueTags.add(tag));
-    }
-  });
-
-  // Generate the XML sitemap
-  const sitemap = generateSiteMap(posts || [], Array.from(uniqueTags));
+  const sitemap = generateSiteMap(
+    posts,
+    tags.map((tag) => tag.name),
+  );
 
   res.setHeader('Content-Type', 'text/xml');
+  // Reading every post is slow: once a day is enough
+  res.setHeader('Cache-Control', 'public, s-maxage=86400, stale-while-revalidate=86400');
   res.write(sitemap);
   res.end();
 
