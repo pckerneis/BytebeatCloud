@@ -1,0 +1,105 @@
+/* New Year easter egg: see AppTitle */
+
+/* Side columns keep the title centered, whether the button is there or not. */
+.app-title.new-year {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.app-title.new-year a {
+  grid-column: 2;
+}
+
+.app-title.new-year a {
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+
+.app-title-letter.lit {
+  --letter-color: hsl(calc(265 + var(--hue-shift)) 80% 50%);
+  color: var(--letter-color);
+}
+
+/* Same lightness as the accent color, which is readable in every theme, with another hue. */
+@supports (color: oklch(from red l 0.17 calc(h + 1))) {
+  .app-title-letter.lit {
+    --letter-color: oklch(from var(--accent-text-color) l 0.17 calc(h + var(--hue-shift)));
+  }
+}
+
+.app-title-icon .app-title-letter {
+  flex: 1;
+  min-width: 0;
+  font-size: 0;
+  font-size-adjust: none;
+}
+
+.app-title-icon .app-title-letter.lit {
+  background: var(--letter-color);
+}
+
+.fireworks-toggle {
+  width: 24px;
+  height: 24px;
+  margin-block: -4px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--chip-border-color);
+  background: var(--chip-background-color);
+  color: var(--text-color);
+  font-size: 12px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.fireworks-toggle:hover {
+  border-color: var(--accent-color);
+}
+
+/* Above the page, below the player, the menus and the dialogs. Never catches a click. */
+.fireworks {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 999;
+  pointer-events: none;
+}
+
+@media (max-width: 640px) {
+  /* The letters replace the icon until they are all colored. */
+  .app-title.new-year:not(.unlocked) .app-title-text {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    font-size: 13px;
+    font-size-adjust: none;
+  }
+
+  .app-title.new-year:not(.unlocked) .app-title-icon {
+    display: none;
+  }
+
+  .app-title.new-year:not(.unlocked) {
+    padding: 0;
+  }
+
+  /* A comfortable height to tap. */
+  .app-title.new-year:not(.unlocked) a {
+    padding: 12px 0;
+  }
+
+  .app-title.new-year {
+    display: flex;
+  }
+
+  .app-title.new-year.unlocked .app-title-icon {
+    display: inline-flex;
+  }
+}
