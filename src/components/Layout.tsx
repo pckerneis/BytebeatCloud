@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabaseClient';
 import { DEFAULT_THEME_ID, getUiTheme, UI_THEMES } from '../theme/themes';
 import { ThemeContext } from '../theme/ThemeContext';
 import { useUserGate } from '../hooks/useUserGate';
+import { AppTitle } from './AppTitle';
 import FooterPlayer from './FooterPlayer';
 import { AnnouncementBanner } from './AnnouncementBanner';
 import { AudioErrorBar } from './AudioErrorBar';
@@ -174,14 +175,7 @@ export function Layout({ children }: Readonly<PropsWithChildren>) {
         )}
         <div className="top-content">
           <nav>
-            <div className="app-title">
-              <Link href="/">
-                <h1>
-                  <span className="app-title-text">BytebeatCloud</span>
-                  <span className="app-title-icon" aria-hidden="true" />
-                </h1>
-              </Link>
-            </div>
+            <AppTitle />
             <ul>
               <li>
                 <Link
