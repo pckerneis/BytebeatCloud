@@ -59,6 +59,11 @@ function setGlobalStartError(value: string | null) {
   startErrorListeners.forEach((listener) => listener(value));
 }
 
+/** Shows why a post cannot be played, in the same bar as when audio cannot start */
+export function reportStartError(message: string) {
+  setGlobalStartError(message);
+}
+
 // Global RMS level for visualizers.
 let globalLevel = 0;
 const levelListeners = new Set<(value: number) => void>();

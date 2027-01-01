@@ -6,10 +6,11 @@ import { PostList, type PostRow } from '../../components/PostList';
 import { useSupabaseAuth } from '../../hooks/useSupabaseAuth';
 import { useInfiniteScroll } from '../../hooks/useInfiniteScroll';
 import { enrichWithTags } from '../../utils/tags';
-import { validateExpression } from '../../utils/expression-validator';
+import { POST_LIST_CODE_HEIGHT } from '../../constants';
 import { useTabState } from '../../hooks/useTabState';
 import { useSwipeGesture } from '../../hooks/useSwipeGesture';
 import { restorePostListScroll, usePostListScroll } from '../../hooks/usePostListScroll';
+import { canBeListed, selectPostList } from '../../services/postExpressions';
 import { getPostList, postListKey, savePostList } from '../../services/postListCache';
 
 const tabs = ['recent', 'trending'] as const;
@@ -134,23 +135,27 @@ export default function TagPage() {
       // 3) Load posts for current tab
       let result;
       if (activeTab === 'recent') {
-        result = await supabase
-          .from('posts_with_meta')
-          .select()
-          .in('id', postIds)
-          .eq('is_draft', false)
-          .order('created_at', { ascending: false })
-          .range(from, to);
+        result = await selectPostList((columns) =>
+          supabase
+            .from('posts_with_meta')
+            .select(columns)
+            .in('id', postIds)
+            .eq('is_draft', false)
+            .order('created_at', { ascending: false })
+            .range(from, to),
+        );
       } else {
         // trending within this tag
-        result = await supabase
-          .from('posts_with_meta')
-          .select()
-          .in('id', postIds)
-          .eq('is_draft', false)
-          .order('favorites_count', { ascending: false })
-          .order('created_at', { ascending: false })
-          .range(from, to);
+        result = await selectPostList((columns) =>
+          supabase
+            .from('posts_with_meta')
+            .select(columns)
+            .in('id', postIds)
+            .eq('is_draft', false)
+            .order('favorites_count', { ascending: false })
+            .order('created_at', { ascending: false })
+            .range(from, to),
+        );
       }
 
       if (cancelled) return;
@@ -167,7 +172,7 @@ export default function TagPage() {
         }
 
         // Security: drop posts with invalid expressions
-        rows = rows.filter((r) => validateExpression(r.expression, r.mode).valid);
+        rows = rows.filter(canBeListed);
 
         if (cancelled) return;
 
@@ -275,7 +280,11 @@ export default function TagPage() {
                 transition: swipeState.isDragging ? 'none' : 'transform 0.3s ease-out',
               }}
             >
-              <PostList posts={posts} currentUserId={userId} />
+              <PostList
+                posts={posts}
+                currentUserId={userId}
+                codeMaxHeight={POST_LIST_CODE_HEIGHT}
+              />
             </div>
           )}
 

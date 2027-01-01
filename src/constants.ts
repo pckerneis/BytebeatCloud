@@ -1,5 +1,7 @@
 export const EXPRESSION_MAX = 16384;
 export const CURRENT_TOS_VERSION = '2025-12-17-v1';
+// Code is cut at 2,000 characters in lists, which is more than fits in this height
+export const POST_LIST_CODE_HEIGHT = 250;
 export const DEBOUNCE_CODE_MS = 200;
 export const POST_DESCRIPTION_MAX = 256;
 export const COMMENT_MAX = 256;
