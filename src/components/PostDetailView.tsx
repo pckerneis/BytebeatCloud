@@ -23,7 +23,7 @@ import { COMMENT_MAX } from '../constants';
 import { AutocompleteTextarea } from './AutocompleteTextarea';
 import { CommentEditButton } from './CommentEditButton';
 import { CommentEditForm } from './CommentEditForm';
-import { type EditedComment } from '../services/commentsClient';
+import { setCommentPinned, type EditedComment } from '../services/commentsClient';
 import { convertMentionsToIds, convertMentionsToUsernames } from '../utils/mentions';
 import { formatRelativeTime } from '../utils/time';
 import { PlaylistCard } from './PlaylistCard';
@@ -38,6 +38,7 @@ interface Comment {
   content: string;
   created_at: string;
   edited_at: string | null;
+  pinned_at: string | null;
   author_id: string;
   author_username: string | null;
   reply_to_comment_id: string | null;
@@ -101,6 +102,8 @@ export function PostDetailView({
   const [deleteReportCategory, setDeleteReportCategory] = useState('');
   const [deletePending, setDeletePending] = useState(false);
   const [editing, setEditing] = useState<{ commentId: string; text: string } | null>(null);
+  const [pinPending, setPinPending] = useState(false);
+  const [pinError, setPinError] = useState<{ commentId: string; message: string } | null>(null);
   const [replyToCommentId, setReplyToCommentId] = useState<string | null>(null);
   const [replyToUsername, setReplyToUsername] = useState<string | null>(null);
   const [highlightedCommentId, setHighlightedCommentId] = useState<string | null>(null);
@@ -416,7 +419,7 @@ export function PostDetailView({
       const { data, error } = await supabase
         .from('comments')
         .select(
-          'id, content, created_at, edited_at, author_id, reply_to_comment_id, author:profiles!comments_author_id_fkey(username)',
+          'id, content, created_at, edited_at, pinned_at, author_id, reply_to_comment_id, author:profiles!comments_author_id_fkey(username)',
         )
         .eq('post_id', postId)
         .is('deleted_at', null)
@@ -433,6 +436,7 @@ export function PostDetailView({
           content: c.content as string,
           created_at: c.created_at as string,
           edited_at: (c.edited_at as string) ?? null,
+          pinned_at: (c.pinned_at as string) ?? null,
           author_id: c.author_id as string,
           author_username: (c.author?.username as string) ?? null,
           reply_to_comment_id: (c.reply_to_comment_id as string) ?? null,
@@ -632,6 +636,7 @@ export function PostDetailView({
         content: data.content,
         created_at: data.created_at,
         edited_at: null,
+        pinned_at: null,
         author_id: data.author_id,
         author_username: currentUsername ?? null,
         reply_to_comment_id: data.reply_to_comment_id ?? null,
@@ -685,6 +690,28 @@ export function PostDetailView({
         setHighlightedCommentId(null);
       }, 2000);
     }
+  };
+
+  const handleTogglePin = async (comment: Comment) => {
+    const pinned = !comment.pinned_at;
+    setPinPending(true);
+    setPinError(null);
+
+    const result = await setCommentPinned(comment.id, pinned);
+    setPinPending(false);
+    if ('error' in result) {
+      setPinError({ commentId: comment.id, message: result.error });
+      return;
+    }
+
+    setComments((prev) =>
+      prev.map((c) => {
+        if (c.id === comment.id) return { ...c, pinned_at: result.pinned_at };
+        return pinned ? { ...c, pinned_at: null } : c;
+      }),
+    );
+    // The comment moves to the top of the list, possibly out of view
+    if (pinned) setTimeout(() => handleScrollToComment(comment.id), 100);
   };
 
   const handleOpenDeleteConfirm = (commentId: string, authorId: string) => {
@@ -753,6 +780,11 @@ export function PostDetailView({
     setCommentReportOpen(null);
     setCommentReportPending(false);
   };
+
+  const pinnedComment = comments.find((c) => c.pinned_at);
+  const orderedComments = pinnedComment
+    ? [pinnedComment, ...comments.filter((c) => c !== pinnedComment)]
+    : comments;
 
   const isWeeklyParticipation =
     currentWeekNumber !== null &&
@@ -938,7 +970,7 @@ export function PostDetailView({
                     )}
                     {!commentsLoading && comments.length > 0 && (
                       <ul className="comments-list">
-                        {comments.map((c) => {
+                        {orderedComments.map((c) => {
                           const replyToComment = c.reply_to_comment_id
                             ? comments.find((comment) => comment.id === c.reply_to_comment_id)
                             : null;
@@ -948,6 +980,11 @@ export function PostDetailView({
                               className={`comment-item${highlightedCommentId === c.id ? ' highlighted' : ''}`}
                               data-comment-id={c.id}
                             >
+                              {c.pinned_at && (
+                                <div className="comment-pinned">
+                                  Pinned by @{formatAuthorUsername(posts[0].author_username)}
+                                </div>
+                              )}
                               {replyToComment && (
                                 <div
                                   className="comment-reply-indicator"
@@ -1003,6 +1040,16 @@ export function PostDetailView({
                                       onClick={() => void handleEditComment(c)}
                                     />
                                   )}
+                                  {posts[0]?.profile_id === (user as any).id && (
+                                    <button
+                                      type="button"
+                                      className="button ghost small"
+                                      onClick={() => void handleTogglePin(c)}
+                                      disabled={pinPending}
+                                    >
+                                      {c.pinned_at ? 'Unpin' : 'Pin'}
+                                    </button>
+                                  )}
                                   {((user as any).id === c.author_id ||
                                     posts[0]?.profile_id === (user as any).id) && (
                                     <button
@@ -1025,6 +1072,9 @@ export function PostDetailView({
                                       </button>
                                     )}
                                 </div>
+                              )}
+                              {pinError?.commentId === c.id && (
+                                <p className="error-message">{pinError.message}</p>
                               )}
                             </li>
                           );

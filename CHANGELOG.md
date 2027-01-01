@@ -8,6 +8,10 @@ Entries up to November 2026 were reconstructed from the Git history and the merg
 
 ## 2027.01
 
+### Added
+
+- **Pinned comments:** the author of a post can pin one comment under it, which then stays at the top of the list (#97).
+
 ### Changed
 
 - Going back to a list of posts shows it at once, where you left it. Lists are kept for up to 5 minutes, or until the page is reloaded (#151).
