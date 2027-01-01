@@ -11,7 +11,7 @@ Entries up to November 2026 were reconstructed from the Git history and the merg
 ### Changed
 
 - Going back to a list of posts shows it at once, where you left it. Lists are kept for up to 5 minutes, or until the page is reloaded (#151).
-- Lists of posts only load the beginning of very long code, and the rest when the post is played or copied. Profiles and tag pages now crop long code, as Explore does (#NNN).
+- Lists of posts only load the beginning of very long code, and the rest when the post is played or copied. Profiles and tag pages now crop long code, as Explore does (#153).
 
 ### Fixed
 
