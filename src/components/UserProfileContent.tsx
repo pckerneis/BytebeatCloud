@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { ReactNode, useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { supabase } from '../lib/supabaseClient';
+import { getPostList, postListKey, savePostList } from '../services/postListCache';
+import { restorePostListScroll, usePostListScroll } from '../hooks/usePostListScroll';
 import { enrichWithTags } from '../utils/tags';
 import { validateExpression } from '../utils/expression-validator';
 import type { PostRow } from './PostList';
@@ -117,27 +119,51 @@ function TabContent({
   );
 }
 
-export function useUserPosts(profileId: string | null, currentUserId?: string) {
+/** Waits for auth, otherwise signed-in users load everything twice */
+export function useUserPosts(
+  profileId: string | null,
+  currentUserId: string | undefined,
+  authLoading: boolean,
+  isShown: boolean,
+) {
   const [posts, setPosts] = useState<PostRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);
   const loadingMoreRef = useRef(false);
+  const loadedPageRef = useRef(-1);
+  const listKey = profileId && !authLoading ? postListKey(currentUserId, 'posts', profileId) : null;
+  const takeBackNavigation = usePostListScroll(listKey, isShown);
 
   // Reset when profile changes
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPosts([]);
     setPage(0);
     setHasMore(true);
+    loadedPageRef.current = -1;
   }, [profileId]);
 
   // Fetch posts for current page
   useEffect(() => {
     if (!profileId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLoading(false);
+      return;
+    }
+    if (!listKey || page <= loadedPageRef.current) return;
+
+    const isFirstLoad = loadedPageRef.current < 0;
+    const isBack = isFirstLoad && takeBackNavigation();
+    const cached = isFirstLoad ? getPostList(listKey) : null;
+    if (cached) {
+      loadedPageRef.current = cached.page;
+      loadingMoreRef.current = false;
+      setPosts(cached.posts);
+      setPage(cached.page);
+      setHasMore(cached.hasMore);
+      setError('');
+      setLoading(false);
+      if (isBack && isShown) restorePostListScroll(cached.scrollY);
       return;
     }
 
@@ -168,11 +194,15 @@ export function useUserPosts(profileId: string | null, currentUserId?: string) {
       } else {
         const rawLength = (data ?? []).length;
         const rows = await enrichPosts((data ?? []) as PostRow[]);
-        setPosts((prev) => (page === 0 ? rows : [...prev, ...rows]));
+        if (cancelled) return;
+
+        const newPosts = page === 0 ? rows : [...posts, ...rows];
         // Check raw data length, not enriched length (enrichPosts filters invalid expressions)
-        if (rawLength < pageSize) {
-          setHasMore(false);
-        }
+        const newHasMore = rawLength >= pageSize;
+        loadedPageRef.current = page;
+        setPosts(newPosts);
+        setHasMore(newHasMore);
+        savePostList(listKey, { posts: newPosts, page, hasMore: newHasMore });
       }
 
       loadingMoreRef.current = false;
@@ -184,7 +214,8 @@ export function useUserPosts(profileId: string | null, currentUserId?: string) {
     return () => {
       cancelled = true;
     };
-  }, [profileId, page, currentUserId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profileId, page, listKey]);
 
   return { posts, loading, error, hasMore, loadingMoreRef, setPage };
 }
@@ -244,7 +275,8 @@ function useUserPlaylists(
 
 export function useUserFavorites(
   profileId: string | null,
-  currentUserId: string | null,
+  currentUserId: string | undefined,
+  authLoading: boolean,
   enabled: boolean,
 ) {
   const [posts, setPosts] = useState<PostRow[]>([]);
@@ -254,34 +286,51 @@ export function useUserFavorites(
   const [hasMore, setHasMore] = useState(true);
   const [isInitialized, setIsInitialized] = useState(false);
   const loadingMoreRef = useRef(false);
+  const loadedPageRef = useRef(-1);
+  // updateFavoriteInPostLists relies on the order of these parts
+  const listKey =
+    profileId && !authLoading ? postListKey(currentUserId, 'favorites', profileId) : null;
+  const takeBackNavigation = usePostListScroll(listKey, enabled);
 
   // Reset when profile changes
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setPosts([]);
     setPage(0);
     setHasMore(true);
     setError('');
     setLoading(false);
     loadingMoreRef.current = false;
+    loadedPageRef.current = -1;
     setIsInitialized(enabled && !!profileId);
   }, [profileId, enabled]);
 
   // Only start loading once the tab has been activated at least once
   useEffect(() => {
     if (enabled) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setIsInitialized(true);
     }
   }, [enabled]);
 
   useEffect(() => {
     if (!profileId) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
       setLoading(false);
       return;
     }
-    if (!isInitialized) return;
+    if (!isInitialized || !enabled || !listKey || page <= loadedPageRef.current) return;
+
+    const isFirstLoad = loadedPageRef.current < 0;
+    const isBack = isFirstLoad && takeBackNavigation();
+    const cached = isFirstLoad ? getPostList(listKey) : null;
+    if (cached) {
+      loadedPageRef.current = cached.page;
+      loadingMoreRef.current = false;
+      setPosts(cached.posts);
+      setPage(cached.page);
+      setHasMore(cached.hasMore);
+      setLoading(false);
+      if (isBack) restorePostListScroll(cached.scrollY);
+      return;
+    }
 
     let cancelled = false;
     const pageSize = 20;
@@ -344,11 +393,12 @@ export function useUserFavorites(
 
         if (cancelled) return;
 
-        setPosts((prev) => (page === 0 ? enrichedRows : [...prev, ...enrichedRows]));
-
-        if (favoriteBatch.length < pageSize) {
-          setHasMore(false);
-        }
+        const newPosts = page === 0 ? enrichedRows : [...posts, ...enrichedRows];
+        const newHasMore = favoriteBatch.length >= pageSize;
+        loadedPageRef.current = page;
+        setPosts(newPosts);
+        setHasMore(newHasMore);
+        savePostList(listKey, { posts: newPosts, page, hasMore: newHasMore });
       }
 
       loadingMoreRef.current = false;
@@ -360,7 +410,8 @@ export function useUserFavorites(
     return () => {
       cancelled = true;
     };
-  }, [profileId, currentUserId, page, isInitialized]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [profileId, listKey, page, isInitialized, enabled]);
 
   return { posts, loading, error, hasMore, loadingMoreRef, setPage };
 }
@@ -577,7 +628,7 @@ export function UserProfileContent({
   hideFollowButton,
 }: UserProfileContentProps) {
   const router = useRouter();
-  const { user } = useSupabaseAuth();
+  const { user, loading: authLoading } = useSupabaseAuth();
   const postsSentinelRef = useRef<HTMLDivElement | null>(null);
   const favoritesSentinelRef = useRef<HTMLDivElement | null>(null);
 
@@ -589,9 +640,14 @@ export function UserProfileContent({
   const [optimisticTab, setOptimisticTab] = useState<TabName>(activeTab);
 
   // Load data based on active tab
-  const postsQuery = useUserPosts(profileId, currentUserId);
+  const postsQuery = useUserPosts(profileId, currentUserId, authLoading, activeTab === 'posts');
 
-  const favoritesQuery = useUserFavorites(profileId, currentUserId, activeTab === 'favorites');
+  const favoritesQuery = useUserFavorites(
+    profileId,
+    currentUserId,
+    authLoading,
+    activeTab === 'favorites',
+  );
 
   const draftsQuery = useUserDrafts(
     profileId,

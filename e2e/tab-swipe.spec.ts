@@ -95,17 +95,11 @@ test.describe('Tab swipe functionality', () => {
       // Click Playlists tab
       await page.locator('.tab-button', { hasText: 'Playlists' }).click();
 
-      // Should show loading or content (depending on timing)
-      const hasLoading = await page
-        .locator('text=Loading…')
-        .isVisible()
-        .catch(() => false);
-      const hasContent = await page
-        .locator('text=You have no playlists yet.')
-        .isVisible()
-        .catch(() => false);
-
-      expect(hasLoading || hasContent).toBe(true);
+      // Should show loading or content (depending on timing). Checked together, as one can
+      // replace the other between two checks.
+      await expect(
+        page.getByText('Loading…').or(page.getByText('You have no playlists yet.')).first(),
+      ).toBeVisible();
     });
 
     test('should display drafts tab for own profile', async ({ page }) => {

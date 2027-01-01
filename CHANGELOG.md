@@ -8,8 +8,13 @@ Entries up to November 2026 were reconstructed from the Git history and the merg
 
 ## 2027.01
 
+### Changed
+
+- Going back to a list of posts shows it at once, where you left it. Lists are kept for up to 5 minutes, or until the page is reloaded (#151).
+
 ### Fixed
 
+- Profiles, tags and posts no longer load twice for signed-in users, nor does a tab of Explore when switching to it (#151).
 - Publishing a very long post no longer times out (#150).
 - The server also sets the creation dates of profiles, follows and reports (#150).
 

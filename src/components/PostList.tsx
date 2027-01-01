@@ -273,12 +273,13 @@ export function PostList({
       return;
     }
 
-    if (!user) {
+    // The page knows the viewer before this list has read the session itself
+    const userId = ((user as any)?.id as string | undefined) ?? currentUserId;
+    if (!userId) {
       await router.push('/login');
       return;
     }
 
-    const userId = (user as any).id as string;
     const current = favoriteState[post.id];
     const baseCount = post.favorites_count ?? 0;
     const currentCount = current ? current.count : baseCount;

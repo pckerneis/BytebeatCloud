@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 
 interface UseTabStateOptions<T> {
@@ -22,27 +22,27 @@ export function useTabState<T extends string>(
 ) {
   const { queryParam = 'tab', onTabChange } = options;
   const router = useRouter();
-  const isFirstRender = useRef(true);
 
-  const [activeTab, setActiveTabState] = useState<T>(() => {
-    const param = router.query[queryParam] as string;
-    return tabs.includes(param as T) ? (param as T) : defaultTab;
-  });
+  const param = router.query[queryParam] as string;
+  const tabFromUrl = tabs.includes(param as T) ? (param as T) : defaultTab;
+  const [activeTab, setActiveTabState] = useState<T>(tabFromUrl);
 
-  // Sync with URL when query param changes externally
-  useEffect(() => {
-    const param = router.query[queryParam] as string;
-    const newTab = tabs.includes(param as T) ? (param as T) : defaultTab;
-
-    if (newTab !== activeTab) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setActiveTabState(newTab);
-      onTabChange?.(newTab);
-    } else if (isFirstRender.current) {
-      // Call onTabChange on first render to initialize
-      isFirstRender.current = false;
+  // Follow the URL only when it changes. It is updated a bit after the state, so comparing the
+  // two would go back to the previous tab for a moment, and load its content again.
+  const [lastTabFromUrl, setLastTabFromUrl] = useState<T>(tabFromUrl);
+  const [externalChanges, setExternalChanges] = useState(0);
+  if (tabFromUrl !== lastTabFromUrl) {
+    setLastTabFromUrl(tabFromUrl);
+    if (tabFromUrl !== activeTab) {
+      setActiveTabState(tabFromUrl);
+      setExternalChanges((count) => count + 1);
     }
-  }, [router.query, queryParam, tabs, defaultTab, activeTab, onTabChange]);
+  }
+
+  useEffect(() => {
+    if (externalChanges > 0) onTabChange?.(activeTab);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [externalChanges]);
 
   const setActiveTab = (tab: T) => {
     if (tab === activeTab) return;
