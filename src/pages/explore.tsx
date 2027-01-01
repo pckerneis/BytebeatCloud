@@ -8,9 +8,10 @@ import { useInfiniteScroll } from '../hooks/useInfiniteScroll';
 import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { enrichWithTags } from '../utils/tags';
 import Link from 'next/link';
-import { validateExpression } from '../utils/expression-validator';
 import { restorePostListScroll, usePostListScroll } from '../hooks/usePostListScroll';
+import { POST_LIST_COLUMNS, canBeListed } from '../services/postExpressions';
 import { deletePostList, getPostList, postListKey, savePostList } from '../services/postListCache';
+import { POST_LIST_CODE_HEIGHT } from '../constants';
 import { useTabState } from '../hooks/useTabState';
 import { useSwipeGesture } from '../hooks/useSwipeGesture';
 import { PostDetailView } from '../components/PostDetailView';
@@ -345,7 +346,7 @@ export default function ExplorePage() {
             .filter((id: string | null): id is string => !!id);
 
           if (ids.length > 0) {
-            let request = supabase.from('posts_with_meta').select().in('id', ids);
+            let request = supabase.from('posts_with_meta').select(POST_LIST_COLUMNS).in('id', ids);
             if (categories.length > 0) request = request.or(toCategoryCondition(categories));
             const result = await request;
 
@@ -365,33 +366,42 @@ export default function ExplorePage() {
         }
       } else if (activeTab === 'feed') {
         if (user) {
-          const rpcResult = await supabase.rpc('get_personalized_feed', {
-            viewer_id: (user as any).id,
-            page: actualPage,
-            ...categoryParam,
-          });
+          const rpcResult = await supabase
+            .rpc('get_personalized_feed', {
+              viewer_id: (user as any).id,
+              page: actualPage,
+              ...categoryParam,
+            })
+            .select(POST_LIST_COLUMNS);
           data = (rpcResult.data ?? []) as PostRow[];
           error = rpcResult.error;
         } else {
-          const rpcResult = await supabase.rpc('get_global_feed', {
-            page: actualPage,
-            ...categoryParam,
-          });
+          const rpcResult = await supabase
+            .rpc('get_global_feed', {
+              page: actualPage,
+              ...categoryParam,
+            })
+            .select(POST_LIST_COLUMNS);
           data = (rpcResult.data ?? []) as PostRow[];
           error = rpcResult.error;
         }
       } else if (activeTab === 'recent') {
-        let request = supabase.from('posts_with_meta').select().eq('is_draft', false);
+        let request = supabase
+          .from('posts_with_meta')
+          .select(POST_LIST_COLUMNS)
+          .eq('is_draft', false);
         if (categories.length > 0) request = request.or(toCategoryCondition(categories));
         const result = await request.order('published_at', { ascending: false }).range(from, to);
 
         data = (result.data ?? []) as PostRow[];
         error = result.error;
       } else if (activeTab === 'random') {
-        const rpcResult = await supabase.rpc('get_random_posts', {
-          count: 20,
-          ...categoryParam,
-        });
+        const rpcResult = await supabase
+          .rpc('get_random_posts', {
+            count: 20,
+            ...categoryParam,
+          })
+          .select(POST_LIST_COLUMNS);
         data = (rpcResult.data ?? []) as PostRow[];
         error = rpcResult.error;
         setHasMore(false);
@@ -417,7 +427,7 @@ export default function ExplorePage() {
         if (cancelled || fetchId !== currentFetchRef.current) return;
 
         // Security: drop posts with invalid expressions
-        rows = rows.filter((r) => validateExpression(r.expression, r.mode).valid);
+        rows = rows.filter(canBeListed);
 
         const newPosts = actualPage === 0 ? rows : [...posts, ...rows];
         const newHasMore = rows.length >= pageSize;
@@ -688,7 +698,7 @@ export default function ExplorePage() {
                   currentUserId={user ? (user as any).id : undefined}
                   onPostClick={handlePostClick}
                   onCommentClick={handleCommentClick}
-                  postMaxHeight={250}
+                  postMaxHeight={POST_LIST_CODE_HEIGHT}
                 />
               </div>
             )}

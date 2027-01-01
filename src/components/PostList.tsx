@@ -20,7 +20,7 @@ import { getCategoryLabel, type PostCategory } from '../model/postCategory';
 import { searchLink } from '../model/searchFilters';
 import { toTextmodeProgram, type TextmodeProgram } from '../model/textmode';
 import { formatRelativeTime } from '../utils/time';
-import { validateExpression } from '../utils/expression-validator';
+import { loadExpressionToPlay } from '../services/postExpressions';
 import { formatPostTitle, formatPostByAuthor } from '../utils/post-format';
 import { HighlightedText } from './HighlightedText';
 
@@ -28,7 +28,9 @@ export interface PostRow {
   id: string;
   title: string;
   description?: string | null;
+  /** Only the beginning of the code when expression_truncated is set */
   expression: string;
+  expression_truncated?: boolean;
   is_draft?: boolean;
   sample_rate: number;
   mode: ModeOption;
@@ -63,6 +65,8 @@ interface PostListProps {
   onCommentClick?: (post: PostRow) => void;
   highlights?: Record<string, PostHighlight>;
   postMaxHeight?: number;
+  /** Same as postMaxHeight, for code only */
+  codeMaxHeight?: number;
   variant?: 'feed' | 'detail';
 }
 
@@ -159,6 +163,7 @@ export function PostList({
   onCommentClick,
   highlights,
   postMaxHeight,
+  codeMaxHeight = postMaxHeight,
   variant = 'feed',
 }: Readonly<PostListProps>) {
   const { toggle, stop, isPlaying } = useBytebeatPlayer();
@@ -245,16 +250,15 @@ export function PostList({
 
     // Ensure any existing playback is fully stopped before starting a new one
     stopPlayTracking();
+    const loadingExpression = loadExpressionToPlay(post);
     await stop();
 
-    // Security: block playback for invalid expressions
-    if (!validateExpression(post.expression, post.mode).valid) {
-      return;
-    }
+    const expression = await loadingExpression;
+    if (expression === null) return;
 
     const sr = post.sample_rate;
 
-    const started = await toggle(post.expression, post.mode, sr);
+    const started = await toggle(expression, post.mode, sr);
     setActivePostId(post.id);
     const postsWithFavoriteState = posts.map((p) => {
       const local = favoriteState[p.id];
@@ -570,11 +574,12 @@ export function PostList({
               {(variant === 'detail' || !textmodeProgram) && (
                 <LazyPostExpressionPlayer
                   expression={post.expression}
+                  truncatedPostId={post.expression_truncated ? post.id : undefined}
                   isActive={isActive}
                   onTogglePlay={() => handleExpressionClick(post)}
                   disableCopy={post.license === 'all-rights-reserved'}
                   skipMinification={skipMinification}
-                  height={postMaxHeight}
+                  height={codeMaxHeight}
                 />
               )}
               <div className="post-actions">

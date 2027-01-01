@@ -4,6 +4,8 @@ import { ReadonlyExpression } from './ExpressionEditor';
 
 interface PostExpressionPlayerProps {
   expression: string;
+  /** Set when `expression` is only the beginning of the code of this post */
+  truncatedPostId?: string;
   isActive: boolean;
   onTogglePlay: () => void | Promise<void>;
   height?: number;
@@ -13,6 +15,7 @@ interface PostExpressionPlayerProps {
 
 export function PostExpressionPlayer({
   expression,
+  truncatedPostId,
   isActive,
   onTogglePlay,
   height,
@@ -47,6 +50,7 @@ export function PostExpressionPlayer({
     >
       <ReadonlyExpression
         expression={expression}
+        truncatedPostId={truncatedPostId}
         disableCopy={disableCopy}
         skipMinification={skipMinification}
       />

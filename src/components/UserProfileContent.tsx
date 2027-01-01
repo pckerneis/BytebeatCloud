@@ -1,10 +1,10 @@
 import Link from 'next/link';
 import { ReactNode, useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { supabase } from '../lib/supabaseClient';
+import { POST_LIST_COLUMNS, canBeListed } from '../services/postExpressions';
 import { getPostList, postListKey, savePostList } from '../services/postListCache';
 import { restorePostListScroll, usePostListScroll } from '../hooks/usePostListScroll';
 import { enrichWithTags } from '../utils/tags';
-import { validateExpression } from '../utils/expression-validator';
 import type { PostRow } from './PostList';
 import { useRouter } from 'next/router';
 import { useSupabaseAuth } from '../hooks/useSupabaseAuth';
@@ -19,14 +19,14 @@ import { searchLink } from '../model/searchFilters';
 import { SnippetCodeEditor } from './ExpressionEditor';
 import type { SnippetRow } from '../model/snippet';
 import { getUserSnippets, createSnippet, deleteSnippet } from '../services/snippetsClient';
-import { SNIPPET_DESCRIPTION_MAX, SNIPPET_NAME_MAX } from '../constants';
+import { POST_LIST_CODE_HEIGHT, SNIPPET_DESCRIPTION_MAX, SNIPPET_NAME_MAX } from '../constants';
 
 // Shared enrichment pipeline
 async function enrichPosts(rows: PostRow[]): Promise<PostRow[]> {
   if (rows.length > 0) {
     rows = (await enrichWithTags(rows)) as PostRow[];
   }
-  return rows.filter((r) => validateExpression(r.expression, r.mode).valid);
+  return rows.filter(canBeListed);
 }
 
 // Generic lazy-loading hook for favorites/drafts
@@ -113,7 +113,7 @@ function TabContent({
   if (posts.length === 0) return <p className="text-centered">{emptyMessage}</p>;
   return (
     <>
-      <PostList posts={posts} currentUserId={currentUserId} />
+      <PostList posts={posts} currentUserId={currentUserId} codeMaxHeight={POST_LIST_CODE_HEIGHT} />
       {children}
     </>
   );
@@ -179,7 +179,7 @@ export function useUserPosts(
 
       const { data, error: fetchError } = await supabase
         .from('posts_with_meta')
-        .select()
+        .select(POST_LIST_COLUMNS)
         .eq('profile_id', profileId)
         .eq('is_draft', false)
         .order('created_at', { ascending: false })
@@ -374,7 +374,7 @@ export function useUserFavorites(
 
       const { data: postsData, error: postsError } = await supabase
         .from('posts_with_meta')
-        .select()
+        .select(POST_LIST_COLUMNS)
         .in('id', postIds)
         .eq('is_draft', false);
 
@@ -425,7 +425,7 @@ export function useUserDrafts(
     async (pid: string) =>
       supabase
         .from('posts_with_meta')
-        .select()
+        .select(POST_LIST_COLUMNS)
         .eq('profile_id', pid)
         .eq('is_draft', true)
         .order('created_at', { ascending: false }),

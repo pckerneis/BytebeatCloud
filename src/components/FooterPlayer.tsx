@@ -6,6 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { getPreviewSource, subscribePreviewSource } from '../hooks/previewSource';
 import { PostRow } from './PostList';
 import { formatPostTitle } from '../utils/post-format';
+import { loadExpressionToPlay, preloadExpression } from '../services/postExpressions';
 import { favoritePost, unfavoritePost } from '../services/favoritesClient';
 import { VolumeButton } from './VolumeButton';
 import { WaveformCanvas } from './WaveformCanvas';
@@ -131,11 +132,14 @@ export default function FooterPlayer() {
 
       cancelAutoTransition();
       stopPlayTracking();
+      const loadingExpression = loadExpressionToPlay(post);
       await stop();
+      const expression = await loadingExpression;
+      if (expression === null) return;
 
       playStartTimeRef.current = Date.now();
       const sr = post.sample_rate;
-      const started = await toggle(post.expression, post.mode, sr);
+      const started = await toggle(expression, post.mode, sr);
       setCurrentPostById(post.id);
       if (started) {
         startPlayTracking(post.id);
@@ -148,6 +152,12 @@ export default function FooterPlayer() {
   useEffect(() => {
     playPostRef.current = playPost;
   }, [playPost]);
+
+  // So that the next post starts without waiting for its code
+  const nextPost = currentIndex >= 0 ? playlist[currentIndex + 1] : undefined;
+  useEffect(() => {
+    if (isPlaying && nextPost) preloadExpression(nextPost);
+  }, [isPlaying, nextPost]);
 
   // Auto-next timer with 3s fade-out before the switch
   useEffect(() => {

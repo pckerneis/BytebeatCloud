@@ -11,6 +11,8 @@ import { useBytebeatPlayer } from '../hooks/useBytebeatPlayer';
 import { usePlayerStore } from '../hooks/usePlayerStore';
 import { FeaturedPosts } from '../components/FeaturedPosts';
 import { getRandomPlaylistPosts } from '../services/playlistsClient';
+import { POST_LIST_COLUMNS, canBeListed } from '../services/postExpressions';
+import { POST_LIST_CODE_HEIGHT } from '../constants';
 import { getPostList, postListKey, savePostList } from '../services/postListCache';
 import { LatestWeeklyPodium } from '../components/WeeklyPodium';
 import { useCurrentWeeklyChallenge } from '../hooks/useCurrentWeeklyChallenge';
@@ -91,7 +93,9 @@ export default function Home() {
       setTrendingLoading(true);
       setTrendingError('');
 
-      const rpcResult = await supabase.rpc('get_global_feed', { page: 0 });
+      const rpcResult = await supabase
+        .rpc('get_global_feed', { page: 0 })
+        .select(POST_LIST_COLUMNS);
 
       if (cancelled) return;
 
@@ -109,7 +113,7 @@ export default function Home() {
       }
 
       // Security: drop posts with invalid expressions
-      rows = rows.filter((r) => validateExpression(r.expression, r.mode).valid);
+      rows = rows.filter(canBeListed);
 
       if (cancelled) return;
       setTrendingPosts(rows);
@@ -371,6 +375,7 @@ export default function Home() {
                 <PostList
                   posts={trendingPosts}
                   currentUserId={user ? (user as any).id : undefined}
+                  codeMaxHeight={POST_LIST_CODE_HEIGHT}
                 />
                 <p className="text-centered">
                   <Link href="/explore">Explore more posts →</Link>

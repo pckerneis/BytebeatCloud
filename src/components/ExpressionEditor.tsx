@@ -7,6 +7,7 @@ import { insertNewline } from '@codemirror/commands';
 import { Prec } from '@codemirror/state';
 import { acceptCompletion } from '@codemirror/autocomplete';
 import { ValidationIssue } from '../utils/expression-validator';
+import { loadExpression } from '../services/postExpressions';
 import { minimizeExpression } from '../utils/minimize-expression';
 import { expressionLinter } from '../utils/expression-linter';
 import { bytebeatAutocompletion, closeTypedCompletion } from '../utils/expression-completions';
@@ -106,6 +107,8 @@ export function SnippetCodeEditor({ value, onChange }: SnippetCodeEditorProps) {
 
 interface ReadonlyExpressionProps {
   expression: string;
+  /** Set when `expression` is only the beginning of the code of this post. Copying gets it all. */
+  truncatedPostId?: string;
   disableCopy?: boolean;
   skipMinification?: boolean;
 }
@@ -118,10 +121,17 @@ const readonlyBasicSetup = {
   highlightActiveLine: false,
 } as const;
 
+/** Safari only allows copying during a click, so it has to be given text that is still loading */
+function copyLater(text: Promise<string>): Promise<void> {
+  const blob = text.then((value) => new Blob([value], { type: 'text/plain' }));
+  return navigator.clipboard.write([new ClipboardItem({ 'text/plain': blob })]);
+}
+
 export const ReadonlyExpression = memo(function ReadonlyExpression({
   expression,
   disableCopy,
   skipMinification,
+  truncatedPostId,
 }: ReadonlyExpressionProps) {
   const minimized = useMemo(() => minimizeExpression(expression), [expression]);
   const [copied, setCopied] = useState(false);
@@ -132,12 +142,17 @@ export const ReadonlyExpression = memo(function ReadonlyExpression({
   const handleCopy = useCallback(
     (event: React.MouseEvent) => {
       event.stopPropagation();
-      navigator.clipboard.writeText(expression).then(() => {
-        setCopied(true);
-        setTimeout(() => setCopied(false), 3000);
-      });
+      const copying = truncatedPostId
+        ? copyLater(loadExpression({ id: truncatedPostId, expression, expression_truncated: true }))
+        : navigator.clipboard.writeText(expression);
+      copying
+        .then(() => {
+          setCopied(true);
+          setTimeout(() => setCopied(false), 3000);
+        })
+        .catch((error) => console.warn('Error copying code', error));
     },
-    [expression],
+    [expression, truncatedPostId],
   );
 
   return (

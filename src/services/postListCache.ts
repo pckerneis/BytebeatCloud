@@ -60,6 +60,24 @@ export function deletePostList(key: string) {
 
 export function clearPostLists() {
   entries.clear();
+  expressions.clear();
+}
+
+// Whole code of the posts that lists only hold the beginning of
+const expressions = new Map<string, { loading: Promise<string>; loadedAt: number }>();
+
+/** Returns the code of a post if it was loaded in the last minutes, or loads it */
+export function keepExpression(postId: string, load: () => Promise<string>): Promise<string> {
+  const kept = expressions.get(postId);
+  if (kept && Date.now() - kept.loadedAt < POST_LIST_TTL_MS) return kept.loading;
+
+  const entry = { loading: load(), loadedAt: Date.now() };
+  expressions.set(postId, entry);
+  // A failed load can be tried again
+  entry.loading.catch(() => {
+    if (expressions.get(postId) === entry) expressions.delete(postId);
+  });
+  return entry.loading;
 }
 
 /** Applies a favorite of the viewer to the lists, instead of loading them again */
