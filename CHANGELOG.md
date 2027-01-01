@@ -6,6 +6,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 Entries up to November 2026 were reconstructed from the Git history and the merged pull requests.
 
+## 2027.01
+
+### Changed
+
+- Going back to a list of posts shows it at once, where you left it. Lists are kept for up to 5 minutes, or until the page is reloaded (#NNN).
+
+### Fixed
+
+- Profiles, tags and posts no longer load twice for signed-in users, nor does a tab of Explore when switching to it (#NNN).
+
 ## 2026.12
 
 ### Added

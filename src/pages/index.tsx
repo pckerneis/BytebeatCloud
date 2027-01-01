@@ -11,6 +11,7 @@ import { useBytebeatPlayer } from '../hooks/useBytebeatPlayer';
 import { usePlayerStore } from '../hooks/usePlayerStore';
 import { FeaturedPosts } from '../components/FeaturedPosts';
 import { getRandomPlaylistPosts } from '../services/playlistsClient';
+import { getPostList, postListKey, savePostList } from '../services/postListCache';
 import { LatestWeeklyPodium } from '../components/WeeklyPodium';
 import { useCurrentWeeklyChallenge } from '../hooks/useCurrentWeeklyChallenge';
 import { formatPostByAuthor } from '../utils/post-format';
@@ -48,20 +49,41 @@ export default function Home() {
   const [activeTopPickId, setActiveTopPickId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!FEATURED_PLAYLIST_ID) return;
+    // Wait for auth, as the posts tell whether the viewer favorited them
+    if (!FEATURED_PLAYLIST_ID || authLoading) return;
+
+    const listKey = postListKey(userId, 'featured');
+    const cached = getPostList(listKey);
+    if (cached) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setFeaturedPosts(cached.posts);
+      return;
+    }
 
     let cancelled = false;
     void getRandomPlaylistPosts(FEATURED_PLAYLIST_ID, FEATURED_COUNT).then((posts) => {
-      if (!cancelled) setFeaturedPosts(posts);
+      if (cancelled) return;
+      setFeaturedPosts(posts);
+      // An empty list can be a failed request
+      if (posts.length > 0) savePostList(listKey, { posts, page: 0, hasMore: false });
     });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [userId, authLoading]);
 
   useEffect(() => {
     // Wait for auth, otherwise signed-in users load everything twice
     if (authLoading || !showTrending) return;
+
+    const listKey = postListKey(userId, 'trending');
+    const cached = getPostList(listKey);
+    if (cached) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setTrendingPosts(cached.posts);
+      setTrendingLoading(false);
+      return;
+    }
 
     let cancelled = false;
 
@@ -89,7 +111,9 @@ export default function Home() {
       // Security: drop posts with invalid expressions
       rows = rows.filter((r) => validateExpression(r.expression, r.mode).valid);
 
+      if (cancelled) return;
       setTrendingPosts(rows);
+      savePostList(listKey, { posts: rows, page: 0, hasMore: false });
       setTrendingLoading(false);
     };
 

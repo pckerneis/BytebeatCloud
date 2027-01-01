@@ -157,7 +157,7 @@ export function PostDetailView({
 
   const { weekNumber: currentWeekNumber, theme: currentWeekTheme } = useCurrentWeeklyChallenge();
 
-  const { user } = useSupabaseAuth();
+  const { user, loading: authLoading } = useSupabaseAuth();
   const userId: string | undefined = (user as any)?.id;
   const { username: currentUsername } = useCurrentUserProfile();
   useMemo(() => (user ? (user as any).id : null), [user]);
@@ -306,7 +306,8 @@ export function PostDetailView({
   };
 
   useEffect(() => {
-    if (!postId) return;
+    // Wait for auth, otherwise signed-in users load everything twice
+    if (!postId || authLoading) return;
 
     let cancelled = false;
 
@@ -402,7 +403,7 @@ export function PostDetailView({
     return () => {
       cancelled = true;
     };
-  }, [postId, user]);
+  }, [postId, user, authLoading]);
 
   useEffect(() => {
     if (!postId || posts.length === 0) return;

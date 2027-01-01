@@ -1,11 +1,20 @@
 import { supabase } from '../lib/supabaseClient';
+import { updateFavoriteInPostLists } from './postListCache';
 
 export async function favoritePost(userId: string, postId: string) {
-  return supabase.from('favorites').insert({ profile_id: userId, post_id: postId });
+  const result = await supabase.from('favorites').insert({ profile_id: userId, post_id: postId });
+  if (!result.error) updateFavoriteInPostLists(userId, postId, true);
+  return result;
 }
 
 export async function unfavoritePost(userId: string, postId: string) {
-  return supabase.from('favorites').delete().eq('profile_id', userId).eq('post_id', postId);
+  const result = await supabase
+    .from('favorites')
+    .delete()
+    .eq('profile_id', userId)
+    .eq('post_id', postId);
+  if (!result.error) updateFavoriteInPostLists(userId, postId, false);
+  return result;
 }
 
 export async function getFavoritedByUsers(postId: string): Promise<{ username: string }[]> {

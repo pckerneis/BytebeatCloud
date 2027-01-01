@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { changesPostLists, clearPostLists } from '../services/postListCache';
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -10,10 +11,19 @@ if (!supabaseUrl || !supabaseAnonKey) {
   );
 }
 
+// Here rather than after each write, so that no write can leave outdated lists behind
+const fetchAndExpireLists: typeof fetch = async (input, init) => {
+  const response = await fetch(input, init);
+  const url = input instanceof Request ? input.url : String(input);
+  if (changesPostLists(init?.method ?? 'GET', url)) clearPostLists();
+  return response;
+};
+
 export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
   auth: {
     persistSession: true,
     autoRefreshToken: true,
     ...(authStorageKey ? { storageKey: authStorageKey } : {}),
   },
+  global: { fetch: fetchAndExpireLists },
 });
