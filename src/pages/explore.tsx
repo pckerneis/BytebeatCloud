@@ -13,6 +13,7 @@ import { canBeListed, selectPostList } from '../services/postExpressions';
 import { deletePostList, getPostList, postListKey, savePostList } from '../services/postListCache';
 import { POST_LIST_CODE_HEIGHT } from '../constants';
 import { useTabState } from '../hooks/useTabState';
+import { useRecentMarker } from '../hooks/useRecentMarker';
 import { useSwipeGesture } from '../hooks/useSwipeGesture';
 import { PostDetailView } from '../components/PostDetailView';
 import { PlaylistCard } from '../components/PlaylistCard';
@@ -518,6 +519,10 @@ export default function ExplorePage() {
     setActiveTab(tab);
   };
 
+  const isRecentShown =
+    contentType === 'posts' && activeTab === 'recent' && !isDetailOpen && !loading && !error;
+  const recentMarker = useRecentMarker(isRecentShown ? posts : null, categories.length > 0);
+
   // Get available tabs based on whether there's an active challenge
   const availableTabs = hasActiveChallenge ? tabs : tabs.filter((t) => t !== 'weekly');
 
@@ -705,6 +710,7 @@ export default function ExplorePage() {
                   onPostClick={handlePostClick}
                   onCommentClick={handleCommentClick}
                   postMaxHeight={POST_LIST_CODE_HEIGHT}
+                  marker={recentMarker}
                 />
               </div>
             )}
