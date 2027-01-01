@@ -5,7 +5,6 @@ import {
   ensureTestUserProfile,
   supabaseAdmin,
 } from './utils/supabaseAdmin';
-import { clearSupabaseSession } from './utils/auth';
 
 const EMAIL = 'e2e+marker@example.com';
 const PASSWORD = 'password123';
@@ -33,11 +32,11 @@ test.beforeAll(async () => {
   userId = user.id;
 });
 
-test.beforeEach(async ({ page }) => {
+// Logged out without clearSupabaseSession, which empties the storage on every page load
+test.beforeEach(async () => {
   await clearProfilesTable();
   await supabaseAdmin.from('posts').delete().eq('profile_id', userId);
   await ensureTestUserProfile(EMAIL, 'e2e_marker_user');
-  await clearSupabaseSession(page);
   await publish('Old post');
 });
 
