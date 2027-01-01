@@ -4,6 +4,8 @@ import Head from 'next/head';
 import { supabase } from '../lib/supabaseClient';
 import { PostList, type PostHighlight, type PostRow } from '../components/PostList';
 import { useSupabaseAuth } from '../hooks/useSupabaseAuth';
+import { restorePostListScroll, usePostListScroll } from '../hooks/usePostListScroll';
+import { deletePostList, getPostList, postListKey, savePostList } from '../services/postListCache';
 import { useInfiniteScroll } from '../hooks/useInfiniteScroll';
 import { enrichWithTags } from '../utils/tags';
 import { validateExpression } from '../utils/expression-validator';
@@ -25,11 +27,27 @@ import { MODE_FILTERS } from '../model/expression';
 import { CATEGORY_FILTERS } from '../model/postCategory';
 import { fetchPostLabel, findUnknownUsername } from '../services/searchClient';
 
+/** All terms are always marked, whatever part of them the search matched */
+function toHighlights(posts: PostRow[], terms: string): Record<string, PostHighlight> {
+  const tokens = terms.split(/\s+/).filter((t) => t.length > 0);
+  if (tokens.length === 0) return {};
+  return Object.fromEntries(
+    posts.map((post) => [
+      post.id,
+      {
+        title: hasVisibleTitle(post.title) ? highlightTerms(post.title, tokens) : undefined,
+        description: post.description ? highlightTerms(post.description, tokens) : undefined,
+      },
+    ]),
+  );
+}
+
 const PERIOD_LABELS = { week: 'Past week', month: 'Past month', year: 'Past year' };
 
 export default function SearchPage() {
   const router = useRouter();
-  const { user } = useSupabaseAuth();
+  const { user, loading: authLoading } = useSupabaseAuth();
+  const userId = user ? ((user as any).id as string) : undefined;
 
   // The address holds the state of the search. searchKey only changes with it, unlike router.query.
   const searchKey = JSON.stringify(parseSearchQuery(router.query));
@@ -59,28 +77,29 @@ export default function SearchPage() {
   }, [forkOfPostId]);
 
   const [posts, setPosts] = useState<PostRow[]>([]);
-  const [highlights, setHighlights] = useState<Record<string, PostHighlight>>({});
+  const highlights = useMemo(() => toHighlights(posts, terms), [posts, terms]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);
-  const [totalLoaded, setTotalLoaded] = useState(0);
   const loadingMoreRef = useRef(false);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
-  const initialLoadDoneRef = useRef(false);
+  const loadedPageRef = useRef(-1);
+  // Changes when the visitor submits the same search again
+  const [refreshCount, setRefreshCount] = useState(0);
   const currentFetchRef = useRef(0);
+  const listKey = postListKey(userId, 'search', searchKey);
+  const takeBackNavigation = usePostListScroll(isSearching ? listKey : null);
 
   const resetPagination = useCallback(() => {
     setLoading(true);
     setPosts([]);
-    setHighlights({});
     setPage(0);
     setHasMore(true);
     setError('');
-    setTotalLoaded(0);
     setUnknownUsername(null);
     loadingMoreRef.current = false;
-    initialLoadDoneRef.current = false;
+    loadedPageRef.current = -1;
     currentFetchRef.current += 1;
     const mainEl = document.querySelector('main');
     if (mainEl) {
@@ -103,7 +122,22 @@ export default function SearchPage() {
       return;
     }
 
-    if (page === 0 && initialLoadDoneRef.current && posts.length > 0) {
+    if (authLoading) return;
+
+    const isFirstLoad = loadedPageRef.current < 0;
+    if (!isFirstLoad && page <= loadedPageRef.current) return;
+
+    const isBack = isFirstLoad && takeBackNavigation();
+    const cached = isFirstLoad ? getPostList(listKey) : null;
+    if (cached) {
+      currentFetchRef.current += 1;
+      loadedPageRef.current = cached.page;
+      loadingMoreRef.current = false;
+      setPosts(cached.posts);
+      setPage(cached.page);
+      setHasMore(cached.hasMore);
+      setLoading(false);
+      if (isBack) restorePostListScroll(cached.scrollY);
       return;
     }
 
@@ -111,7 +145,7 @@ export default function SearchPage() {
     currentFetchRef.current += 1;
     const fetchId = currentFetchRef.current;
     const pageSize = 20;
-    const actualPage = !initialLoadDoneRef.current ? 0 : page;
+    const actualPage = loadedPageRef.current + 1;
 
     const loadPage = async () => {
       loadingMoreRef.current = true;
@@ -138,21 +172,6 @@ export default function SearchPage() {
       } else {
         const rawRows = (data ?? []) as Array<PostRow & { rank?: number }>;
 
-        // Tokenize the query for client-side highlighting (all terms, always complete)
-        const termTokens = terms
-          .trim()
-          .split(/\s+/)
-          .filter((t) => t.length > 0);
-
-        // Build highlight map using client-side computation so all terms are always marked
-        const newHighlights: Record<string, PostHighlight> = {};
-        for (const row of terms ? rawRows : []) {
-          newHighlights[row.id] = {
-            title: hasVisibleTitle(row.title) ? highlightTerms(row.title, termTokens) : undefined,
-            description: row.description ? highlightTerms(row.description, termTokens) : undefined,
-          };
-        }
-
         let rows: PostRow[] = rawRows.map(({ rank, ...rest }) => rest as PostRow);
 
         if (cancelled || fetchId !== currentFetchRef.current) return;
@@ -175,24 +194,28 @@ export default function SearchPage() {
             });
         }
 
+        let unknown: string | null = null;
         // A mistyped name is the likely reason for an empty list, and is easy to miss
         // when there are results for the other authors
         if (actualPage === 0 && (rows.length === 0 || filters.by.length > 1)) {
           const usernames = filters.forkOf.startsWith('@')
             ? [...filters.by, filters.forkOf.slice(1)]
             : filters.by;
-          const unknown = await findUnknownUsername(usernames);
+          unknown = await findUnknownUsername(usernames);
           if (cancelled || fetchId !== currentFetchRef.current) return;
           setUnknownUsername(unknown);
         }
 
         const newPosts = actualPage === 0 ? rows : [...posts, ...rows];
         setPosts(newPosts);
-        setHighlights((prev) => (actualPage === 0 ? newHighlights : { ...prev, ...newHighlights }));
-        setTotalLoaded(actualPage === 0 ? rows.length : totalLoaded + rows.length);
         // Posts dropped above still count: there can be more after them
-        setHasMore(rawRows.length >= pageSize);
-        initialLoadDoneRef.current = true;
+        const newHasMore = rawRows.length >= pageSize;
+        setHasMore(newHasMore);
+        loadedPageRef.current = actualPage;
+        // The warning about an unknown name is not kept in memory
+        if (!unknown) {
+          savePostList(listKey, { posts: newPosts, page: actualPage, hasMore: newHasMore });
+        }
       }
 
       loadingMoreRef.current = false;
@@ -205,7 +228,7 @@ export default function SearchPage() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchKey, page, router.isReady]);
+  }, [listKey, page, router.isReady, authLoading, refreshCount]);
 
   useInfiniteScroll({ hasMore, loadingMoreRef, sentinelRef, setPage });
 
@@ -224,7 +247,11 @@ export default function SearchPage() {
   const handleSubmit = (newFilters: SearchFilters) => {
     const { terms: newTerms } = newFilters;
     if (JSON.stringify(toSearchQuery(newFilters)) === JSON.stringify(toSearchQuery(filters))) {
-      if (isSearching) resetPagination();
+      if (isSearching) {
+        deletePostList(listKey);
+        resetPagination();
+        setRefreshCount((count) => count + 1);
+      }
       return;
     }
     search(newFilters, newTerms === terms ? 'replace' : 'push');
@@ -352,11 +379,7 @@ export default function SearchPage() {
                     <option value="favorites">Most favorites</option>
                   </select>
                 </div>
-                <PostList
-                  posts={posts}
-                  currentUserId={user ? (user as any).id : undefined}
-                  highlights={highlights}
-                />
+                <PostList posts={posts} currentUserId={userId} highlights={highlights} />
               </>
             )}
             <div ref={sentinelRef} style={{ height: 1 }} data-testid="scroll-sentinel" />

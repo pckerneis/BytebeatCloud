@@ -9,6 +9,8 @@ import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { enrichWithTags } from '../utils/tags';
 import Link from 'next/link';
 import { validateExpression } from '../utils/expression-validator';
+import { restorePostListScroll, usePostListScroll } from '../hooks/usePostListScroll';
+import { deletePostList, getPostList, postListKey, savePostList } from '../services/postListCache';
 import { useTabState } from '../hooks/useTabState';
 import { useSwipeGesture } from '../hooks/useSwipeGesture';
 import { PostDetailView } from '../components/PostDetailView';
@@ -60,7 +62,9 @@ export default function ExplorePage() {
   const sentinelRef = useRef<HTMLDivElement | null>(null);
   const [hasActiveChallenge, setHasActiveChallenge] = useState<boolean | null>(null);
   const [weekTheme, setWeekTheme] = useState('');
-  const initialLoadDoneRef = useRef(false);
+  const loadedPageRef = useRef(-1);
+  // Changes when the visitor asks for a new list: refresh, or shuffle
+  const [refreshCount, setRefreshCount] = useState(0);
   const currentFetchRef = useRef(0);
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
   const [scrollToComments, setScrollToComments] = useState(false);
@@ -82,7 +86,7 @@ export default function ExplorePage() {
     setHasMore(true);
     setError('');
     loadingMoreRef.current = false;
-    initialLoadDoneRef.current = false;
+    loadedPageRef.current = -1;
     currentFetchRef.current += 1;
     // Scroll to top when switching tabs
     const mainEl = document.querySelector('main');
@@ -165,13 +169,27 @@ export default function ExplorePage() {
     void router.replace({ pathname: router.pathname, query }, undefined, { shallow: true });
   };
 
+  // Stable userId that doesn't change during auth loading
+  const userId = user ? ((user as any).id as string) : undefined;
+  const listKey = postListKey(userId, 'explore', activeTab, categoryKey);
+  const takeBackNavigation = usePostListScroll(
+    contentType === 'posts' ? listKey : null,
+    !isDetailOpen,
+  );
+
+  const refreshPosts = useCallback(() => {
+    deletePostList(listKey);
+    resetPagination();
+    setRefreshCount((count) => count + 1);
+  }, [listKey, resetPagination]);
+
   const handleRefresh = useCallback(() => {
     if (contentType === 'posts') {
-      resetPagination();
+      refreshPosts();
     } else {
       resetPlaylistsPagination();
     }
-  }, [contentType, resetPagination, resetPlaylistsPagination]);
+  }, [contentType, refreshPosts, resetPlaylistsPagination]);
 
   const pullToRefreshState = usePullToRefresh({
     onRefresh: handleRefresh,
@@ -182,9 +200,6 @@ export default function ExplorePage() {
     threshold: 80,
   });
   const postIdFromQuery = typeof router.query.post === 'string' ? router.query.post : null;
-
-  // Stable userId that doesn't change during auth loading
-  const userId = user ? (user as any).id : undefined;
 
   // Save scroll position when opening detail, restore when closing
   const savedScrollRef = useRef<number>(0);
@@ -234,6 +249,8 @@ export default function ExplorePage() {
       const { data } = await supabase.rpc('get_current_week_data');
       if (cancelled) return;
       setHasActiveChallenge(data !== null);
+      // The posts of the Weekly tab can come from memory, without their theme
+      setWeekTheme((data as any)?.challenge?.theme ?? '');
     };
 
     void checkChallenge();
@@ -244,13 +261,37 @@ export default function ExplorePage() {
   }, []);
 
   useEffect(() => {
-    // Wait for auth to finish loading before fetching
-    if (authLoading) {
+    // Wait for auth, and for the tab given by the address
+    if (authLoading || !router.isReady) {
       return;
     }
 
-    // Skip if we've already loaded this initial page
-    if (page === 0 && initialLoadDoneRef.current && posts.length > 0) {
+    const isFirstLoad = loadedPageRef.current < 0;
+    if (!isFirstLoad && page <= loadedPageRef.current) {
+      return;
+    }
+
+    const isBack = isFirstLoad && takeBackNavigation();
+    // Random gives other posts on each visit, except when going back to it
+    const canUseCache = activeTab !== 'random' || isBack;
+    const cached =
+      isFirstLoad && contentType === 'posts' && canUseCache ? getPostList(listKey) : null;
+    if (cached) {
+      currentFetchRef.current += 1;
+      loadedPageRef.current = cached.page;
+      loadingMoreRef.current = false;
+
+      setPosts(cached.posts);
+      setPage(cached.page);
+      setHasMore(cached.hasMore);
+      setError('');
+      setLoading(false);
+      if (isDetailOpen) {
+        // The list is hidden for now: closing the post will scroll it
+        savedScrollRef.current = cached.scrollY;
+      } else if (isBack) {
+        restorePostListScroll(cached.scrollY);
+      }
       return;
     }
 
@@ -260,7 +301,7 @@ export default function ExplorePage() {
     const pageSize = 20;
 
     // Force page 0 if this is a fresh load (after reset)
-    const actualPage = !initialLoadDoneRef.current ? 0 : page;
+    const actualPage = loadedPageRef.current + 1;
     const from = actualPage * pageSize;
     const to = from + pageSize - 1;
 
@@ -383,7 +424,8 @@ export default function ExplorePage() {
 
         setPosts(newPosts);
         setHasMore(newHasMore);
-        initialLoadDoneRef.current = true;
+        loadedPageRef.current = actualPage;
+        savePostList(listKey, { posts: newPosts, page: actualPage, hasMore: newHasMore });
       }
 
       loadingMoreRef.current = false;
@@ -396,7 +438,7 @@ export default function ExplorePage() {
       cancelled = true;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, userId, activeTab, authLoading, contentType, categoryKey]);
+  }, [page, listKey, authLoading, router.isReady, contentType, refreshCount]);
 
   useInfiniteScroll({
     hasMore: contentType === 'playlists' ? hasMorePlaylists : hasMore,
@@ -601,7 +643,7 @@ export default function ExplorePage() {
             {activeTab === 'random' && (
               <div className="flex-row align-items-center gap-8 mt-10 mb-10">
                 <span className="secondary-text smaller">20 random posts</span>
-                <button className="button small secondary" onClick={resetPagination}>
+                <button className="button small secondary" onClick={refreshPosts}>
                   Shuffle
                 </button>
               </div>

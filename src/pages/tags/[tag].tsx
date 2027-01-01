@@ -9,6 +9,8 @@ import { enrichWithTags } from '../../utils/tags';
 import { validateExpression } from '../../utils/expression-validator';
 import { useTabState } from '../../hooks/useTabState';
 import { useSwipeGesture } from '../../hooks/useSwipeGesture';
+import { restorePostListScroll, usePostListScroll } from '../../hooks/usePostListScroll';
+import { getPostList, postListKey, savePostList } from '../../services/postListCache';
 
 const tabs = ['recent', 'trending'] as const;
 type TabName = (typeof tabs)[number];
@@ -16,7 +18,8 @@ type TabName = (typeof tabs)[number];
 export default function TagPage() {
   const router = useRouter();
   const { tag } = router.query;
-  const { user } = useSupabaseAuth();
+  const { user, loading: authLoading } = useSupabaseAuth();
+  const userId = user ? ((user as any).id as string) : undefined;
 
   const [normalizedTag, setNormalizedTag] = useState<string | null>(null);
   const [displayTag, setDisplayTag] = useState<string | null>(null);
@@ -28,7 +31,10 @@ export default function TagPage() {
   const loadingMoreRef = useRef(false);
   const sentinelRef = useRef<HTMLDivElement | null>(null);
 
+  const loadedPageRef = useRef(-1);
+
   const resetPagination = useCallback(() => {
+    loadedPageRef.current = -1;
     setPosts([]);
     setPage(0);
     setHasMore(true);
@@ -36,14 +42,34 @@ export default function TagPage() {
 
   const [activeTab, setActiveTab] = useTabState(tabs, 'recent', { onTabChange: resetPagination });
 
+  const slug = typeof tag === 'string' ? tag.toLowerCase() : null;
+  const listKey = slug && !authLoading ? postListKey(userId, 'tag', slug, activeTab) : null;
+  const takeBackNavigation = usePostListScroll(listKey);
+
   // Reset pagination when tag changes
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     resetPagination();
   }, [tag, resetPagination]);
 
   useEffect(() => {
-    if (!tag || typeof tag !== 'string') return;
+    if (!slug || !listKey || page <= loadedPageRef.current) return;
+
+    const isFirstLoad = loadedPageRef.current < 0;
+    const isBack = isFirstLoad && takeBackNavigation();
+    const cached = isFirstLoad ? getPostList(listKey) : null;
+    if (cached) {
+      loadedPageRef.current = cached.page;
+      loadingMoreRef.current = false;
+
+      setNormalizedTag(slug);
+      setPosts(cached.posts);
+      setPage(cached.page);
+      setHasMore(cached.hasMore);
+      setError('');
+      setLoading(false);
+      if (isBack) restorePostListScroll(cached.scrollY);
+      return;
+    }
 
     let cancelled = false;
     const pageSize = 20;
@@ -57,7 +83,6 @@ export default function TagPage() {
       }
       setError('');
 
-      const slug = tag.toLowerCase();
       setNormalizedTag(slug);
 
       // 1) Resolve the tag row
@@ -144,10 +169,14 @@ export default function TagPage() {
         // Security: drop posts with invalid expressions
         rows = rows.filter((r) => validateExpression(r.expression, r.mode).valid);
 
-        setPosts((prev) => (page === 0 ? rows : [...prev, ...rows]));
-        if (rows.length < pageSize) {
-          setHasMore(false);
-        }
+        if (cancelled) return;
+
+        const newPosts = page === 0 ? rows : [...posts, ...rows];
+        const newHasMore = rows.length >= pageSize;
+        loadedPageRef.current = page;
+        setPosts(newPosts);
+        setHasMore(newHasMore);
+        savePostList(listKey, { posts: newPosts, page, hasMore: newHasMore });
       }
 
       loadingMoreRef.current = false;
@@ -159,7 +188,8 @@ export default function TagPage() {
     return () => {
       cancelled = true;
     };
-  }, [tag, user, activeTab, page]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [listKey, page]);
 
   useInfiniteScroll({ hasMore, loadingMoreRef, sentinelRef, setPage });
 
@@ -245,10 +275,7 @@ export default function TagPage() {
                 transition: swipeState.isDragging ? 'none' : 'transform 0.3s ease-out',
               }}
             >
-              <PostList
-                posts={posts}
-                currentUserId={user ? ((user as any).id as string) : undefined}
-              />
+              <PostList posts={posts} currentUserId={userId} />
             </div>
           )}
 
