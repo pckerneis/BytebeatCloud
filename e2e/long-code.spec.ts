@@ -56,10 +56,14 @@ for (const path of [
     await page.goto(path);
     const post = page.locator('.post-item', { hasText: 'Long post' });
     await expect(post).toBeVisible();
-    await expect(page.locator('.post-item', { hasText: 'Short post' })).toContainText('t*3');
+    // Lists only show the code of the posts near the screen, and the two can come in any order
+    const shortPost = page.locator('.post-item', { hasText: 'Short post' });
+    await shortPost.scrollIntoViewIfNeeded();
+    await expect(shortPost).toContainText('t*3');
     expect(bodies.join()).toContain('"expression_truncated":true');
     expect(bodies.join()).not.toContain('12345');
 
+    await post.scrollIntoViewIfNeeded();
     const whole = page.waitForResponse(/\/posts\?select=expression&/);
     await post.locator('.post-expression-play-button').click();
     expect(await (await whole).text()).toContain('12345');
@@ -72,6 +76,7 @@ test('copying long code from a list copies it whole', async ({ page, context }) 
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto(`/u/${USERNAME}`);
   const post = page.locator('.post-item', { hasText: 'Long post' });
+  await post.scrollIntoViewIfNeeded();
   await post.getByRole('button', { name: 'Copy', exact: true }).click();
   await expect(post.getByText('Copied to clipboard')).toBeVisible();
   expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(LONG_CODE);
@@ -80,9 +85,9 @@ test('copying long code from a list copies it whole', async ({ page, context }) 
 test('tells when the code of a post cannot be loaded, then plays it', async ({ page }) => {
   await page.goto('/explore?tab=recent');
   await page.route(/\/posts\?select=expression&/, (route) => route.abort());
-  const play = page
-    .locator('.post-item', { hasText: 'Long post' })
-    .locator('.post-expression-play-button');
+  const post = page.locator('.post-item', { hasText: 'Long post' });
+  await post.scrollIntoViewIfNeeded();
+  const play = post.locator('.post-expression-play-button');
   await play.click();
   await expect(page.getByRole('alert').filter({ hasText: 'Unable to load' })).toBeVisible();
 
