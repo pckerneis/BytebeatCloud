@@ -6,6 +6,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Ver
 
 Entries up to November 2026 were reconstructed from the Git history and the merged pull requests.
 
+## 2027.01
+
+### Fixed
+
+- Publishing a very long post no longer times out (#150).
+- The server also sets the creation dates of profiles, follows and reports (#150).
+
 ## 2026.12
 
 ### Added
