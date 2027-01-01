@@ -8,7 +8,7 @@ import { keepExpression } from './postListCache';
  * Columns of posts_with_meta for lists. Code over 2,000 characters is cut by the database, and
  * expression_truncated tells it: get the whole code from loadExpression before using it.
  */
-export const POST_LIST_COLUMNS = [
+const POST_LIST_COLUMNS = [
   'id',
   'title',
   'description',
@@ -34,6 +34,19 @@ export const POST_LIST_COLUMNS = [
   'textmode_program',
   'category',
 ].join(',') as '*'; // Supabase cannot type a list of columns built at run time
+
+const UNDEFINED_COLUMN = '42703';
+
+/**
+ * Runs a request for a list of posts with the columns that lists need. The site can be deployed
+ * before the migration that adds the preview: until then, lists get the whole code.
+ */
+export async function selectPostList<R extends { error: { code: string } | null }>(
+  request: (columns: '*') => PromiseLike<R>,
+): Promise<R> {
+  const result = await request(POST_LIST_COLUMNS);
+  return result.error?.code === UNDEFINED_COLUMN ? request('*') : result;
+}
 
 type PostCode = Pick<PostRow, 'id' | 'expression' | 'expression_truncated'>;
 

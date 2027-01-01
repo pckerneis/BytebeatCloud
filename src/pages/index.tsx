@@ -11,7 +11,7 @@ import { useBytebeatPlayer } from '../hooks/useBytebeatPlayer';
 import { usePlayerStore } from '../hooks/usePlayerStore';
 import { FeaturedPosts } from '../components/FeaturedPosts';
 import { getRandomPlaylistPosts } from '../services/playlistsClient';
-import { POST_LIST_COLUMNS, canBeListed } from '../services/postExpressions';
+import { canBeListed, selectPostList } from '../services/postExpressions';
 import { POST_LIST_CODE_HEIGHT } from '../constants';
 import { getPostList, postListKey, savePostList } from '../services/postListCache';
 import { LatestWeeklyPodium } from '../components/WeeklyPodium';
@@ -93,9 +93,9 @@ export default function Home() {
       setTrendingLoading(true);
       setTrendingError('');
 
-      const rpcResult = await supabase
-        .rpc('get_global_feed', { page: 0 })
-        .select(POST_LIST_COLUMNS);
+      const rpcResult = await selectPostList((columns) =>
+        supabase.rpc('get_global_feed', { page: 0 }).select(columns),
+      );
 
       if (cancelled) return;
 

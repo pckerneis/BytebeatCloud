@@ -9,7 +9,7 @@ import { usePullToRefresh } from '../hooks/usePullToRefresh';
 import { enrichWithTags } from '../utils/tags';
 import Link from 'next/link';
 import { restorePostListScroll, usePostListScroll } from '../hooks/usePostListScroll';
-import { POST_LIST_COLUMNS, canBeListed } from '../services/postExpressions';
+import { canBeListed, selectPostList } from '../services/postExpressions';
 import { deletePostList, getPostList, postListKey, savePostList } from '../services/postListCache';
 import { POST_LIST_CODE_HEIGHT } from '../constants';
 import { useTabState } from '../hooks/useTabState';
@@ -346,9 +346,10 @@ export default function ExplorePage() {
             .filter((id: string | null): id is string => !!id);
 
           if (ids.length > 0) {
-            let request = supabase.from('posts_with_meta').select(POST_LIST_COLUMNS).in('id', ids);
-            if (categories.length > 0) request = request.or(toCategoryCondition(categories));
-            const result = await request;
+            const result = await selectPostList((columns) => {
+              const request = supabase.from('posts_with_meta').select(columns).in('id', ids);
+              return categories.length > 0 ? request.or(toCategoryCondition(categories)) : request;
+            });
 
             data = shuffle(result.data ?? []) as PostRow[];
             if (result.error) {
@@ -366,42 +367,47 @@ export default function ExplorePage() {
         }
       } else if (activeTab === 'feed') {
         if (user) {
-          const rpcResult = await supabase
-            .rpc('get_personalized_feed', {
-              viewer_id: (user as any).id,
-              page: actualPage,
-              ...categoryParam,
-            })
-            .select(POST_LIST_COLUMNS);
+          const rpcResult = await selectPostList((columns) =>
+            supabase
+              .rpc('get_personalized_feed', {
+                viewer_id: (user as any).id,
+                page: actualPage,
+                ...categoryParam,
+              })
+              .select(columns),
+          );
           data = (rpcResult.data ?? []) as PostRow[];
           error = rpcResult.error;
         } else {
-          const rpcResult = await supabase
-            .rpc('get_global_feed', {
-              page: actualPage,
-              ...categoryParam,
-            })
-            .select(POST_LIST_COLUMNS);
+          const rpcResult = await selectPostList((columns) =>
+            supabase
+              .rpc('get_global_feed', {
+                page: actualPage,
+                ...categoryParam,
+              })
+              .select(columns),
+          );
           data = (rpcResult.data ?? []) as PostRow[];
           error = rpcResult.error;
         }
       } else if (activeTab === 'recent') {
-        let request = supabase
-          .from('posts_with_meta')
-          .select(POST_LIST_COLUMNS)
-          .eq('is_draft', false);
-        if (categories.length > 0) request = request.or(toCategoryCondition(categories));
-        const result = await request.order('published_at', { ascending: false }).range(from, to);
+        const result = await selectPostList((columns) => {
+          let request = supabase.from('posts_with_meta').select(columns).eq('is_draft', false);
+          if (categories.length > 0) request = request.or(toCategoryCondition(categories));
+          return request.order('published_at', { ascending: false }).range(from, to);
+        });
 
         data = (result.data ?? []) as PostRow[];
         error = result.error;
       } else if (activeTab === 'random') {
-        const rpcResult = await supabase
-          .rpc('get_random_posts', {
-            count: 20,
-            ...categoryParam,
-          })
-          .select(POST_LIST_COLUMNS);
+        const rpcResult = await selectPostList((columns) =>
+          supabase
+            .rpc('get_random_posts', {
+              count: 20,
+              ...categoryParam,
+            })
+            .select(columns),
+        );
         data = (rpcResult.data ?? []) as PostRow[];
         error = rpcResult.error;
         setHasMore(false);

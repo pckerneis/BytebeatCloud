@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ReactNode, useCallback, useEffect, useRef, useState, useTransition } from 'react';
 import { supabase } from '../lib/supabaseClient';
-import { POST_LIST_COLUMNS, canBeListed } from '../services/postExpressions';
+import { canBeListed, selectPostList } from '../services/postExpressions';
 import { getPostList, postListKey, savePostList } from '../services/postListCache';
 import { restorePostListScroll, usePostListScroll } from '../hooks/usePostListScroll';
 import { enrichWithTags } from '../utils/tags';
@@ -177,13 +177,15 @@ export function useUserPosts(
       if (page === 0) setLoading(true);
       setError('');
 
-      const { data, error: fetchError } = await supabase
-        .from('posts_with_meta')
-        .select(POST_LIST_COLUMNS)
-        .eq('profile_id', profileId)
-        .eq('is_draft', false)
-        .order('created_at', { ascending: false })
-        .range(from, to);
+      const { data, error: fetchError } = await selectPostList((columns) =>
+        supabase
+          .from('posts_with_meta')
+          .select(columns)
+          .eq('profile_id', profileId)
+          .eq('is_draft', false)
+          .order('created_at', { ascending: false })
+          .range(from, to),
+      );
 
       if (cancelled) return;
 
@@ -372,11 +374,9 @@ export function useUserFavorites(
 
       const postIds = favoriteBatch.map((row) => row.post_id as string);
 
-      const { data: postsData, error: postsError } = await supabase
-        .from('posts_with_meta')
-        .select(POST_LIST_COLUMNS)
-        .in('id', postIds)
-        .eq('is_draft', false);
+      const { data: postsData, error: postsError } = await selectPostList((columns) =>
+        supabase.from('posts_with_meta').select(columns).in('id', postIds).eq('is_draft', false),
+      );
 
       if (cancelled) return;
 
@@ -423,12 +423,14 @@ export function useUserDrafts(
 ) {
   const fetcher = useCallback(
     async (pid: string) =>
-      supabase
-        .from('posts_with_meta')
-        .select(POST_LIST_COLUMNS)
-        .eq('profile_id', pid)
-        .eq('is_draft', true)
-        .order('created_at', { ascending: false }),
+      selectPostList((columns) =>
+        supabase
+          .from('posts_with_meta')
+          .select(columns)
+          .eq('profile_id', pid)
+          .eq('is_draft', true)
+          .order('created_at', { ascending: false }),
+      ),
     [],
   );
 
