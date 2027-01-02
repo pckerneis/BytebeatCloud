@@ -588,6 +588,7 @@ export function PostList({
                 {(variant === 'detail' || !textmodeProgram) && (
                   <LazyPostExpressionPlayer
                     expression={post.expression}
+                    mode={post.mode}
                     truncatedPostId={post.expression_truncated ? post.id : undefined}
                     isActive={isActive}
                     onTogglePlay={() => handleExpressionClick(post)}

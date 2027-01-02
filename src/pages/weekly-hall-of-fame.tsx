@@ -141,6 +141,7 @@ export default function WeeklyHallOfFamePage() {
                   </h3>
                   <PostExpressionPlayer
                     expression={row.expression}
+                    mode={row.mode}
                     isActive={isPlaying && row.id === currentPost?.id}
                     onTogglePlay={() => handleExpressionClick(row)}
                     height={75}

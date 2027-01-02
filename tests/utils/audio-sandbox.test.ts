@@ -24,6 +24,22 @@ describe('renderSamples', () => {
     expect(render(code, 'c').left).toEqual([-1, -1, -0.5, 0]);
   });
 
+  it('runs Funcbeat code once, then the function it returns', () => {
+    const play = (code: string) => render(toPlayerCode(code, ModeOption.Funcbeat), 'funcbeat');
+
+    expect(play('return (t, sampleRate) => [t, sampleRate / 8]')).toEqual({
+      left: [0, 0.25, 0.5, 0.75],
+      right: [0.5, 0.5, 0.5, 0.5],
+    });
+    expect(play('let n = 0; return () => n++ / 4').left).toEqual([0, 0.25, 0.5, 0.75]);
+    expect(play('return t => t * 8 - 2').left).toEqual([-1, 0, 1, 1]);
+    // Names of the player can be declared again, and a comment can end the code
+    expect(play('const TAU = 2, t = 1\nreturn () => min(TAU, t) / SR // end').left).toEqual([
+      0.25, 0.25, 0.25, 0.25,
+    ]);
+    expect(() => play('return 1')).toThrow('must return a function');
+  });
+
   it('supports stereo, Math functions and the sample rate', () => {
     expect(render('[t/SR, cos(0)]', 'float')).toEqual({
       left: [0, 0.25, 0.5, 0.75],

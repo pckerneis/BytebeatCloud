@@ -1,9 +1,11 @@
 import { useRef, type MouseEventHandler } from 'react';
 import { useIsCropped } from '../hooks/useIsCropped';
+import type { ModeOption } from '../model/expression';
 import { ReadonlyExpression } from './ExpressionEditor';
 
 interface PostExpressionPlayerProps {
   expression: string;
+  mode: ModeOption;
   /** Set when `expression` is only the beginning of the code of this post */
   truncatedPostId?: string;
   isActive: boolean;
@@ -15,6 +17,7 @@ interface PostExpressionPlayerProps {
 
 export function PostExpressionPlayer({
   expression,
+  mode,
   truncatedPostId,
   isActive,
   onTogglePlay,
@@ -50,6 +53,7 @@ export function PostExpressionPlayer({
     >
       <ReadonlyExpression
         expression={expression}
+        mode={mode}
         truncatedPostId={truncatedPostId}
         disableCopy={disableCopy}
         skipMinification={skipMinification}

@@ -85,3 +85,36 @@ describe('validateExpression - trailing and parse errors', () => {
     expect(parseIssue.end).toBeGreaterThan(parseIssue.start);
   });
 });
+
+describe('validateExpression - Funcbeat', () => {
+  const validate = (code: string) => validateExpression(code, ModeOption.Funcbeat);
+
+  it('accepts statements, functions and classes', () => {
+    expect(validate('return t => sin(t * 440)').valid).toBe(true);
+    expect(validate('const f = 2\nfunction g(t) { return t * f }\nreturn g').valid).toBe(true);
+    expect(validate('class A { x = 1 }\nif (A) { return () => new A().x }').valid).toBe(true);
+  });
+
+  it('refuses code that returns nothing', () => {
+    for (const code of ['t * 2', 'f = t => { return t }', 'return', '// nothing']) {
+      const { valid, issues } = validate(code);
+      expect(valid).toBe(false);
+      expect(issues[0].message).toContain('must return a function');
+      expect(issues[0].end).toBeLessThanOrEqual(code.length);
+    }
+  });
+
+  it('refuses syntax errors and code that closes the function around it', () => {
+    expect(validate('return t => ').valid).toBe(false);
+    expect(validate('return 1 }); (function () { return 2').valid).toBe(false);
+  });
+
+  it('flags dangerous calls and properties', () => {
+    expect(validate('eval("1"); return t => t').valid).toBe(false);
+    expect(validate('return t => t.constructor').valid).toBe(false);
+  });
+
+  it('is not accepted in the other modes', () => {
+    expect(validateExpression('return t => t', ModeOption.Float).valid).toBe(false);
+  });
+});

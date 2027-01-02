@@ -303,6 +303,7 @@ export default function Home() {
                   </p>
                   <PostExpressionPlayer
                     expression={topPickPost.expression}
+                    mode={topPickPost.mode}
                     isActive={isPlaying && activeTopPickId === topPickPost.id}
                     onTogglePlay={() => handleTopPickPlay(topPickPost)}
                     height={75}

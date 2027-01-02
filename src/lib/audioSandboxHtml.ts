@@ -4,10 +4,20 @@ export const AUDIO_SANDBOX_SCRIPT = `
 function compile(options) {
   var mathParams = Object.getOwnPropertyNames(Math);
   var mathValues = mathParams.map(function (k) { return Math[k]; });
-  var params = mathParams.concat(['int', 'window', 'SR', 'TAU', 't']);
+  var params = mathParams.concat(['int', 'window', 'SR', 'TAU']);
   var values = mathValues.concat([Math.floor, globalThis, options.sampleRate, Math.PI * 2]);
+
+  if (options.mode === 'funcbeat') {
+    // The code runs once and returns a function of the time in seconds
+    var timeFn = Function.apply(null, params.concat(options.expression)).apply(globalThis, values);
+    if (typeof timeFn !== 'function') throw new Error('Funcbeat code must return a function.');
+    return function (t) {
+      return timeFn.call(globalThis, t / options.sampleRate, options.sampleRate);
+    };
+  }
+
   var body = 'return 0,\\n' + (options.expression || 0) + ';';
-  var fn = Function.apply(null, params.concat(body));
+  var fn = Function.apply(null, params.concat('t', body));
   return fn.bind.apply(fn, [globalThis].concat(values));
 }
 
@@ -18,7 +28,7 @@ function renderSamples(options) {
   var totalSamples = Math.floor(options.sampleRate * options.duration);
   var left = new Float32Array(totalSamples);
   var right = new Float32Array(totalSamples);
-  var isFloat = options.mode === 'float';
+  var isFloat = options.mode === 'float' || options.mode === 'funcbeat';
   var offset = options.mode === 'int8' ? 128 : 0;
 
   function toSample(value) {

@@ -1,3 +1,5 @@
+import { ModeOption } from '../model/expression';
+
 const OPERATORS = new Set([
   '+',
   '-',
@@ -22,6 +24,10 @@ const OPERATORS = new Set([
   '[',
   ']',
 ]);
+
+// In Funcbeat code, a line break can end a statement, unless it follows or precedes one of these
+const NEVER_ENDS_STATEMENT = new Set([...'*%&|^!<>=?:,;({[']);
+const NEVER_STARTS_STATEMENT = new Set([...'*%&|^<>=?:,;)}]']);
 
 // A `/` starts a regex (rather than a division) when the previous token can't end an operand.
 function isRegexContext(out: string): boolean {
@@ -54,7 +60,7 @@ function findRegexEnd(expr: string, start: number): number {
   return -1;
 }
 
-export function minimizeExpression(expr: string): string {
+export function minimizeExpression(expr: string, mode?: ModeOption): string {
   try {
     let out = '';
     let i = 0;
@@ -139,6 +145,7 @@ export function minimizeExpression(expr: string): string {
       // Handle whitespace outside strings: collapse and strip around operators
       if (/\s/.test(ch)) {
         // Skip all consecutive whitespace
+        const start = i;
         while (i < expr.length && /\s/.test(expr[i] as string)) {
           i += 1;
         }
@@ -146,8 +153,21 @@ export function minimizeExpression(expr: string): string {
         const lastChar = out.length > 0 ? out[out.length - 1] : '';
         const nextChar = i < expr.length ? (expr[i] as string) : '';
         if (
+          mode === ModeOption.Funcbeat &&
+          expr.slice(start, i).includes('\n') &&
+          out.length > 0 &&
+          lastChar !== '\n' &&
+          !NEVER_ENDS_STATEMENT.has(lastChar as string) &&
+          !NEVER_STARTS_STATEMENT.has(nextChar)
+        ) {
+          out += '\n';
+        } else if ((lastChar === '+' || lastChar === '-') && nextChar === lastChar) {
+          // `a + +b` is not `a++b`
+          out += ' ';
+        } else if (
           out.length > 0 &&
           i < expr.length &&
+          lastChar !== '\n' &&
           !OPERATORS.has(lastChar as string) &&
           !OPERATORS.has(nextChar)
         ) {

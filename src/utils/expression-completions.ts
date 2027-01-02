@@ -109,6 +109,16 @@ const STATIC_COMPLETIONS: Completion[] = [
     })),
 ];
 
+const FUNCBEAT_COMPLETIONS: Completion[] = STATIC_COMPLETIONS.map((completion) =>
+  completion === T_COMPLETION ? { ...T_COMPLETION, info: 'Time in seconds' } : completion,
+);
+
+function getBuiltinCompletions(mode: ModeOption): Completion[] {
+  if (mode === ModeOption.C) return C_COMPLETIONS;
+  if (mode === ModeOption.Funcbeat) return FUNCBEAT_COMPLETIONS;
+  return STATIC_COMPLETIONS;
+}
+
 // Matches declarations and bare assignments (excluding == and =>) to find user-defined names
 const DECL_RE = /(?:(?:let|const|var)\s+([$\w]+))|(?:function\s+([$\w]+))|([$\w]+)\s*=(?![>=])/g;
 
@@ -169,7 +179,7 @@ export function bytebeatAutocompletion(
 ): Extension {
   if (autocompleteMode === 'off') return [];
 
-  const builtins = mode === ModeOption.C ? C_COMPLETIONS : STATIC_COMPLETIONS;
+  const builtins = getBuiltinCompletions(mode);
   return autocompletion({
     override: [(context) => completeExpression(context, builtins)],
     activateOnTyping: autocompleteMode === 'typing',

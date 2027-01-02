@@ -23,14 +23,35 @@ export interface ValidationResult {
   issues: ValidationIssue[];
 }
 
+function parseExpression(expr: string): acorn.Node {
+  return acorn.parseExpressionAt(expr, 0, { ecmaVersion: 2021, sourceType: 'script' });
+}
+
+/** Funcbeat code is the body of a function: statements that end up returning a function */
+function parseFuncbeat(code: string): acorn.Program {
+  return acorn.parse(code, {
+    ecmaVersion: 'latest',
+    sourceType: 'script',
+    allowReturnOutsideFunction: true,
+  });
+}
+
+/** Whether some code returns a value, leaving out what the functions it contains return */
+function returnsValue(node: unknown): boolean {
+  if (Array.isArray(node)) return node.some(returnsValue);
+  if (!node || typeof node !== 'object') return false;
+
+  const { type, argument } = node as { type?: string; argument?: unknown };
+  if (type === 'ReturnStatement') return !!argument;
+  if (type && /Function|Class/.test(type)) return false;
+  return Object.values(node).some(returnsValue);
+}
+
 class BytebeatValidator {
-  validate(expr: string): ValidationResult {
+  validate(expr: string, parse: (code: string) => acorn.Node): ValidationResult {
     try {
       // Parse the code into an AST
-      const ast = acorn.parseExpressionAt(expr, 0, {
-        ecmaVersion: 2021,
-        sourceType: 'script',
-      });
+      const ast = parse(expr);
 
       // Walk the AST and validate
       const errors: string[] = [];
@@ -136,5 +157,11 @@ export function validateExpression(expr: string, mode: ModeOption): ValidationRe
   }
 
   const validator = new BytebeatValidator();
-  return validator.validate(expr);
+  if (mode !== ModeOption.Funcbeat) return validator.validate(expr, parseExpression);
+
+  const result = validator.validate(expr, parseFuncbeat);
+  if (!result.valid || returnsValue(parseFuncbeat(expr))) return result;
+  const end = Math.max(1, expr.trimEnd().length);
+  const message = 'Funcbeat code must return a function, such as: return t => sin(t * 440 * TAU)';
+  return { valid: false, issues: [{ message, start: end - 1, end }] };
 }
