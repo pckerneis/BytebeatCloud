@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { ModeOption } from '../../src/model/expression';
 import { minimizeExpression } from '../../src/utils/minimize-expression';
 
 describe('minimizeExpression', () => {
@@ -132,6 +133,25 @@ describe('minimizeExpression', () => {
     it('keeps division working', () => {
       expect(minimizeExpression('t / 2 / 3')).toBe('t/2/3');
       expect(minimizeExpression('(t) / 2 // c')).toBe('(t)/2');
+    });
+  });
+
+  it('keeps signs apart', () => {
+    expect(minimizeExpression('a + +b - -c')).toBe('a+ +b- -c');
+  });
+
+  describe('Funcbeat code', () => {
+    const minimize = (code: string) => minimizeExpression(code, ModeOption.Funcbeat);
+
+    it('keeps the line breaks that end a statement', () => {
+      expect(minimize('a = 1\n\n  b = 2 // two\nreturn t => a')).toBe('a=1\nb=2\nreturn t=>a');
+      expect(minimize('i++\nj')).toBe('i++\nj');
+    });
+
+    it('removes the other ones', () => {
+      expect(minimize('a = [\n  1,\n  2\n];\nreturn t => {\n  return t\n}\n')).toBe(
+        'a=[1,2];return t=>{return t}',
+      );
     });
   });
 });

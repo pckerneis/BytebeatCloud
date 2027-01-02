@@ -497,6 +497,17 @@ export function PostEditorFormFields(props: Readonly<PostEditorFormFieldsProps>)
           </div>
         )}
 
+        {mode === ModeOption.Funcbeat && (
+          <div className="info-panel mode-notice">
+            <div>
+              In funcbeat mode, the code runs once and returns a function of the time in seconds,
+              which gives samples between -1 and 1:{' '}
+              <code>{'return t => sin(t * 440 * TAU) / 2'}</code>. That function also receives the
+              sample rate, as a second argument.
+            </div>
+          </div>
+        )}
+
         <div className="expression-input">
           <ExpressionEditor value={expression} mode={mode} onChange={onExpressionChange} />
         </div>

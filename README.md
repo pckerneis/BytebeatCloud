@@ -27,7 +27,7 @@ While most bytebeat composer apps allow arbitrary lengths, BytebeatCloud encoura
 
 ### Audio Engine
 
-- **Three audio modes**: uint8 (classic bytebeat), int8 (signed), and float (-1 to 1)
+- **Five modes**: uint8 (classic bytebeat), int8 (signed), float (-1 to 1), C (expressions that follow the rules of C), and funcbeat (code that returns a function of the time in seconds)
 - **Configurable sample rate**: 8kHz to 48kHz
 - **Real-time expression editing**: hear changes as you type
 - **Master gain control**: adjust output volume

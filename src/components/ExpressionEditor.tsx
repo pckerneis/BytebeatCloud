@@ -107,6 +107,7 @@ export function SnippetCodeEditor({ value, onChange }: SnippetCodeEditorProps) {
 
 interface ReadonlyExpressionProps {
   expression: string;
+  mode: ModeOption;
   /** Set when `expression` is only the beginning of the code of this post. Copying gets it all. */
   truncatedPostId?: string;
   disableCopy?: boolean;
@@ -129,11 +130,12 @@ function copyLater(text: Promise<string>): Promise<void> {
 
 export const ReadonlyExpression = memo(function ReadonlyExpression({
   expression,
+  mode,
   disableCopy,
   skipMinification,
   truncatedPostId,
 }: ReadonlyExpressionProps) {
-  const minimized = useMemo(() => minimizeExpression(expression), [expression]);
+  const minimized = useMemo(() => minimizeExpression(expression, mode), [expression, mode]);
   const [copied, setCopied] = useState(false);
 
   const uiThemeId = useThemeId();

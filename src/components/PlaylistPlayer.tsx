@@ -131,7 +131,7 @@ export function PlaylistPlayer({
           <CroppedCode
             className="playlist-player-code"
             // The block shows a few lines only
-            code={minimizeExpression(selected.expression).slice(0, 1000)}
+            code={minimizeExpression(selected.expression, selected.mode).slice(0, 1000)}
           />
         )}
         <div className="playlist-player-info">

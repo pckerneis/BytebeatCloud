@@ -180,12 +180,13 @@ function drawCode(
   const maxTextWidth = maxWidth - padding * 2;
 
   for (const char of words) {
+    const isLineBreak = char === '\n';
     const testLine = currentLine + char;
     const metrics = ctx.measureText(testLine);
 
-    if (metrics.width > maxTextWidth && currentLine.length > 0) {
+    if (isLineBreak || (metrics.width > maxTextWidth && currentLine.length > 0)) {
       ctx.fillText(currentLine, x + padding, currentY);
-      currentLine = char;
+      currentLine = isLineBreak ? '' : char;
       currentY += lineHeight;
 
       if (currentY > y + maxHeight - padding) {
@@ -209,6 +210,7 @@ interface StaticFrameOptions {
   title: string;
   authorUsername: string;
   expression: string;
+  mode: ModeOption;
   accentColor: string;
   bgColor: string;
   textColor: string;
@@ -290,7 +292,7 @@ function renderStaticFrame(
   const codeFontSize = Math.max(11, Math.floor(height * 0.024));
 
   // Minify the expression
-  const minifiedExpression = minimizeExpression(options.expression);
+  const minifiedExpression = minimizeExpression(options.expression, options.mode);
 
   if (codeHeight > 40) {
     drawCode(
@@ -543,6 +545,7 @@ async function exportVideoWithMediabunny(options: VideoExportOptions): Promise<B
     title,
     authorUsername,
     expression,
+    mode,
     accentColor,
     bgColor,
     textColor,
@@ -724,6 +727,7 @@ async function exportVideoWithMediaRecorder(options: VideoExportOptions): Promis
     title,
     authorUsername,
     expression,
+    mode,
     accentColor,
     bgColor,
     textColor,
@@ -817,6 +821,7 @@ export function isWebCodecsSupported(): boolean {
 
 export interface PreviewFrameOptions {
   expression: string;
+  mode: ModeOption;
   title: string;
   authorUsername: string;
   orientation: Orientation;
@@ -834,6 +839,7 @@ export function renderPreviewFrame(options: PreviewFrameOptions): HTMLCanvasElem
     title: options.title,
     authorUsername: options.authorUsername,
     expression: options.expression,
+    mode: options.mode,
     accentColor: options.accentColor,
     bgColor: options.bgColor,
     textColor: options.textColor,

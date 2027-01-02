@@ -10,6 +10,7 @@ Entries up to November 2026 were reconstructed from the Git history and the merg
 
 ### Added
 
+- **Funcbeat mode:** a post can be written as code that returns a function of the time in seconds, as in other bytebeat players. Statements, functions and classes are allowed, and samples go from -1 to 1 (#98).
 - **Pinned comments:** the author of a post can pin one comment under it, which then stays at the top of the list (#97).
 - **New since your last visit:** a line in the Recent tab of Explore shows where the posts of your last visit start. It is remembered on each device, with or without an account (#149).
 

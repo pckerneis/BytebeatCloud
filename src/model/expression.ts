@@ -5,10 +5,17 @@ export enum ModeOption {
   Int8 = 'int8',
   Float = 'float',
   C = 'c',
+  Funcbeat = 'funcbeat',
 }
 
 // Order in which the mode button of the editor goes through the modes
-const MODE_CYCLE = [ModeOption.Uint8, ModeOption.Int8, ModeOption.Float, ModeOption.C];
+const MODE_CYCLE = [
+  ModeOption.Uint8,
+  ModeOption.Int8,
+  ModeOption.Float,
+  ModeOption.C,
+  ModeOption.Funcbeat,
+];
 
 export function nextMode(mode: ModeOption): ModeOption {
   return MODE_CYCLE[(MODE_CYCLE.indexOf(mode) + 1) % MODE_CYCLE.length];

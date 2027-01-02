@@ -76,7 +76,7 @@ test.describe('Create page - authenticated', () => {
     await ensureTestUserProfile(TEST_USER_EMAIL, TEST_USERNAME);
   });
 
-  test('mode option cycles through uint8 -> int8 -> float -> C', async ({ page }) => {
+  test('mode option cycles through uint8 -> int8 -> float -> C -> funcbeat', async ({ page }) => {
     await page.goto('/create');
 
     const modeButton = page.getByRole('button', { name: 'uint8' });
@@ -95,10 +95,16 @@ test.describe('Create page - authenticated', () => {
     await expect(page.getByRole('button', { name: 'C', exact: true })).toBeVisible();
     await expect(page.getByText('C mode emulates the C language')).toBeVisible();
 
-    // Click to cycle back to uint8
+    // Click to cycle to funcbeat
     await page.getByRole('button', { name: 'C', exact: true }).click();
-    await expect(page.getByRole('button', { name: 'uint8' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'funcbeat' })).toBeVisible();
     await expect(page.getByText('C mode emulates the C language')).toBeHidden();
+    await expect(page.getByText('In funcbeat mode, the code runs once')).toBeVisible();
+
+    // Click to cycle back to uint8
+    await page.getByRole('button', { name: 'funcbeat' }).click();
+    await expect(page.getByRole('button', { name: 'uint8' })).toBeVisible();
+    await expect(page.getByText('In funcbeat mode, the code runs once')).toBeHidden();
   });
 
   test('accepts a decimal sample rate on long press', async ({ page }) => {
@@ -288,6 +294,28 @@ test.describe('Create page - authenticated', () => {
 
     await page.waitForURL(/\/post\/[a-f0-9-]+/);
     await expect(page.locator('.chip.mode')).toHaveText('C');
+  });
+
+  test('publishes a post in funcbeat mode', async ({ page }) => {
+    await page.goto('/create');
+    for (const mode of ['uint8', 'int8', 'float', 'C']) {
+      await page.getByRole('button', { name: mode, exact: true }).click();
+    }
+
+    await typeInExpressionEditor(page, 't * 2');
+    await expect(page.locator('.expression-preview')).toContainText('must return a function');
+    const publishButton = page.getByRole('button', { name: 'Publish' });
+    await expect(publishButton).toBeDisabled();
+
+    await page.locator('.expression-input .cm-content').click();
+    await page.keyboard.press('ControlOrMeta+a');
+    await page.keyboard.type('f = 440; return t => sin(t * f)');
+    await page.getByPlaceholder('Name your bytebeat expression').fill('Funcbeat post');
+    await expect(publishButton).toBeEnabled();
+    await publishButton.click();
+
+    await page.waitForURL(/\/post\/[a-f0-9-]+/);
+    await expect(page.locator('.chip.mode')).toHaveText('funcbeat');
   });
 
   test('does not show a post in C mode whose expression is not valid C', async ({ page }) => {

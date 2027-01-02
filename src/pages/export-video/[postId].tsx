@@ -107,6 +107,7 @@ export default function ExportVideoPage() {
     const themeColors = getThemeColors();
     const canvas = renderPreviewFrame({
       expression: post.expression,
+      mode: post.mode,
       title: formatPostTitle(post.title),
       authorUsername: formatAuthorUsername(post.author_username),
       orientation: settings.orientation,
